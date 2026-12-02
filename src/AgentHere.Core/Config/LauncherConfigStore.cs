@@ -118,7 +118,7 @@ public sealed class LauncherConfigStore
 
         var settings = ReadSettingsOrFallback(warnings);
         var effectiveLanguage = AppLanguageModes.ResolveEffectiveLanguage(settings.Language);
-        var templates = ReadTemplatesOrFallback(warnings);
+        var templates = ReadTemplatesOrFallback(warnings, effectiveLanguage);
         var customTargets = ReadOptionalCustomTargets(warnings);
         var resolvedPresets = ResolveBuiltInPresets(settings, effectiveLanguage);
 
@@ -290,7 +290,7 @@ public sealed class LauncherConfigStore
         }
     }
 
-    private IReadOnlyList<PromptTemplate> ReadTemplatesOrFallback(List<string> warnings)
+    private IReadOnlyList<PromptTemplate> ReadTemplatesOrFallback(List<string> warnings, string effectiveLanguage)
     {
         try
         {
@@ -299,7 +299,7 @@ public sealed class LauncherConfigStore
             if (parsed is null)
             {
                 warnings.Add($"{TemplatesFileName} was empty; using built-in defaults.");
-                return DefaultConfigFactory.CreateDefaultTemplates();
+                return DefaultConfigFactory.CreateDefaultTemplates(effectiveLanguage);
             }
 
             return parsed.Where(IsValidTemplate).ToArray();
@@ -307,7 +307,7 @@ public sealed class LauncherConfigStore
         catch (Exception exception) when (exception is IOException or JsonException or UnauthorizedAccessException)
         {
             warnings.Add($"Failed to parse {TemplatesFileName}: {exception.Message}");
-            return DefaultConfigFactory.CreateDefaultTemplates();
+            return DefaultConfigFactory.CreateDefaultTemplates(effectiveLanguage);
         }
     }
 

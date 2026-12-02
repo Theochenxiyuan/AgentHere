@@ -259,6 +259,26 @@ public sealed class ConfigAndCodecTests : IDisposable
     }
 
     [Fact]
+    public void DefaultTemplates_LocalizeByLanguage()
+    {
+        var zhTemplates = DefaultConfigFactory.CreateDefaultTemplates(AppLanguageModes.ZhCn);
+        var enTemplates = DefaultConfigFactory.CreateDefaultTemplates(AppLanguageModes.EnUs);
+
+        Assert.Equal(["/summarize", "/explain", "/refactor", "/debug"], zhTemplates.Select(t => t.Trigger).ToArray());
+        Assert.Equal(["/summarize", "/explain", "/refactor", "/debug"], enTemplates.Select(t => t.Trigger).ToArray());
+
+        Assert.Equal("总结内容", zhTemplates[0].Title);
+        Assert.Contains("请总结以下内容", zhTemplates[0].Template);
+        Assert.Contains("{{files}}", zhTemplates[0].Template);
+        Assert.Contains("{{cwd}}", zhTemplates[3].Template);
+
+        Assert.Equal("Summarize", enTemplates[0].Title);
+        Assert.Contains("Please summarize", enTemplates[0].Template);
+        Assert.Contains("{{files}}", enTemplates[0].Template);
+        Assert.Contains("{{cwd}}", enTemplates[3].Template);
+    }
+
+    [Fact]
     public void LocalizationDictionaries_HaveExactKeyParity()
     {
         var repoRoot = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", ".."));

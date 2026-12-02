@@ -53,6 +53,7 @@ public partial class SettingsWindow : Window
     private bool _isSyncingModels;
     private string? _activeModelSectionPresetId;
     private CancellationTokenSource? _modelSyncCts;
+    private Action? _pendingConfirmAction;
 
     internal SettingsWindow(
         LauncherConfigSnapshot initialConfig,
@@ -99,6 +100,7 @@ public partial class SettingsWindow : Window
         _languageManager.LanguageChanged += OnLanguageChanged;
         Closed += OnWindowClosed;
 
+        UpdateModalShadow(_themeManager.IsDark);
         LoadSnapshotIntoUi(initialConfig);
         SelectTab(0);
     }
@@ -111,7 +113,18 @@ public partial class SettingsWindow : Window
 
     private void OnThemeChanged(bool isDark)
     {
-        _ = Dispatcher.BeginInvoke(DispatcherPriority.Render, () => ApplyDwmTitleBarTheme(isDark));
+        _ = Dispatcher.BeginInvoke(DispatcherPriority.Render, () =>
+        {
+            ApplyDwmTitleBarTheme(isDark);
+            UpdateModalShadow(isDark);
+        });
+    }
+
+    private void UpdateModalShadow(bool isDark)
+    {
+        var opacity = isDark ? 0.55 : 0.22;
+        ModelSyncModalShadow.Opacity = opacity;
+        ConfirmModalShadow.Opacity = opacity;
     }
 
     private void OnLanguageChanged(string effectiveLanguage)
@@ -150,8 +163,13 @@ public partial class SettingsWindow : Window
             ? Loc.Get("Str_Settings_Agents_Models_Syncing")
             : Loc.Get("Str_Settings_Agents_Models_Sync");
 
-        if (ModelSyncPickerPanel.Visibility == Visibility.Visible)
+        if (ModelSyncModalOverlay.Visibility == Visibility.Visible)
         {
+            if (PresetsListBox.SelectedItem is EditablePresetItem selected)
+            {
+                ModelSyncTargetBadgeText.Text = selected.DisplayName;
+            }
+
             UpdateApplySyncedModelsButtonLabel();
         }
 
@@ -888,11 +906,12 @@ public partial class SettingsWindow : Window
     private void CloseModelSyncPicker()
     {
         CancelModelSync();
-        ModelSyncPickerPanel.Visibility = Visibility.Collapsed;
+        ModelSyncModalOverlay.Visibility = Visibility.Collapsed;
         _allDiscoveredModels.Clear();
         _filteredDiscoveredGroups.Clear();
         ModelSyncSearchBox.Text = string.Empty;
         ModelSyncSearchPlaceholder.Visibility = Visibility.Visible;
+        ModelSyncNoMatchText.Visibility = Visibility.Collapsed;
     }
 
     private void RefreshFilteredDiscoveredModels()
@@ -925,6 +944,10 @@ public partial class SettingsWindow : Window
             _filteredDiscoveredGroups.Add(new SyncModelGroup(group.Provider, groupChoices));
         }
 
+        ModelSyncNoMatchText.Visibility = _filteredDiscoveredGroups.Count == 0 && _allDiscoveredModels.Count > 0
+            ? Visibility.Visible
+            : Visibility.Collapsed;
+
         UpdateApplySyncedModelsButtonLabel();
     }
 
@@ -932,6 +955,10 @@ public partial class SettingsWindow : Window
     {
         var checkedCount = _allDiscoveredModels.Count(m => m.IsChecked);
         ApplySyncedModelsButton.Content = Loc.Format("Str_Settings_Agents_Models_ApplyCount", checkedCount);
+        ModelSyncFooterHintText.Text = Loc.Format(
+            "Str_Settings_Agents_Models_SelectedCount",
+            checkedCount,
+            _allDiscoveredModels.Count);
         foreach (var group in _filteredDiscoveredGroups)
         {
             group.NotifySelectionChanged();
@@ -1020,6 +1047,7 @@ public partial class SettingsWindow : Window
                 IsChecked: existingIds.Contains(model.Id)));
         }
 
+        ModelSyncTargetBadgeText.Text = current.DisplayName;
         ModelSyncSummaryText.Text = Loc.Format(
             "Str_Settings_Agents_Models_SyncSummary",
             result.SourceLabel,
@@ -1027,7 +1055,15 @@ public partial class SettingsWindow : Window
         ModelSyncSearchBox.Text = string.Empty;
         ModelSyncSearchPlaceholder.Visibility = Visibility.Visible;
         RefreshFilteredDiscoveredModels();
-        ModelSyncPickerPanel.Visibility = Visibility.Visible;
+        ModelSyncScrollViewer.ScrollToTop();
+        ModelSyncModalOverlay.Visibility = Visibility.Visible;
+        _ = Dispatcher.BeginInvoke(DispatcherPriority.Input, () => ModelSyncSearchBox.Focus());
+    }
+
+    private void OnModelSyncBackdropMouseDown(object sender, MouseButtonEventArgs e)
+    {
+        CloseModelSyncPicker();
+        e.Handled = true;
     }
 
     private void OnModelSyncSearchChanged(object sender, TextChangedEventArgs e)
@@ -1440,8 +1476,141 @@ public partial class SettingsWindow : Window
         ShowSidebarStatus(Loc.Get("Str_Settings_Status_Reloaded"), isError: false);
     }
 
+    private void OnResetTemplatesClick(object sender, RoutedEventArgs e)
+    {
+        ShowConfirmModal(
+            title: Loc.Get("Str_Settings_Templates_ResetConfirmTitle"),
+            message: Loc.Get("Str_Settings_Templates_ResetConfirmMessage"),
+            actionText: Loc.Get("Str_Settings_Templates_ResetConfirmAction"),
+            onConfirm: RestoreDefaultTemplates);
+    }
+
+    private void OnResetAllSettingsClick(object sender, RoutedEventArgs e)
+    {
+        ShowConfirmModal(
+            title: Loc.Get("Str_Settings_General_ResetConfirmTitle"),
+            message: Loc.Get("Str_Settings_General_ResetConfirmMessage"),
+            actionText: Loc.Get("Str_Settings_General_ResetConfirmAction"),
+            onConfirm: RestoreAllDefaultSettings);
+    }
+
+    private void ShowConfirmModal(string title, string message, string actionText, Action onConfirm)
+    {
+        _pendingConfirmAction = onConfirm;
+        ConfirmModalTitleText.Text = title;
+        ConfirmModalMessageText.Text = message;
+        ConfirmModalActionButton.Content = actionText;
+        ConfirmModalOverlay.Visibility = Visibility.Visible;
+    }
+
+    private void CloseConfirmModal()
+    {
+        _pendingConfirmAction = null;
+        ConfirmModalOverlay.Visibility = Visibility.Collapsed;
+    }
+
+    private void OnConfirmModalBackdropMouseDown(object sender, MouseButtonEventArgs e)
+    {
+        CloseConfirmModal();
+        e.Handled = true;
+    }
+
+    private void OnCancelConfirmModalClick(object sender, RoutedEventArgs e) =>
+        CloseConfirmModal();
+
+    private void OnAcceptConfirmModalClick(object sender, RoutedEventArgs e)
+    {
+        var action = _pendingConfirmAction;
+        CloseConfirmModal();
+        action?.Invoke();
+    }
+
+    private void RestoreDefaultTemplates()
+    {
+        try
+        {
+            var defaults = DefaultConfigFactory.CreateDefaultTemplates(_languageManager.EffectiveLanguage);
+            _onSaveTemplates(defaults);
+
+            _suppressFormEvents = true;
+            try
+            {
+                _templates.Clear();
+                foreach (var tpl in defaults)
+                {
+                    _templates.Add(EditableTemplate.FromModel(tpl));
+                }
+
+                TemplatesListBox.SelectedIndex = _templates.Count > 0 ? 0 : -1;
+            }
+            finally
+            {
+                _suppressFormEvents = false;
+            }
+
+            UpdateTemplateEditor();
+            ShowSidebarStatus(Loc.Get("Str_Settings_Templates_Status_Reset"), isError: false);
+        }
+        catch (Exception exception)
+        {
+            ShowSidebarStatus(Loc.Format("Str_Settings_Templates_Status_SaveFailed", exception.Message), isError: true);
+        }
+    }
+
+    private void RestoreAllDefaultSettings()
+    {
+        try
+        {
+            CloseModelSyncPicker();
+            var defaultSettings = DefaultConfigFactory.CreateDefaultSettings();
+            var defaultLanguage = AppLanguageModes.ResolveEffectiveLanguage(defaultSettings.Language);
+            var defaultTemplates = DefaultConfigFactory.CreateDefaultTemplates(defaultLanguage);
+
+            _onSaveSettings(defaultSettings);
+            _onSaveTemplates(defaultTemplates);
+
+            var reloaded = _onReloadFromDisk();
+            LoadSnapshotIntoUi(reloaded);
+            ShowSidebarStatus(Loc.Get("Str_Settings_Status_ResetAll"), isError: false);
+        }
+        catch (Exception exception)
+        {
+            ShowSidebarStatus(Loc.Format("Str_Settings_Status_SaveFailed", exception.Message), isError: true);
+        }
+    }
+
     private void OnWindowPreviewKeyDown(object sender, System.Windows.Input.KeyEventArgs e)
     {
+        if (ConfirmModalOverlay.Visibility == Visibility.Visible)
+        {
+            if (e.Key == Key.Escape)
+            {
+                CloseConfirmModal();
+                e.Handled = true;
+            }
+            else if (e.Key == Key.S && Keyboard.Modifiers == ModifierKeys.Control)
+            {
+                e.Handled = true;
+            }
+
+            return;
+        }
+
+        if (ModelSyncModalOverlay.Visibility == Visibility.Visible)
+        {
+            if (e.Key == Key.Escape)
+            {
+                CloseModelSyncPicker();
+                e.Handled = true;
+            }
+            else if (e.Key == Key.S && Keyboard.Modifiers == ModifierKeys.Control)
+            {
+                e.Handled = true;
+            }
+
+            return;
+        }
+
         if (e.Key == Key.Escape)
         {
             Close();

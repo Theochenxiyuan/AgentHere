@@ -445,150 +445,6 @@
                                                Margin="0,0,0,8"
                                                TextWrapping="Wrap" />
 
-                                    <!-- Inline Sync Picker Panel -->
-                                    <Border x:Name="ModelSyncPickerPanel"
-                                            Background="{DynamicResource BgElevated}"
-                                            BorderBrush="{DynamicResource BorderStrong}"
-                                            BorderThickness="1"
-                                            CornerRadius="8"
-                                            Padding="10"
-                                            Margin="0,0,0,10"
-                                            Visibility="Collapsed">
-                                        <StackPanel>
-                                            <TextBlock x:Name="ModelSyncSummaryText"
-                                                       Foreground="{DynamicResource TextSecondary}"
-                                                       FontSize="11.5"
-                                                       Margin="0,0,0,8"
-                                                       TextWrapping="Wrap" />
-
-                                            <Grid Margin="0,0,0,8">
-                                                <Grid.ColumnDefinitions>
-                                                    <ColumnDefinition Width="*" />
-                                                    <ColumnDefinition Width="6" />
-                                                    <ColumnDefinition Width="Auto" />
-                                                    <ColumnDefinition Width="4" />
-                                                    <ColumnDefinition Width="Auto" />
-                                                </Grid.ColumnDefinitions>
-
-                                                <Grid Grid.Column="0">
-                                                    <TextBox x:Name="ModelSyncSearchBox"
-                                                             Style="{StaticResource InputTextBoxStyle}"
-                                                             Padding="8,5"
-                                                             FontSize="12"
-                                                             TextChanged="OnModelSyncSearchChanged" />
-                                                    <TextBlock x:Name="ModelSyncSearchPlaceholder"
-                                                               Text="{DynamicResource Str_Settings_Agents_Models_SearchPlaceholder}"
-                                                               Foreground="{DynamicResource TextMuted}"
-                                                               FontSize="11.5"
-                                                               Margin="10,0,0,0"
-                                                               VerticalAlignment="Center"
-                                                               IsHitTestVisible="False" />
-                                                </Grid>
-
-                                                <Button Grid.Column="2"
-                                                        Style="{StaticResource SecondaryButtonStyle}"
-                                                        Content="{DynamicResource Str_Settings_Agents_Models_SelectAll}"
-                                                        Padding="8,4.5"
-                                                        FontSize="11"
-                                                        Click="OnModelSyncSelectAllClick" />
-                                                <Button Grid.Column="4"
-                                                        Style="{StaticResource SecondaryButtonStyle}"
-                                                        Content="{DynamicResource Str_Settings_Agents_Models_SelectNone}"
-                                                        Padding="8,4.5"
-                                                        FontSize="11"
-                                                        Click="OnModelSyncSelectNoneClick" />
-                                            </Grid>
-
-                                            <Border Background="{DynamicResource BgSidebar}"
-                                                    BorderBrush="{DynamicResource BorderSubtle}"
-                                                    BorderThickness="1"
-                                                    CornerRadius="6"
-                                                    Padding="5">
-                                                <ScrollViewer MaxHeight="196"
-                                                              VerticalScrollBarVisibility="Auto"
-                                                              HorizontalScrollBarVisibility="Disabled">
-                                                    <ItemsControl x:Name="DiscoveredModelGroupsItems">
-                                                        <ItemsControl.ItemTemplate>
-                                                            <DataTemplate>
-                                                                <StackPanel Margin="0,0,0,6">
-                                                                    <Grid Margin="4,2,2,3">
-                                                                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                                                            <TextBlock Text="{Binding ProviderName}"
-                                                                                       Foreground="{DynamicResource TextSecondary}"
-                                                                                       FontFamily="Cascadia Mono, Consolas, Microsoft YaHei UI"
-                                                                                       FontSize="11"
-                                                                                       FontWeight="SemiBold"
-                                                                                       VerticalAlignment="Center" />
-                                                                            <Border Background="{DynamicResource BgCodeBadge}"
-                                                                                    CornerRadius="6"
-                                                                                    Padding="5,0.5"
-                                                                                    Margin="6,0,0,0"
-                                                                                    VerticalAlignment="Center">
-                                                                                <TextBlock Text="{Binding CountText}"
-                                                                                           Foreground="{DynamicResource TextMuted}"
-                                                                                           FontFamily="Cascadia Mono, Consolas"
-                                                                                           FontSize="10" />
-                                                                            </Border>
-                                                                        </StackPanel>
-                                                                        <Button HorizontalAlignment="Right"
-                                                                                Style="{StaticResource SecondaryButtonStyle}"
-                                                                                Content="{Binding ToggleGroupLabel}"
-                                                                                Padding="7,2"
-                                                                                FontSize="10.5"
-                                                                                Tag="{Binding ProviderName}"
-                                                                                Click="OnToggleSyncGroupClick" />
-                                                                    </Grid>
-                                                                    <ItemsControl ItemsSource="{Binding Items}">
-                                                                        <ItemsControl.ItemTemplate>
-                                                                            <DataTemplate>
-                                                                                <CheckBox Style="{StaticResource CompactCheckBoxStyle}"
-                                                                                          IsChecked="{Binding IsChecked, Mode=TwoWay}"
-                                                                                          ToolTip="{Binding Id}"
-                                                                                          Click="OnDiscoveredModelCheckChanged">
-                                                                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                                                                        <TextBlock Text="{Binding DisplayName}"
-                                                                                                   Foreground="{DynamicResource TextPrimary}"
-                                                                                                   FontSize="12"
-                                                                                                   FontWeight="Medium"
-                                                                                                   VerticalAlignment="Center" />
-                                                                                        <TextBlock Text="{Binding SubHint}"
-                                                                                                   Foreground="{DynamicResource TextMuted}"
-                                                                                                   FontFamily="Cascadia Mono, Consolas"
-                                                                                                   FontSize="10.5"
-                                                                                                   Margin="7,1,0,0"
-                                                                                                   TextTrimming="CharacterEllipsis"
-                                                                                                   VerticalAlignment="Center" />
-                                                                                    </StackPanel>
-                                                                                </CheckBox>
-                                                                            </DataTemplate>
-                                                                        </ItemsControl.ItemTemplate>
-                                                                    </ItemsControl>
-                                                                </StackPanel>
-                                                            </DataTemplate>
-                                                        </ItemsControl.ItemTemplate>
-                                                    </ItemsControl>
-                                                </ScrollViewer>
-                                            </Border>
-
-                                            <StackPanel Orientation="Horizontal"
-                                                        HorizontalAlignment="Right"
-                                                        Margin="0,9,0,0">
-                                                <Button Style="{StaticResource SecondaryButtonStyle}"
-                                                        Content="{DynamicResource Str_Settings_Btn_Cancel}"
-                                                        Padding="10,4.5"
-                                                        FontSize="11.5"
-                                                        Margin="0,0,6,0"
-                                                        Click="OnCancelSyncModelsClick" />
-                                                <Button x:Name="ApplySyncedModelsButton"
-                                                        Style="{StaticResource PrimaryButtonStyle}"
-                                                        Content="{DynamicResource Str_Settings_Agents_Models_Apply}"
-                                                        Padding="12,4.5"
-                                                        FontSize="11.5"
-                                                        Click="OnApplySyncedModelsClick" />
-                                            </StackPanel>
-                                        </StackPanel>
-                                    </Border>
-
                                     <!-- Configured Models List -->
                                     <Border Background="{DynamicResource BgSidebar}"
                                             BorderBrush="{DynamicResource BorderSubtle}"
@@ -818,12 +674,20 @@
                                    FontSize="12"
                                    Margin="0,3,0,0" />
                     </StackPanel>
-                    <Button HorizontalAlignment="Right"
-                            VerticalAlignment="Center"
-                            Style="{StaticResource SecondaryButtonStyle}"
-                            Content="{DynamicResource Str_Settings_Templates_New}"
-                            Padding="12,6"
-                            Click="OnAddTemplateClick" />
+                    <StackPanel Orientation="Horizontal"
+                                HorizontalAlignment="Right"
+                                VerticalAlignment="Center">
+                        <Button Style="{StaticResource SecondaryButtonStyle}"
+                                Content="{DynamicResource Str_Settings_Templates_ResetDefaults}"
+                                Padding="11,6"
+                                Margin="0,0,8,0"
+                                ToolTip="{DynamicResource Str_Settings_Templates_ResetDefaultsToolTip}"
+                                Click="OnResetTemplatesClick" />
+                        <Button Style="{StaticResource SecondaryButtonStyle}"
+                                Content="{DynamicResource Str_Settings_Templates_New}"
+                                Padding="12,6"
+                                Click="OnAddTemplateClick" />
+                    </StackPanel>
                 </Grid>
 
                 <Grid Grid.Row="1">
@@ -1283,7 +1147,8 @@
                             BorderBrush="{DynamicResource BorderSubtle}"
                             BorderThickness="1"
                             CornerRadius="8"
-                            Padding="16,13">
+                            Padding="16,13"
+                            Margin="0,0,0,10">
                         <Grid>
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" />
@@ -1318,8 +1183,383 @@
                             </StackPanel>
                         </Grid>
                     </Border>
+
+                    <Border Background="{DynamicResource BgElevated}"
+                            BorderBrush="{DynamicResource DangerBorder}"
+                            BorderThickness="1"
+                            CornerRadius="8"
+                            Padding="16,13">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="16" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                                <TextBlock Text="{DynamicResource Str_Settings_General_Reset_Title}"
+                                           FontSize="13"
+                                           FontWeight="Medium"
+                                           Foreground="{DynamicResource TextPrimary}" />
+                                <TextBlock Text="{DynamicResource Str_Settings_General_Reset_Desc}"
+                                           Foreground="{DynamicResource TextSecondary}"
+                                           FontSize="12"
+                                           TextWrapping="Wrap"
+                                           Margin="0,3,0,0" />
+                            </StackPanel>
+                            <Button Grid.Column="2"
+                                    HorizontalAlignment="Right"
+                                    VerticalAlignment="Center"
+                                    Style="{StaticResource DangerSmallButtonStyle}"
+                                    Content="{DynamicResource Str_Settings_General_Reset_Button}"
+                                    Padding="12,6"
+                                    Click="OnResetAllSettingsClick" />
+                        </Grid>
+                    </Border>
                 </StackPanel>
             </ScrollViewer>
+        </Grid>
+
+        <!-- In-Window Modal Overlay: Local Model Sync Picker -->
+        <Grid x:Name="ModelSyncModalOverlay"
+              Grid.ColumnSpan="2"
+              Panel.ZIndex="100"
+              Visibility="Collapsed">
+            <Border Background="{DynamicResource BgModalBackdrop}"
+                    MouseLeftButtonDown="OnModelSyncBackdropMouseDown" />
+
+            <Border Background="{DynamicResource BgPopup}"
+                    BorderBrush="{DynamicResource BorderOuter}"
+                    BorderThickness="1"
+                    CornerRadius="12"
+                    MaxWidth="600"
+                    MaxHeight="520"
+                    Margin="48,24"
+                    HorizontalAlignment="Stretch"
+                    VerticalAlignment="Stretch">
+                <Border.Effect>
+                    <DropShadowEffect x:Name="ModelSyncModalShadow"
+                                      Color="#000000"
+                                      BlurRadius="28"
+                                      ShadowDepth="10"
+                                      Direction="270"
+                                      Opacity="0.55" />
+                </Border.Effect>
+
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+
+                    <!-- Modal Header -->
+                    <Border Grid.Row="0"
+                            BorderBrush="{DynamicResource DividerBrush}"
+                            BorderThickness="0,0,0,1"
+                            Padding="18,14,14,12">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+
+                            <StackPanel Grid.Column="0">
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                    <TextBlock Text="{DynamicResource Str_Settings_Agents_Models_ModalTitle}"
+                                               Foreground="{DynamicResource TextPrimary}"
+                                               FontSize="14.5"
+                                               FontWeight="SemiBold"
+                                               VerticalAlignment="Center" />
+                                    <Border Background="{DynamicResource BgCodeBadge}"
+                                            BorderBrush="{DynamicResource BorderSubtle}"
+                                            BorderThickness="1"
+                                            CornerRadius="5"
+                                            Padding="7,1.5"
+                                            Margin="8,1,0,0"
+                                            VerticalAlignment="Center">
+                                        <TextBlock x:Name="ModelSyncTargetBadgeText"
+                                                   Foreground="{DynamicResource TextSecondary}"
+                                                   FontSize="11"
+                                                   FontWeight="Medium" />
+                                    </Border>
+                                </StackPanel>
+                                <TextBlock x:Name="ModelSyncSummaryText"
+                                           Foreground="{DynamicResource TextSecondary}"
+                                           FontSize="11.5"
+                                           Margin="0,4,0,0"
+                                           TextWrapping="Wrap" />
+                            </StackPanel>
+
+                            <Button Grid.Column="1"
+                                    Style="{StaticResource CornerIconButtonStyle}"
+                                    Width="28"
+                                    Height="28"
+                                    VerticalAlignment="Top"
+                                    ToolTip="{DynamicResource Str_Settings_Agents_Models_ModalCloseToolTip}"
+                                    Click="OnCancelSyncModelsClick">
+                                <TextBlock Text="&#x2715;"
+                                           FontSize="11.5"
+                                           VerticalAlignment="Center"
+                                           HorizontalAlignment="Center" />
+                            </Button>
+                        </Grid>
+                    </Border>
+
+                    <!-- Modal Body: Search + Single-Scroll Grouped Model List -->
+                    <Grid Grid.Row="1" Margin="18,12,18,12">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="*" />
+                        </Grid.RowDefinitions>
+
+                        <Grid Grid.Row="0" Margin="0,0,0,10">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="8" />
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="5" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+
+                            <Grid Grid.Column="0">
+                                <TextBox x:Name="ModelSyncSearchBox"
+                                         Style="{StaticResource InputTextBoxStyle}"
+                                         Padding="9,6"
+                                         FontSize="12"
+                                         TextChanged="OnModelSyncSearchChanged" />
+                                <TextBlock x:Name="ModelSyncSearchPlaceholder"
+                                           Text="{DynamicResource Str_Settings_Agents_Models_SearchPlaceholder}"
+                                           Foreground="{DynamicResource TextMuted}"
+                                           FontSize="11.5"
+                                           Margin="11,0,0,0"
+                                           VerticalAlignment="Center"
+                                           IsHitTestVisible="False" />
+                            </Grid>
+
+                            <Button Grid.Column="2"
+                                    Style="{StaticResource SecondaryButtonStyle}"
+                                    Content="{DynamicResource Str_Settings_Agents_Models_SelectAll}"
+                                    Padding="10,5.5"
+                                    FontSize="11.5"
+                                    Click="OnModelSyncSelectAllClick" />
+                            <Button Grid.Column="4"
+                                    Style="{StaticResource SecondaryButtonStyle}"
+                                    Content="{DynamicResource Str_Settings_Agents_Models_SelectNone}"
+                                    Padding="10,5.5"
+                                    FontSize="11.5"
+                                    Click="OnModelSyncSelectNoneClick" />
+                        </Grid>
+
+                        <Border Grid.Row="1"
+                                Background="{DynamicResource BgSidebar}"
+                                BorderBrush="{DynamicResource BorderSubtle}"
+                                BorderThickness="1"
+                                CornerRadius="8"
+                                Padding="8,6">
+                            <Grid>
+                                <TextBlock x:Name="ModelSyncNoMatchText"
+                                           Text="{DynamicResource Str_Settings_Agents_Models_NoMatch}"
+                                           Foreground="{DynamicResource TextMuted}"
+                                           FontSize="12"
+                                           HorizontalAlignment="Center"
+                                           VerticalAlignment="Center"
+                                           Visibility="Collapsed" />
+                                <ScrollViewer x:Name="ModelSyncScrollViewer"
+                                              VerticalScrollBarVisibility="Auto"
+                                              HorizontalScrollBarVisibility="Disabled">
+                                    <ItemsControl x:Name="DiscoveredModelGroupsItems">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <StackPanel Margin="0,0,0,10">
+                                                    <Grid Margin="4,2,4,4">
+                                                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                                            <TextBlock Text="{Binding ProviderName}"
+                                                                       Foreground="{DynamicResource TextSecondary}"
+                                                                       FontFamily="Cascadia Mono, Consolas, Microsoft YaHei UI"
+                                                                       FontSize="11.5"
+                                                                       FontWeight="SemiBold"
+                                                                       VerticalAlignment="Center" />
+                                                            <Border Background="{DynamicResource BgCodeBadge}"
+                                                                    CornerRadius="6"
+                                                                    Padding="6,0.5"
+                                                                    Margin="7,0,0,0"
+                                                                    VerticalAlignment="Center">
+                                                                <TextBlock Text="{Binding CountText}"
+                                                                           Foreground="{DynamicResource TextMuted}"
+                                                                           FontFamily="Cascadia Mono, Consolas"
+                                                                           FontSize="10.5" />
+                                                            </Border>
+                                                        </StackPanel>
+                                                        <Button HorizontalAlignment="Right"
+                                                                Style="{StaticResource SecondaryButtonStyle}"
+                                                                Content="{Binding ToggleGroupLabel}"
+                                                                Padding="8,2.5"
+                                                                FontSize="11"
+                                                                Tag="{Binding ProviderName}"
+                                                                Click="OnToggleSyncGroupClick" />
+                                                    </Grid>
+                                                    <ItemsControl ItemsSource="{Binding Items}">
+                                                        <ItemsControl.ItemTemplate>
+                                                            <DataTemplate>
+                                                                <CheckBox Style="{StaticResource CompactCheckBoxStyle}"
+                                                                          IsChecked="{Binding IsChecked, Mode=TwoWay}"
+                                                                          ToolTip="{Binding Id}"
+                                                                          Click="OnDiscoveredModelCheckChanged">
+                                                                    <Grid>
+                                                                        <Grid.ColumnDefinitions>
+                                                                            <ColumnDefinition Width="Auto" />
+                                                                            <ColumnDefinition Width="*" />
+                                                                        </Grid.ColumnDefinitions>
+                                                                        <TextBlock Grid.Column="0"
+                                                                                   Text="{Binding DisplayName}"
+                                                                                   Foreground="{DynamicResource TextPrimary}"
+                                                                                   FontSize="12.5"
+                                                                                   FontWeight="Medium"
+                                                                                   VerticalAlignment="Center" />
+                                                                        <TextBlock Grid.Column="1"
+                                                                                   Text="{Binding SubHint}"
+                                                                                   Foreground="{DynamicResource TextMuted}"
+                                                                                   FontFamily="Cascadia Mono, Consolas"
+                                                                                   FontSize="11"
+                                                                                   Margin="8,1,0,0"
+                                                                                   TextTrimming="CharacterEllipsis"
+                                                                                   VerticalAlignment="Center" />
+                                                                    </Grid>
+                                                                </CheckBox>
+                                                            </DataTemplate>
+                                                        </ItemsControl.ItemTemplate>
+                                                    </ItemsControl>
+                                                </StackPanel>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </ScrollViewer>
+                            </Grid>
+                        </Border>
+                    </Grid>
+
+                    <!-- Modal Footer -->
+                    <Border Grid.Row="2"
+                            Background="{DynamicResource BgSidebar}"
+                            BorderBrush="{DynamicResource DividerBrush}"
+                            BorderThickness="0,1,0,0"
+                            CornerRadius="0,0,12,12"
+                            Padding="18,11">
+                        <Grid>
+                            <TextBlock x:Name="ModelSyncFooterHintText"
+                                       Foreground="{DynamicResource TextSecondary}"
+                                       FontSize="11.5"
+                                       VerticalAlignment="Center" />
+
+                            <StackPanel Orientation="Horizontal"
+                                        HorizontalAlignment="Right"
+                                        VerticalAlignment="Center">
+                                <Button Style="{StaticResource SecondaryButtonStyle}"
+                                        Content="{DynamicResource Str_Settings_Btn_Cancel}"
+                                        Padding="12,5.5"
+                                        FontSize="12"
+                                        Margin="0,0,8,0"
+                                        Click="OnCancelSyncModelsClick" />
+                                <Button x:Name="ApplySyncedModelsButton"
+                                        Style="{StaticResource PrimaryButtonStyle}"
+                                        Content="{DynamicResource Str_Settings_Agents_Models_Apply}"
+                                        Padding="14,5.5"
+                                        FontSize="12"
+                                        Click="OnApplySyncedModelsClick" />
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+                </Grid>
+            </Border>
+        </Grid>
+
+        <!-- In-Window Modal Overlay: Confirmation Dialog -->
+        <Grid x:Name="ConfirmModalOverlay"
+              Grid.ColumnSpan="2"
+              Panel.ZIndex="110"
+              Visibility="Collapsed">
+            <Border Background="{DynamicResource BgModalBackdrop}"
+                    MouseLeftButtonDown="OnConfirmModalBackdropMouseDown" />
+
+            <Border Background="{DynamicResource BgPopup}"
+                    BorderBrush="{DynamicResource BorderOuter}"
+                    BorderThickness="1"
+                    CornerRadius="12"
+                    Width="430"
+                    HorizontalAlignment="Center"
+                    VerticalAlignment="Center">
+                <Border.Effect>
+                    <DropShadowEffect x:Name="ConfirmModalShadow"
+                                      Color="#000000"
+                                      BlurRadius="28"
+                                      ShadowDepth="10"
+                                      Direction="270"
+                                      Opacity="0.55" />
+                </Border.Effect>
+
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+
+                    <Border Grid.Row="0"
+                            BorderBrush="{DynamicResource DividerBrush}"
+                            BorderThickness="0,0,0,1"
+                            Padding="18,14,14,12">
+                        <Grid>
+                            <TextBlock x:Name="ConfirmModalTitleText"
+                                       Foreground="{DynamicResource TextPrimary}"
+                                       FontSize="14.5"
+                                       FontWeight="SemiBold"
+                                       VerticalAlignment="Center" />
+                            <Button HorizontalAlignment="Right"
+                                    Style="{StaticResource CornerIconButtonStyle}"
+                                    Width="28"
+                                    Height="28"
+                                    ToolTip="{DynamicResource Str_Settings_Agents_Models_ModalCloseToolTip}"
+                                    Click="OnCancelConfirmModalClick">
+                                <TextBlock Text="&#x2715;"
+                                           FontSize="11.5"
+                                           VerticalAlignment="Center"
+                                           HorizontalAlignment="Center" />
+                            </Button>
+                        </Grid>
+                    </Border>
+
+                    <TextBlock x:Name="ConfirmModalMessageText"
+                               Grid.Row="1"
+                               Foreground="{DynamicResource TextSecondary}"
+                               FontSize="12.5"
+                               LineHeight="19"
+                               TextWrapping="Wrap"
+                               Margin="18,14,18,16" />
+
+                    <Border Grid.Row="2"
+                            Background="{DynamicResource BgSidebar}"
+                            BorderBrush="{DynamicResource DividerBrush}"
+                            BorderThickness="0,1,0,0"
+                            CornerRadius="0,0,12,12"
+                            Padding="18,11">
+                        <StackPanel Orientation="Horizontal"
+                                    HorizontalAlignment="Right"
+                                    VerticalAlignment="Center">
+                            <Button Style="{StaticResource SecondaryButtonStyle}"
+                                    Content="{DynamicResource Str_Settings_Btn_Cancel}"
+                                    Padding="12,5.5"
+                                    FontSize="12"
+                                    Margin="0,0,8,0"
+                                    Click="OnCancelConfirmModalClick" />
+                            <Button x:Name="ConfirmModalActionButton"
+                                    Style="{StaticResource DangerSmallButtonStyle}"
+                                    Padding="14,5.5"
+                                    FontSize="12"
+                                    Click="OnAcceptConfirmModalClick" />
+                        </StackPanel>
+                    </Border>
+                </Grid>
+            </Border>
         </Grid>
     </Grid>
 </Window>

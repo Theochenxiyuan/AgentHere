@@ -80,6 +80,10 @@
     <sys:String x:Key="Str_Settings_Agents_Models_Sync">从本地同步</sys:String>
     <sys:String x:Key="Str_Settings_Agents_Models_Syncing">同步中…</sys:String>
     <sys:String x:Key="Str_Settings_Agents_Models_SyncToolTip">只读获取本机 OpenCode 可用模型列表</sys:String>
+    <sys:String x:Key="Str_Settings_Agents_Models_ModalTitle">从本地同步模型</sys:String>
+    <sys:String x:Key="Str_Settings_Agents_Models_ModalCloseToolTip">关闭 (Esc)</sys:String>
+    <sys:String x:Key="Str_Settings_Agents_Models_NoMatch">没有匹配的模型，请尝试其他关键字。</sys:String>
+    <sys:String x:Key="Str_Settings_Agents_Models_SelectedCount">已选 {0} / {1} 个</sys:String>
     <sys:String x:Key="Str_Settings_Agents_Models_Clear">清空</sys:String>
     <sys:String x:Key="Str_Settings_Agents_Models_DescDesktop">配置后可在发射框底部快速切换；未选择时跟随应用默认模型。</sys:String>
     <sys:String x:Key="Str_Settings_Agents_Models_DescCliModes">配置后可在发射框选择模型（适用于 {0} 模式）；未选择时跟随默认模型。</sys:String>
@@ -165,6 +169,12 @@
     <sys:String x:Key="Str_Settings_Templates_Status_SaveFailed">保存模板失败：{0}</sys:String>
     <sys:String x:Key="Str_Settings_Templates_Status_OrderSaved">✓ 已保存模板顺序</sys:String>
     <sys:String x:Key="Str_Settings_Templates_Status_Deleted">✓ 已删除 {0}</sys:String>
+    <sys:String x:Key="Str_Settings_Templates_ResetDefaults">恢复默认</sys:String>
+    <sys:String x:Key="Str_Settings_Templates_ResetDefaultsToolTip">将快捷模板恢复为内置默认列表</sys:String>
+    <sys:String x:Key="Str_Settings_Templates_ResetConfirmTitle">恢复默认快捷模板</sys:String>
+    <sys:String x:Key="Str_Settings_Templates_ResetConfirmMessage">将用内置默认模板覆盖当前所有快捷模板（已自定义的模板与修改会被移除），且不影响 Agent 配置与通用设置。确定继续吗？</sys:String>
+    <sys:String x:Key="Str_Settings_Templates_ResetConfirmAction">恢复默认模板</sys:String>
+    <sys:String x:Key="Str_Settings_Templates_Status_Reset">✓ 已恢复默认快捷模板</sys:String>
 
     <!-- Settings Window: General Tab -->
     <sys:String x:Key="Str_Settings_General_Title">通用设置</sys:String>
@@ -194,6 +204,13 @@
     <sys:String x:Key="Str_Settings_General_Config_Desc">手动修改配置文件后，可点击“从磁盘重读”使其生效。</sys:String>
     <sys:String x:Key="Str_Settings_General_Config_Reload">从磁盘重读</sys:String>
     <sys:String x:Key="Str_Settings_General_Config_OpenDir">打开目录</sys:String>
+    <sys:String x:Key="Str_Settings_General_Reset_Title">恢复默认设置</sys:String>
+    <sys:String x:Key="Str_Settings_General_Reset_Desc">将所有 Agent 目标、快捷模板和通用偏好恢复为出厂默认值。</sys:String>
+    <sys:String x:Key="Str_Settings_General_Reset_Button">恢复默认设置</sys:String>
+    <sys:String x:Key="Str_Settings_General_ResetConfirmTitle">恢复所有默认设置</sys:String>
+    <sys:String x:Key="Str_Settings_General_ResetConfirmMessage">此操作将重置所有 Agent 目标配置（含常用模型、自定义路径与参数）、快捷模板及通用偏好为默认值。手动编写的 custom-targets.json 不会被删除。确定继续吗？</sys:String>
+    <sys:String x:Key="Str_Settings_General_ResetConfirmAction">确认恢复默认</sys:String>
+    <sys:String x:Key="Str_Settings_Status_ResetAll">✓ 已恢复所有默认设置</sys:String>
     <sys:String x:Key="Str_Settings_Status_Saved">✓ 已保存</sys:String>
     <sys:String x:Key="Str_Settings_Status_SaveFailed">保存失败：{0}</sys:String>
     <sys:String x:Key="Str_Settings_Status_ThemeChanged">✓ 已切换外观主题</sys:String>

@@ -80,6 +80,10 @@
     <sys:String x:Key="Str_Settings_Agents_Models_Sync">Sync local</sys:String>
     <sys:String x:Key="Str_Settings_Agents_Models_Syncing">Syncing…</sys:String>
     <sys:String x:Key="Str_Settings_Agents_Models_SyncToolTip">Read available models from local OpenCode</sys:String>
+    <sys:String x:Key="Str_Settings_Agents_Models_ModalTitle">Sync local models</sys:String>
+    <sys:String x:Key="Str_Settings_Agents_Models_ModalCloseToolTip">Close (Esc)</sys:String>
+    <sys:String x:Key="Str_Settings_Agents_Models_NoMatch">No matching models found.</sys:String>
+    <sys:String x:Key="Str_Settings_Agents_Models_SelectedCount">{0} of {1} selected</sys:String>
     <sys:String x:Key="Str_Settings_Agents_Models_Clear">Clear</sys:String>
     <sys:String x:Key="Str_Settings_Agents_Models_DescDesktop">Quickly switch models from the launcher bar; uses the app default when unset.</sys:String>
     <sys:String x:Key="Str_Settings_Agents_Models_DescCliModes">Select models in the launcher (applies to {0} mode); uses the default model when unset.</sys:String>
@@ -165,6 +169,12 @@
     <sys:String x:Key="Str_Settings_Templates_Status_SaveFailed">Failed to save templates: {0}</sys:String>
     <sys:String x:Key="Str_Settings_Templates_Status_OrderSaved">✓ Template order saved</sys:String>
     <sys:String x:Key="Str_Settings_Templates_Status_Deleted">✓ Deleted {0}</sys:String>
+    <sys:String x:Key="Str_Settings_Templates_ResetDefaults">Restore defaults</sys:String>
+    <sys:String x:Key="Str_Settings_Templates_ResetDefaultsToolTip">Reset prompt templates back to built-in defaults</sys:String>
+    <sys:String x:Key="Str_Settings_Templates_ResetConfirmTitle">Restore default templates</sys:String>
+    <sys:String x:Key="Str_Settings_Templates_ResetConfirmMessage">This will replace your current prompt templates with the built-in defaults (custom templates and edits will be removed). Agent targets and general preferences will not be affected. Continue?</sys:String>
+    <sys:String x:Key="Str_Settings_Templates_ResetConfirmAction">Restore defaults</sys:String>
+    <sys:String x:Key="Str_Settings_Templates_Status_Reset">✓ Restored default templates</sys:String>
 
     <!-- Settings Window: General Tab -->
     <sys:String x:Key="Str_Settings_General_Title">General</sys:String>
@@ -194,6 +204,13 @@
     <sys:String x:Key="Str_Settings_General_Config_Desc">Reload from disk after manually editing configuration files.</sys:String>
     <sys:String x:Key="Str_Settings_General_Config_Reload">Reload</sys:String>
     <sys:String x:Key="Str_Settings_General_Config_OpenDir">Open Folder</sys:String>
+    <sys:String x:Key="Str_Settings_General_Reset_Title">Reset to defaults</sys:String>
+    <sys:String x:Key="Str_Settings_General_Reset_Desc">Restore all Agent targets, prompt templates, and general preferences to factory defaults.</sys:String>
+    <sys:String x:Key="Str_Settings_General_Reset_Button">Reset settings</sys:String>
+    <sys:String x:Key="Str_Settings_General_ResetConfirmTitle">Reset all settings</sys:String>
+    <sys:String x:Key="Str_Settings_General_ResetConfirmMessage">This will reset all Agent target configurations (including models, executable overrides, and extra arguments), prompt templates, and general preferences to their defaults. Any custom-targets.json file will remain untouched. Continue?</sys:String>
+    <sys:String x:Key="Str_Settings_General_ResetConfirmAction">Reset everything</sys:String>
+    <sys:String x:Key="Str_Settings_Status_ResetAll">✓ Restored all default settings</sys:String>
     <sys:String x:Key="Str_Settings_Status_Saved">✓ Saved</sys:String>
     <sys:String x:Key="Str_Settings_Status_SaveFailed">Save failed: {0}</sys:String>
     <sys:String x:Key="Str_Settings_Status_ThemeChanged">✓ Theme updated</sys:String>

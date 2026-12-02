@@ -215,37 +215,60 @@ public static class DefaultConfigFactory
     public static IReadOnlyList<TargetProfile> CreateDefaultTargets(string? language = null) =>
         CreateBuiltInPresets(language).Take(2).ToArray();
 
-    public static IReadOnlyList<PromptTemplate> CreateDefaultTemplates() =>
-    [
-        new PromptTemplate
-        {
-            Trigger = "/summarize",
-            Title = "Summarize",
-            Description = "Extract key points, structure, and conclusions",
-            Template = "Please summarize the key points, structure, and conclusions of the following content.\n{{files}}\n{{input}}",
-        },
-        new PromptTemplate
-        {
-            Trigger = "/explain",
-            Title = "Explain code/docs",
-            Description = "Clarify implementation logic, flow, and dependencies",
-            Template = "Please explain the purpose, core logic, and key details of the following content.\n{{files}}\n{{input}}",
-        },
-        new PromptTemplate
-        {
-            Trigger = "/refactor",
-            Title = "Refactor & optimize",
-            Description = "Identify issues and propose an actionable refactoring plan",
-            Template = "Please review the following content, point out potential improvements, and propose a clear refactoring plan.\n{{files}}\n{{input}}",
-        },
-        new PromptTemplate
-        {
-            Trigger = "/debug",
-            Title = "Debug errors & logs",
-            Description = "Find root cause, impact, and suggested fixes",
-            Template = "Using the current working directory ({{cwd}}), please investigate the following error or logs, identify the root cause, and suggest a fix.\n{{files}}\n{{input}}",
-        },
-    ];
+    public static IReadOnlyList<PromptTemplate> CreateDefaultTemplates(string? language = null)
+    {
+        var zh = language is null
+            ? CoreStrings.IsChinese
+            : AppLanguageModes.IsChinese(language);
+
+        return
+        [
+            new PromptTemplate
+            {
+                Trigger = "/summarize",
+                Title = zh ? "总结内容" : "Summarize",
+                Description = zh
+                    ? "提炼核心要点、结构与结论"
+                    : "Extract key points, structure, and conclusions",
+                Template = zh
+                    ? "请总结以下内容的核心要点、结构与结论。\n{{files}}\n{{input}}"
+                    : "Please summarize the key points, structure, and conclusions of the following content.\n{{files}}\n{{input}}",
+            },
+            new PromptTemplate
+            {
+                Trigger = "/explain",
+                Title = zh ? "解释代码/文档" : "Explain code/docs",
+                Description = zh
+                    ? "梳理实现逻辑、调用流程与关键细节"
+                    : "Clarify implementation logic, flow, and dependencies",
+                Template = zh
+                    ? "请解释以下内容的用途、核心逻辑与关键细节。\n{{files}}\n{{input}}"
+                    : "Please explain the purpose, core logic, and key details of the following content.\n{{files}}\n{{input}}",
+            },
+            new PromptTemplate
+            {
+                Trigger = "/refactor",
+                Title = zh ? "重构与优化" : "Refactor & optimize",
+                Description = zh
+                    ? "发现潜在问题并给出可落地的重构方案"
+                    : "Identify issues and propose an actionable refactoring plan",
+                Template = zh
+                    ? "请审查以下内容，指出潜在问题与可改进点，并给出清晰的重构方案。\n{{files}}\n{{input}}"
+                    : "Please review the following content, point out potential improvements, and propose a clear refactoring plan.\n{{files}}\n{{input}}",
+            },
+            new PromptTemplate
+            {
+                Trigger = "/debug",
+                Title = zh ? "排查报错与日志" : "Debug errors & logs",
+                Description = zh
+                    ? "定位根因、影响范围并给出修复建议"
+                    : "Find root cause, impact, and suggested fixes",
+                Template = zh
+                    ? "请结合当前工作目录（{{cwd}}），排查以下报错或日志，定位根本原因并给出修复建议。\n{{files}}\n{{input}}"
+                    : "Using the current working directory ({{cwd}}), please investigate the following error or logs, identify the root cause, and suggest a fix.\n{{files}}\n{{input}}",
+            },
+        ];
+    }
 
     public static AppSettings CreateDefaultSettings() => new()
     {

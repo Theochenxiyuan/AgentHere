@@ -17,6 +17,7 @@
     <SolidColorBrush x:Key="BgCodeBadgeHover" Color="#FF2E2A2A" />
     <SolidColorBrush x:Key="BgKbd" Color="#FF1F1D1D" />
     <SolidColorBrush x:Key="BgSegmentTrack" Color="#FF121111" />
+    <SolidColorBrush x:Key="BgModalBackdrop" Color="#A6000000" />
 
     <!-- Borders & Dividers -->
     <SolidColorBrush x:Key="BorderOuter" Color="#FF363332" />
