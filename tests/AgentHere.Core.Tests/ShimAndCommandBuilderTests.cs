@@ -249,4 +249,179 @@ public sealed class ShimAndCommandBuilderTests
         Assert.False(prefillOnly.LaunchCapabilities.SupportsAutoSend);
         Assert.True(prefillOnly.LaunchCapabilities.SupportsPrefillOnOpen);
     }
+
+    [Fact]
+    public void TargetCommandBuilder_OpenCode_MiniMode_PassesSubcommandModelAndPromptFlag()
+    {
+        var env = new FakeCommandEnvironment();
+        env.SetEnv("PATH", @"C:\Tools");
+        env.AddFile(@"C:\Tools\opencode.exe");
+
+        var builder = new TargetCommandBuilder(new WindowsCommandShimResolver(env));
+        var openCodeTarget = DefaultConfigFactory.CreateBuiltInPresets().Single(t => t.Id == "opencode") with
+        {
+            ExtraArgs = ["--auto"],
+        };
+
+        var sendPayload = builder.Build(
+            openCodeTarget,
+            new InvocationPayload(
+                @"D:\Work\demo",
+                [],
+                "总结变更",
+                "opencode",
+                LaunchMode.SendTask,
+                ModelId: "deepseek/deepseek-chat",
+                CliLaunchModeId: "mini"));
+
+        Assert.Equal(@"C:\Tools\opencode.exe", sendPayload.FileName);
+        Assert.Equal(["mini", "--model", "deepseek/deepseek-chat", "--auto", "--prompt", "总结变更"], sendPayload.Arguments);
+        Assert.Equal("OpenCode (Mini)", sendPayload.TargetDisplayName);
+        Assert.False(sendPayload.HoldOnExit);
+
+        var openPayload = builder.Build(
+            openCodeTarget,
+            new InvocationPayload(
+                @"D:\Work\demo",
+                [],
+                "不应自动发送",
+                "opencode",
+                LaunchMode.OpenAgent,
+                ModelId: "deepseek/deepseek-chat",
+                CliLaunchModeId: "mini"));
+
+        Assert.Equal(["mini", "--model", "deepseek/deepseek-chat", "--auto"], openPayload.Arguments);
+        Assert.False(openPayload.HoldOnExit);
+    }
+
+    [Fact]
+    public void TargetCommandBuilder_OpenCode_RunMode_UsesPositionalPromptModelAndHoldOnExit()
+    {
+        var env = new FakeCommandEnvironment();
+        env.SetEnv("PATH", @"C:\Tools");
+        env.AddFile(@"C:\Tools\opencode.exe");
+
+        var builder = new TargetCommandBuilder(new WindowsCommandShimResolver(env));
+        var openCodeTarget = DefaultConfigFactory.CreateBuiltInPresets().Single(t => t.Id == "opencode");
+
+        var payload = builder.Build(
+            openCodeTarget,
+            new InvocationPayload(
+                @"D:\Work\demo",
+                [],
+                "-check status",
+                "opencode",
+                LaunchMode.SendTask,
+                ModelId: "openai/gpt-5",
+                CliLaunchModeId: "run"));
+
+        Assert.Equal(["run", "--model", "openai/gpt-5", "--", "-check status"], payload.Arguments);
+        Assert.Equal("OpenCode (Run)", payload.TargetDisplayName);
+        Assert.True(payload.HoldOnExit);
+
+        // Default TUI mode ignores ModelId (top-level opencode has no --model flag)
+        var tuiPayload = builder.Build(
+            openCodeTarget,
+            new InvocationPayload(
+                @"D:\Work\demo",
+                [],
+                "hello",
+                "opencode",
+                LaunchMode.SendTask,
+                ModelId: "openai/gpt-5",
+                CliLaunchModeId: "tui"));
+
+        Assert.Equal(["--prompt", "hello"], tuiPayload.Arguments);
+        Assert.Equal("OpenCode", tuiPayload.TargetDisplayName);
+        Assert.False(tuiPayload.HoldOnExit);
+    }
+
+    [Fact]
+    public void TargetCommandBuilder_BuiltInNonInteractiveModes_BuildExpectedArgsAndHoldOnExit()
+    {
+        var env = new FakeCommandEnvironment();
+        env.SetEnv("PATH", @"C:\Tools");
+        env.AddFile(@"C:\Tools\pi.exe");
+        env.AddFile(@"C:\Tools\codex.exe");
+        env.AddFile(@"C:\Tools\claude.exe");
+        env.AddFile(@"C:\Tools\agy.exe");
+
+        var builder = new TargetCommandBuilder(new WindowsCommandShimResolver(env));
+        var presets = DefaultConfigFactory.CreateBuiltInPresets();
+
+        var piPrint = builder.Build(
+            presets.Single(t => t.Id == "pi"),
+            new InvocationPayload(@"D:\Work\demo", [], "explain", "pi", CliLaunchModeId: "print"));
+        Assert.Equal(["--print", "--", "explain"], piPrint.Arguments);
+        Assert.True(piPrint.HoldOnExit);
+
+        var codexExec = builder.Build(
+            presets.Single(t => t.Id == "codex"),
+            new InvocationPayload(@"D:\Work\demo", [], "explain", "codex", CliLaunchModeId: "exec"));
+        Assert.Equal(["exec", "--", "explain"], codexExec.Arguments);
+        Assert.True(codexExec.HoldOnExit);
+
+        var claudePrint = builder.Build(
+            presets.Single(t => t.Id == "claude"),
+            new InvocationPayload(@"D:\Work\demo", [], "explain", "claude", CliLaunchModeId: "print"));
+        Assert.Equal(["-p", "--", "explain"], claudePrint.Arguments);
+        Assert.True(claudePrint.HoldOnExit);
+
+        var agyPrint = builder.Build(
+            presets.Single(t => t.Id == "antigravity"),
+            new InvocationPayload(@"D:\Work\demo", [], "explain", "antigravity", CliLaunchModeId: "print"));
+        Assert.Equal(["--print", "explain"], agyPrint.Arguments);
+        Assert.True(agyPrint.HoldOnExit);
+    }
+
+    [Fact]
+    public void TargetLaunchCapabilities_ReflectsSelectedCliLaunchMode()
+    {
+        var openCode = DefaultConfigFactory.CreateBuiltInPresets().Single(t => t.Id == "opencode");
+
+        var tuiCaps = openCode.GetLaunchCapabilities("tui");
+        Assert.True(tuiCaps.SupportsAutoSend);
+        Assert.True(tuiCaps.SupportsOpenAgent);
+        Assert.False(tuiCaps.SupportsModelSelection);
+
+        var miniCaps = openCode.GetLaunchCapabilities("mini");
+        Assert.True(miniCaps.SupportsAutoSend);
+        Assert.True(miniCaps.SupportsOpenAgent);
+        Assert.True(miniCaps.SupportsModelSelection);
+
+        var runCaps = openCode.GetLaunchCapabilities("run");
+        Assert.True(runCaps.SupportsAutoSend);
+        Assert.False(runCaps.SupportsOpenAgent);
+        Assert.True(runCaps.SupportsModelSelection);
+    }
+
+    [Fact]
+    public void TargetCommandBuilder_AppliesNonInteractiveExitBehaviorSetting()
+    {
+        var env = new FakeCommandEnvironment();
+        env.SetEnv("PATH", @"C:\Tools");
+        env.AddFile(@"C:\Tools\opencode.exe");
+
+        var builder = new TargetCommandBuilder(new WindowsCommandShimResolver(env));
+        var openCode = DefaultConfigFactory.CreateBuiltInPresets().Single(t => t.Id == "opencode");
+        var runInvocation = new InvocationPayload(@"D:\Work\demo", [], "check", "opencode", CliLaunchModeId: "run");
+
+        var alwaysHold = builder.Build(openCode, runInvocation, nonInteractiveExitBehavior: NonInteractiveExitBehaviors.AlwaysHold);
+        Assert.True(alwaysHold.HoldOnExit);
+        Assert.False(alwaysHold.HoldOnlyOnError);
+
+        var holdOnError = builder.Build(openCode, runInvocation, nonInteractiveExitBehavior: NonInteractiveExitBehaviors.HoldOnError);
+        Assert.True(holdOnError.HoldOnExit);
+        Assert.True(holdOnError.HoldOnlyOnError);
+
+        var autoClose = builder.Build(openCode, runInvocation, nonInteractiveExitBehavior: NonInteractiveExitBehaviors.AutoClose);
+        Assert.False(autoClose.HoldOnExit);
+        Assert.False(autoClose.HoldOnlyOnError);
+
+        // Interactive modes never pause on exit regardless of setting
+        var miniInvocation = new InvocationPayload(@"D:\Work\demo", [], "check", "opencode", CliLaunchModeId: "mini");
+        var miniPayload = builder.Build(openCode, miniInvocation, nonInteractiveExitBehavior: NonInteractiveExitBehaviors.AlwaysHold);
+        Assert.False(miniPayload.HoldOnExit);
+        Assert.False(miniPayload.HoldOnlyOnError);
+    }
 }

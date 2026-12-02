@@ -14,7 +14,8 @@ public sealed class TargetCommandBuilder
     public ExecutionPayload Build(
         TargetProfile target,
         InvocationPayload invocation,
-        IReadOnlyList<PromptTemplate>? templates = null)
+        IReadOnlyList<PromptTemplate>? templates = null,
+        string? nonInteractiveExitBehavior = null)
     {
         ArgumentNullException.ThrowIfNull(target);
         ArgumentNullException.ThrowIfNull(invocation);
@@ -24,10 +25,30 @@ public sealed class TargetCommandBuilder
             throw new NotSupportedException($"Unsupported target transport '{target.Transport}'.");
         }
 
+        var activeMode = target.ResolveLaunchMode(invocation.CliLaunchModeId);
+        var effectivePromptMode = !string.IsNullOrWhiteSpace(activeMode?.PromptMode)
+            ? activeMode.PromptMode
+            : target.PromptMode;
+        var effectivePromptFlag = !string.IsNullOrWhiteSpace(activeMode?.PromptFlag)
+            ? activeMode.PromptFlag
+            : target.PromptFlag;
+        var effectiveEndOfOptions = !string.IsNullOrWhiteSpace(activeMode?.EndOfOptionsSeparator)
+            ? activeMode.EndOfOptionsSeparator
+            : string.IsNullOrWhiteSpace(activeMode?.PromptMode)
+                ? target.EndOfOptionsSeparator
+                : null;
+        var effectiveModelFlag = activeMode?.ModelFlag;
+        var modeUsesNonInteractiveExit = activeMode?.HoldOnExit ?? false;
+        var normalizedExitBehavior = NonInteractiveExitBehaviors.Normalize(nonInteractiveExitBehavior);
+        var holdOnExit = modeUsesNonInteractiveExit &&
+            !string.Equals(normalizedExitBehavior, NonInteractiveExitBehaviors.AutoClose, StringComparison.OrdinalIgnoreCase);
+        var holdOnlyOnError = holdOnExit &&
+            string.Equals(normalizedExitBehavior, NonInteractiveExitBehaviors.HoldOnError, StringComparison.OrdinalIgnoreCase);
+
         var shouldPassPrompt =
             invocation.Mode == LaunchMode.SendTask &&
-            !string.Equals(target.PromptMode, "clipboard", StringComparison.OrdinalIgnoreCase) &&
-            !string.Equals(target.PromptMode, "none", StringComparison.OrdinalIgnoreCase);
+            !string.Equals(effectivePromptMode, "clipboard", StringComparison.OrdinalIgnoreCase) &&
+            !string.Equals(effectivePromptMode, "none", StringComparison.OrdinalIgnoreCase);
 
         var composedPrompt = shouldPassPrompt
             ? PromptComposer.Compose(
@@ -38,8 +59,20 @@ public sealed class TargetCommandBuilder
             : string.Empty;
 
         var resolved = _shimResolver.Resolve(target.Executable);
-        var args = new List<string>(resolved.PrefixArguments.Count + target.ExtraArgs.Count + 2);
+        var modePrefixArgs = activeMode?.PrefixArgs ?? [];
+        var args = new List<string>(resolved.PrefixArguments.Count + modePrefixArgs.Count + target.ExtraArgs.Count + 4);
         args.AddRange(resolved.PrefixArguments);
+        if (modePrefixArgs.Count > 0)
+        {
+            args.AddRange(modePrefixArgs);
+        }
+
+        if (!string.IsNullOrWhiteSpace(effectiveModelFlag) && !string.IsNullOrWhiteSpace(invocation.ModelId))
+        {
+            args.Add(effectiveModelFlag.Trim());
+            args.Add(invocation.ModelId.Trim());
+        }
+
         if (target.ExtraArgs is { Count: > 0 })
         {
             args.AddRange(target.ExtraArgs);
@@ -47,31 +80,40 @@ public sealed class TargetCommandBuilder
 
         if (!string.IsNullOrEmpty(composedPrompt))
         {
-            if (string.Equals(target.PromptMode, "flag", StringComparison.OrdinalIgnoreCase))
+            if (string.Equals(effectivePromptMode, "flag", StringComparison.OrdinalIgnoreCase))
             {
-                var flag = string.IsNullOrWhiteSpace(target.PromptFlag) ? "--prompt" : target.PromptFlag.Trim();
+                var flag = string.IsNullOrWhiteSpace(effectivePromptFlag) ? "--prompt" : effectivePromptFlag.Trim();
                 args.Add(flag);
                 args.Add(composedPrompt);
             }
-            else if (string.Equals(target.PromptMode, "positional", StringComparison.OrdinalIgnoreCase))
+            else if (string.Equals(effectivePromptMode, "positional", StringComparison.OrdinalIgnoreCase))
             {
-                if (!string.IsNullOrWhiteSpace(target.EndOfOptionsSeparator))
+                if (!string.IsNullOrWhiteSpace(effectiveEndOfOptions))
                 {
-                    args.Add(target.EndOfOptionsSeparator.Trim());
+                    args.Add(effectiveEndOfOptions.Trim());
                 }
 
                 args.Add(composedPrompt);
             }
             else
             {
-                throw new NotSupportedException($"Unsupported promptMode '{target.PromptMode}' for target '{target.Id}'.");
+                throw new NotSupportedException($"Unsupported promptMode '{effectivePromptMode}' for target '{target.Id}'.");
             }
         }
+
+        var isNonDefaultMode = activeMode is not null &&
+            target.LaunchModes.Count > 1 &&
+            !string.Equals(activeMode.Id, target.LaunchModes[0].Id, StringComparison.OrdinalIgnoreCase);
+        var effectiveDisplayName = isNonDefaultMode && !string.IsNullOrWhiteSpace(activeMode!.Label)
+            ? $"{target.DisplayName} ({activeMode.Label})"
+            : target.DisplayName;
 
         return new ExecutionPayload(
             Cwd: invocation.Cwd,
             FileName: resolved.FileName,
             Arguments: args,
-            TargetDisplayName: target.DisplayName);
+            TargetDisplayName: effectiveDisplayName,
+            HoldOnExit: holdOnExit,
+            HoldOnlyOnError: holdOnlyOnError);
     }
 }

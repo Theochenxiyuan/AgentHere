@@ -119,6 +119,50 @@ public sealed class ConfigAndCodecTests : IDisposable
     }
 
     [Fact]
+    public void ConfigStore_PersistsAndValidatesLastLaunchModeId()
+    {
+        var env = new FakeEnv();
+        env.SetEnv("PATH", @"C:\Tools");
+        env.AddFile(@"C:\Tools\opencode.exe");
+        env.AddFile(@"C:\Tools\pi.exe");
+
+        var store = new LauncherConfigStore(_tempDir, new WindowsCommandShimResolver(env));
+        var settings = new AppSettings
+        {
+            LastTargetId = "opencode",
+            Presets = new Dictionary<string, PresetTargetConfig>(StringComparer.OrdinalIgnoreCase)
+            {
+                ["opencode"] = new()
+                {
+                    Enabled = true,
+                    Order = 0,
+                    LastLaunchModeId = "mini",
+                    Models = [new ModelOption { Id = "deepseek/deepseek-chat" }],
+                    LastModelId = "deepseek/deepseek-chat",
+                },
+                ["pi"] = new()
+                {
+                    Enabled = true,
+                    Order = 1,
+                    LastLaunchModeId = "non-existent-mode",
+                },
+            },
+        };
+
+        var loaded = store.SaveAll(DefaultConfigFactory.CreateDefaultTemplates(), settings);
+
+        var openCode = loaded.Targets.Single(t => t.Id == "opencode");
+        Assert.Equal("mini", openCode.LastLaunchModeId);
+        Assert.Equal("mini", openCode.ResolveLaunchMode()?.Id);
+        Assert.Single(openCode.Models);
+        Assert.Equal("deepseek/deepseek-chat", openCode.LastModelId);
+
+        var pi = loaded.Targets.Single(t => t.Id == "pi");
+        Assert.Null(pi.LastLaunchModeId);
+        Assert.Equal("interactive", pi.ResolveLaunchMode()?.Id);
+    }
+
+    [Fact]
     public void ConfigStore_NormalizesUnknownOrMissingThemeModeToSystem()
     {
         Directory.CreateDirectory(_tempDir);
@@ -135,6 +179,39 @@ public sealed class ConfigAndCodecTests : IDisposable
         var loaded = store.Load();
 
         Assert.Equal(AppThemeModes.System, loaded.Settings.ThemeMode);
+        Assert.Equal(NonInteractiveExitBehaviors.AlwaysHold, loaded.Settings.NonInteractiveExitBehavior);
+    }
+
+    [Fact]
+    public void ConfigStore_PersistsAndNormalizesNonInteractiveExitBehavior()
+    {
+        var store = new LauncherConfigStore(_tempDir, new WindowsCommandShimResolver(new FakeEnv()));
+
+        var savedHoldOnError = store.SaveAll(
+            DefaultConfigFactory.CreateDefaultTemplates(),
+            DefaultConfigFactory.CreateDefaultSettings() with
+            {
+                NonInteractiveExitBehavior = NonInteractiveExitBehaviors.HoldOnError,
+            });
+        Assert.Equal(NonInteractiveExitBehaviors.HoldOnError, savedHoldOnError.Settings.NonInteractiveExitBehavior);
+
+        var savedAutoClose = store.SaveAll(
+            DefaultConfigFactory.CreateDefaultTemplates(),
+            DefaultConfigFactory.CreateDefaultSettings() with
+            {
+                NonInteractiveExitBehavior = NonInteractiveExitBehaviors.AutoClose,
+            });
+        Assert.Equal(NonInteractiveExitBehaviors.AutoClose, savedAutoClose.Settings.NonInteractiveExitBehavior);
+
+        File.WriteAllText(
+            Path.Combine(_tempDir, LauncherConfigStore.SettingsFileName),
+            """
+            {
+              "nonInteractiveExitBehavior": "invalid-value"
+            }
+            """);
+        var normalized = store.Load();
+        Assert.Equal(NonInteractiveExitBehaviors.AlwaysHold, normalized.Settings.NonInteractiveExitBehavior);
     }
 
     [Fact]

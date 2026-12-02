@@ -98,6 +98,7 @@ public partial class App : System.Windows.Application
                 onLaunch: HandleLaunchAsync,
                 onTargetChanged: HandleTargetChanged,
                 onModelChanged: HandleModelChanged,
+                onLaunchModeChanged: HandleLaunchModeChanged,
                 onOpenSettings: OpenSettingsWindow,
                 onExitApp: ExitApplication);
             _launcherWindow.ApplyConfig(_config);
@@ -162,7 +163,7 @@ public partial class App : System.Windows.Application
             return;
         }
 
-        var capabilities = target.LaunchCapabilities;
+        var capabilities = target.GetLaunchCapabilities(payload.CliLaunchModeId);
         var effectivePayload = capabilities.SupportsAutoSend
             ? payload
             : payload with { Mode = LaunchMode.OpenAgent };
@@ -200,7 +201,11 @@ public partial class App : System.Windows.Application
             return;
         }
 
-        _terminalLauncher?.Launch(target, effectivePayload, _config.Templates);
+        _terminalLauncher?.Launch(
+            target,
+            effectivePayload,
+            _config.Templates,
+            _config.Settings.NonInteractiveExitBehavior);
     }
 
     private static void TryCopyTextToClipboard(string text)
@@ -266,6 +271,7 @@ public partial class App : System.Windows.Application
                 ExtraArgs = resolved.ExtraArgs,
                 Models = resolved.Models ?? [],
                 LastModelId = normalizedModel,
+                LastLaunchModeId = resolved.LastLaunchModeId,
             };
         }
 
@@ -278,6 +284,62 @@ public partial class App : System.Windows.Application
         var updatedTargets = _config.Targets
             .Select(t => string.Equals(t.Id, targetId, StringComparison.OrdinalIgnoreCase)
                 ? t with { LastModelId = normalizedModel }
+                : t)
+            .ToArray();
+
+        _config = _config with
+        {
+            Settings = updatedSettings,
+            BuiltInPresets = updatedBuiltIns,
+            Targets = updatedTargets,
+        };
+        SaveSettingsSafe(updatedSettings);
+    }
+
+    private void HandleLaunchModeChanged(string targetId, string? launchModeId)
+    {
+        if (_configStore is null || _config is null)
+        {
+            return;
+        }
+
+        var normalizedMode = string.IsNullOrWhiteSpace(launchModeId) ? null : launchModeId.Trim();
+        var updatedPresets = new Dictionary<string, PresetTargetConfig>(_config.Settings.Presets, StringComparer.OrdinalIgnoreCase);
+
+        if (updatedPresets.TryGetValue(targetId, out var existing))
+        {
+            updatedPresets[targetId] = existing with { LastLaunchModeId = normalizedMode };
+        }
+        else
+        {
+            var resolved = _config.BuiltInPresets.FirstOrDefault(p =>
+                string.Equals(p.Preset.Id, targetId, StringComparison.OrdinalIgnoreCase));
+            if (resolved is null)
+            {
+                return;
+            }
+
+            updatedPresets[targetId] = new PresetTargetConfig
+            {
+                Enabled = resolved.Enabled,
+                Order = resolved.Order,
+                ExecutableOverride = resolved.ExecutableOverride,
+                ExtraArgs = resolved.ExtraArgs,
+                Models = resolved.Models ?? [],
+                LastModelId = resolved.LastModelId,
+                LastLaunchModeId = normalizedMode,
+            };
+        }
+
+        var updatedSettings = _config.Settings with { Presets = updatedPresets };
+        var updatedBuiltIns = _config.BuiltInPresets
+            .Select(p => string.Equals(p.Preset.Id, targetId, StringComparison.OrdinalIgnoreCase)
+                ? p with { LastLaunchModeId = normalizedMode }
+                : p)
+            .ToArray();
+        var updatedTargets = _config.Targets
+            .Select(t => string.Equals(t.Id, targetId, StringComparison.OrdinalIgnoreCase)
+                ? t with { LastLaunchModeId = normalizedMode }
                 : t)
             .ToArray();
 
@@ -366,7 +428,8 @@ public partial class App : System.Windows.Application
             if (leftValue.Enabled != rightValue.Enabled ||
                 leftValue.Order != rightValue.Order ||
                 !string.Equals(leftValue.ExecutableOverride, rightValue.ExecutableOverride, StringComparison.Ordinal) ||
-                !string.Equals(leftValue.LastModelId, rightValue.LastModelId, StringComparison.Ordinal))
+                !string.Equals(leftValue.LastModelId, rightValue.LastModelId, StringComparison.Ordinal) ||
+                !string.Equals(leftValue.LastLaunchModeId, rightValue.LastLaunchModeId, StringComparison.Ordinal))
             {
                 return false;
             }

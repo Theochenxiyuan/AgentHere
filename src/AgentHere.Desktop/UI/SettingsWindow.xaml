@@ -392,7 +392,7 @@
                                     </StackPanel>
                                 </Border>
 
-                                <!-- Desktop Model Selection Configuration (only shown when target supports model selection) -->
+                                <!-- Model Selection Configuration (only shown when target supports model selection) -->
                                 <StackPanel x:Name="PresetModelsSection"
                                             Visibility="Collapsed"
                                             Margin="0,0,0,16">
@@ -438,7 +438,8 @@
                                         </StackPanel>
                                     </Grid>
 
-                                    <TextBlock Text="配置后可在发射框底部快速切换；未选择时跟随应用默认模型。"
+                                    <TextBlock x:Name="PresetModelsDescText"
+                                               Text="配置后可在发射框底部快速切换；未选择时跟随应用默认模型。"
                                                Foreground="{DynamicResource TextSecondary}"
                                                FontSize="11.5"
                                                Margin="0,0,0,8"
@@ -735,7 +736,7 @@
                                         <TextBox x:Name="PresetExeOverrideBox"
                                                  Grid.Column="0"
                                                  Style="{StaticResource InputTextBoxStyle}"
-                                                 FontFamily="Cascadia Mono, Consolas"
+                                                 FontFamily="Cascadia Mono, Consolas, Microsoft YaHei UI"
                                                  TextChanged="OnPresetOverrideChanged" />
                                         <Button Grid.Column="2"
                                                 Style="{StaticResource SecondaryButtonStyle}"
@@ -751,7 +752,7 @@
                                                Text="附加启动参数（每行一个）" />
                                     <TextBox x:Name="PresetExtraArgsBox"
                                              Style="{StaticResource InputTextBoxStyle}"
-                                             FontFamily="Cascadia Mono, Consolas"
+                                             FontFamily="Cascadia Mono, Consolas, Microsoft YaHei UI"
                                              Height="104"
                                              AcceptsReturn="True"
                                              TextWrapping="Wrap"
@@ -1074,6 +1075,68 @@
                                                  Content="浅色"
                                                  Tag="light"
                                                  Checked="OnThemeRadioChecked" />
+                                </StackPanel>
+                            </Border>
+                        </Grid>
+                    </Border>
+
+                    <!-- Non-Interactive Terminal Exit Behavior Card -->
+                    <Border Background="{DynamicResource BgElevated}"
+                            BorderBrush="{DynamicResource BorderSubtle}"
+                            BorderThickness="1"
+                            CornerRadius="8"
+                            Padding="16,13"
+                            Margin="0,0,0,10">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="16" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                                <TextBlock Text="非交互任务结束后"
+                                           FontSize="13"
+                                           FontWeight="Medium"
+                                           Foreground="{DynamicResource TextPrimary}" />
+                                <TextBlock Text="适用于 Run / Print / Exec 等单次执行模式，控制结束后是否保留终端。"
+                                           Foreground="{DynamicResource TextSecondary}"
+                                           FontSize="12"
+                                           TextWrapping="Wrap"
+                                           Margin="0,3,0,0" />
+                            </StackPanel>
+                            <Border Grid.Column="2"
+                                    HorizontalAlignment="Right"
+                                    VerticalAlignment="Center"
+                                    Background="{DynamicResource BgSegmentTrack}"
+                                    BorderBrush="{DynamicResource BorderSubtle}"
+                                    BorderThickness="1"
+                                    CornerRadius="7"
+                                    Padding="2">
+                                <StackPanel Orientation="Horizontal">
+                                    <RadioButton x:Name="ExitAlwaysHoldRadio"
+                                                 GroupName="NonInteractiveExitGroup"
+                                                 Style="{StaticResource SegmentedRadioStyle}"
+                                                 Padding="9,5"
+                                                 Content="始终保留"
+                                                 Tag="always-hold"
+                                                 ToolTip="执行完成后停在终端，按任意键关闭"
+                                                 Checked="OnNonInteractiveExitRadioChecked" />
+                                    <RadioButton x:Name="ExitHoldOnErrorRadio"
+                                                 GroupName="NonInteractiveExitGroup"
+                                                 Style="{StaticResource SegmentedRadioStyle}"
+                                                 Padding="9,5"
+                                                 Content="仅出错时保留"
+                                                 Tag="hold-on-error"
+                                                 ToolTip="退出码为 0 时自动关闭，出错时保留终端以便查看报错"
+                                                 Checked="OnNonInteractiveExitRadioChecked" />
+                                    <RadioButton x:Name="ExitAutoCloseRadio"
+                                                 GroupName="NonInteractiveExitGroup"
+                                                 Style="{StaticResource SegmentedRadioStyle}"
+                                                 Padding="9,5"
+                                                 Content="自动关闭"
+                                                 Tag="auto-close"
+                                                 ToolTip="不暂停，直接退出并跟随终端自身关闭策略"
+                                                 Checked="OnNonInteractiveExitRadioChecked" />
                                 </StackPanel>
                             </Border>
                         </Grid>

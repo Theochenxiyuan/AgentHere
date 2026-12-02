@@ -381,16 +381,16 @@
         </Setter>
     </Style>
 
-    <!-- Code Placeholder Chip Button (+ {{files}} etc.) -->
+    <!-- Placeholder Chip Button (+ 选中文件 / + 当前目录 / + 补充输入) -->
     <Style x:Key="PlaceholderChipButtonStyle" TargetType="Button">
         <Setter Property="Background" Value="{DynamicResource BgCodeBadge}" />
         <Setter Property="Foreground" Value="{DynamicResource TextCode}" />
         <Setter Property="BorderBrush" Value="{DynamicResource BorderSubtle}" />
         <Setter Property="BorderThickness" Value="1" />
-        <Setter Property="Padding" Value="7,2" />
+        <Setter Property="Padding" Value="8,3" />
         <Setter Property="Margin" Value="6,0,0,0" />
-        <Setter Property="FontFamily" Value="Cascadia Mono, Consolas" />
-        <Setter Property="FontSize" Value="11" />
+        <Setter Property="FontFamily" Value="Segoe UI, Microsoft YaHei UI" />
+        <Setter Property="FontSize" Value="12" />
         <Setter Property="Cursor" Value="Hand" />
         <Setter Property="Template">
             <Setter.Value>

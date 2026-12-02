@@ -190,7 +190,7 @@ public sealed class LauncherConfigStore
             var order = hasSaved ? saved!.Order : i;
             var extraArgs = hasSaved && saved!.ExtraArgs is not null ? saved.ExtraArgs : [];
             var models = hasSaved && saved!.Models is not null
-                ? ModelSelectionHelper.SanitizeModelOptions(saved.Models, requireProviderPrefix: preset.IsDesktopApp)
+                ? ModelSelectionHelper.SanitizeModelOptions(saved.Models, requireProviderPrefix: preset.RequiresProviderModelPrefix)
                 : [];
             var rawLastModel = hasSaved && !string.IsNullOrWhiteSpace(saved!.LastModelId)
                 ? saved.LastModelId!.Trim()
@@ -198,6 +198,13 @@ public sealed class LauncherConfigStore
             var lastModelId = rawLastModel is not null &&
                 models.Any(m => string.Equals(m.Id, rawLastModel, StringComparison.OrdinalIgnoreCase))
                 ? models.First(m => string.Equals(m.Id, rawLastModel, StringComparison.OrdinalIgnoreCase)).Id
+                : null;
+            var rawLastLaunchMode = hasSaved && !string.IsNullOrWhiteSpace(saved!.LastLaunchModeId)
+                ? saved.LastLaunchModeId!.Trim()
+                : null;
+            var lastLaunchModeId = rawLastLaunchMode is not null &&
+                preset.LaunchModes.Any(m => string.Equals(m.Id, rawLastLaunchMode, StringComparison.OrdinalIgnoreCase))
+                ? preset.LaunchModes.First(m => string.Equals(m.Id, rawLastLaunchMode, StringComparison.OrdinalIgnoreCase)).Id
                 : null;
 
             resolved.Add(new ResolvedPresetTarget(
@@ -209,7 +216,8 @@ public sealed class LauncherConfigStore
                 ExecutableOverride: exeOverride,
                 ExtraArgs: extraArgs,
                 Models: models,
-                LastModelId: lastModelId));
+                LastModelId: lastModelId,
+                LastLaunchModeId: lastLaunchModeId));
         }
 
         // If nothing was saved yet and nothing was detected on PATH, default-enable Pi and OpenCode
@@ -316,6 +324,7 @@ public sealed class LauncherConfigStore
             return parsed with
             {
                 ThemeMode = AppThemeModes.Normalize(parsed.ThemeMode),
+                NonInteractiveExitBehavior = NonInteractiveExitBehaviors.Normalize(parsed.NonInteractiveExitBehavior),
                 Presets = parsed.Presets is not null
                     ? new Dictionary<string, PresetTargetConfig>(parsed.Presets, StringComparer.OrdinalIgnoreCase)
                     : new Dictionary<string, PresetTargetConfig>(StringComparer.OrdinalIgnoreCase),

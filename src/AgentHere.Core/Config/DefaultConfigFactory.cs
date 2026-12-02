@@ -14,6 +14,26 @@ public static class DefaultConfigFactory
             PromptMode = "positional",
             EndOfOptionsSeparator = "--",
             ExtraArgs = [],
+            LaunchModes =
+            [
+                new CliLaunchModeOption
+                {
+                    Id = "interactive",
+                    Label = "交互",
+                    Description = "交互式终端会话 (pi)",
+                    SupportsOpenAgent = true,
+                    HoldOnExit = false,
+                },
+                new CliLaunchModeOption
+                {
+                    Id = "print",
+                    Label = "Print",
+                    Description = "单次执行并输出 (pi --print)",
+                    PrefixArgs = ["--print"],
+                    SupportsOpenAgent = false,
+                    HoldOnExit = true,
+                },
+            ],
         },
         new TargetProfile
         {
@@ -25,6 +45,39 @@ public static class DefaultConfigFactory
             PromptMode = "flag",
             PromptFlag = "--prompt",
             ExtraArgs = [],
+            LaunchModes =
+            [
+                new CliLaunchModeOption
+                {
+                    Id = "tui",
+                    Label = "TUI",
+                    Description = "完整交互界面 (opencode)",
+                    SupportsOpenAgent = true,
+                    HoldOnExit = false,
+                },
+                new CliLaunchModeOption
+                {
+                    Id = "mini",
+                    Label = "Mini",
+                    Description = "轻量交互界面，支持指定模型 (opencode mini)",
+                    PrefixArgs = ["mini"],
+                    SupportsOpenAgent = true,
+                    HoldOnExit = false,
+                    ModelFlag = "--model",
+                },
+                new CliLaunchModeOption
+                {
+                    Id = "run",
+                    Label = "Run",
+                    Description = "单次执行并输出，支持指定模型 (opencode run)",
+                    PrefixArgs = ["run"],
+                    PromptMode = "positional",
+                    EndOfOptionsSeparator = "--",
+                    SupportsOpenAgent = false,
+                    HoldOnExit = true,
+                    ModelFlag = "--model",
+                },
+            ],
         },
         new TargetProfile
         {
@@ -58,6 +111,26 @@ public static class DefaultConfigFactory
             PromptMode = "positional",
             EndOfOptionsSeparator = "--",
             ExtraArgs = [],
+            LaunchModes =
+            [
+                new CliLaunchModeOption
+                {
+                    Id = "interactive",
+                    Label = "交互",
+                    Description = "交互式终端会话 (codex)",
+                    SupportsOpenAgent = true,
+                    HoldOnExit = false,
+                },
+                new CliLaunchModeOption
+                {
+                    Id = "exec",
+                    Label = "Exec",
+                    Description = "单次非交互执行 (codex exec)",
+                    PrefixArgs = ["exec"],
+                    SupportsOpenAgent = false,
+                    HoldOnExit = true,
+                },
+            ],
         },
         new TargetProfile
         {
@@ -69,6 +142,26 @@ public static class DefaultConfigFactory
             PromptMode = "positional",
             EndOfOptionsSeparator = "--",
             ExtraArgs = [],
+            LaunchModes =
+            [
+                new CliLaunchModeOption
+                {
+                    Id = "interactive",
+                    Label = "交互",
+                    Description = "交互式终端会话 (claude)",
+                    SupportsOpenAgent = true,
+                    HoldOnExit = false,
+                },
+                new CliLaunchModeOption
+                {
+                    Id = "print",
+                    Label = "Print",
+                    Description = "单次输出模式 (claude -p)",
+                    PrefixArgs = ["-p"],
+                    SupportsOpenAgent = false,
+                    HoldOnExit = true,
+                },
+            ],
         },
         new TargetProfile
         {
@@ -80,6 +173,27 @@ public static class DefaultConfigFactory
             PromptMode = "flag",
             PromptFlag = "--prompt-interactive",
             ExtraArgs = [],
+            LaunchModes =
+            [
+                new CliLaunchModeOption
+                {
+                    Id = "interactive",
+                    Label = "交互",
+                    Description = "交互式终端会话 (agy --prompt-interactive)",
+                    SupportsOpenAgent = true,
+                    HoldOnExit = false,
+                },
+                new CliLaunchModeOption
+                {
+                    Id = "print",
+                    Label = "Print",
+                    Description = "单次输出模式 (agy --print)",
+                    PromptMode = "flag",
+                    PromptFlag = "--print",
+                    SupportsOpenAgent = false,
+                    HoldOnExit = true,
+                },
+            ],
         },
     ];
 
@@ -125,6 +239,7 @@ public static class DefaultConfigFactory
         AutoStart = false,
         HideOnDeactivate = true,
         ThemeMode = AppThemeModes.System,
+        NonInteractiveExitBehavior = NonInteractiveExitBehaviors.AlwaysHold,
         Presets = new Dictionary<string, PresetTargetConfig>(StringComparer.OrdinalIgnoreCase),
     };
 }

@@ -20,24 +20,29 @@ public partial class PromptLauncherWindow : Window
     private readonly Func<TargetProfile, InvocationPayload, Task> _onLaunch;
     private readonly Action<string> _onTargetChanged;
     private readonly Action<string, string?> _onModelChanged;
+    private readonly Action<string, string?> _onLaunchModeChanged;
     private readonly Action _onOpenSettings;
     private readonly Action _onExitApp;
 
     private readonly ObservableCollection<ContextCapsuleItem> _capsules = [];
     private readonly ObservableCollection<TargetOptionItem> _targetOptions = [];
+    private readonly ObservableCollection<LaunchModeOptionItem> _launchModeOptions = [];
     private readonly ObservableCollection<ModelOptionItem> _modelOptions = [];
     private readonly ObservableCollection<PromptTemplate> _filteredTemplates = [];
     private readonly Dictionary<string, string?> _selectedModelsByTarget = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, string?> _selectedLaunchModesByTarget = new(StringComparer.OrdinalIgnoreCase);
 
     private IReadOnlyList<TargetProfile> _targets = [];
     private IReadOnlyList<PromptTemplate> _templates = [];
     private string _selectedTargetId = "pi";
     private string _workingDirectory = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
     private bool _hideOnDeactivate = true;
+    private string _nonInteractiveExitBehavior = NonInteractiveExitBehaviors.AlwaysHold;
     private bool _isPrewarming;
     private bool _suppressDeactivateHide;
     private long _settingsPopupClosedTick;
     private long _targetPopupClosedTick;
+    private long _launchModePopupClosedTick;
     private long _modelPopupClosedTick;
 
     internal PromptLauncherWindow(
@@ -45,6 +50,7 @@ public partial class PromptLauncherWindow : Window
         Func<TargetProfile, InvocationPayload, Task> onLaunch,
         Action<string> onTargetChanged,
         Action<string, string?> onModelChanged,
+        Action<string, string?> onLaunchModeChanged,
         Action onOpenSettings,
         Action onExitApp)
     {
@@ -52,6 +58,7 @@ public partial class PromptLauncherWindow : Window
         _onLaunch = onLaunch;
         _onTargetChanged = onTargetChanged;
         _onModelChanged = onModelChanged;
+        _onLaunchModeChanged = onLaunchModeChanged;
         _onOpenSettings = onOpenSettings;
         _onExitApp = onExitApp;
 
@@ -59,6 +66,7 @@ public partial class PromptLauncherWindow : Window
         Icon = AppIconFactory.CreateWpfIcon(32);
         SelectedCapsulesItems.ItemsSource = _capsules;
         TargetDropdownItems.ItemsSource = _targetOptions;
+        LaunchModeDropdownItems.ItemsSource = _launchModeOptions;
         ModelDropdownItems.ItemsSource = _modelOptions;
         TemplateListBox.ItemsSource = _filteredTemplates;
         SettingsDropdownPopup.CustomPopupPlacementCallback = PlaceSettingsPopupRightAligned;
@@ -79,6 +87,7 @@ public partial class PromptLauncherWindow : Window
         LauncherShadowEffect.Opacity = isDark ? 0.54 : 0.20;
         SettingsPopupShadowEffect.Opacity = isDark ? 0.46 : 0.16;
         TargetPopupShadowEffect.Opacity = isDark ? 0.46 : 0.16;
+        LaunchModePopupShadowEffect.Opacity = isDark ? 0.46 : 0.16;
         ModelPopupShadowEffect.Opacity = isDark ? 0.46 : 0.16;
     }
 
@@ -111,6 +120,7 @@ public partial class PromptLauncherWindow : Window
         _templates = config.Templates;
 
         _selectedModelsByTarget.Clear();
+        _selectedLaunchModesByTarget.Clear();
         foreach (var target in _targets)
         {
             var validLastModel = !string.IsNullOrWhiteSpace(target.LastModelId) &&
@@ -118,6 +128,9 @@ public partial class PromptLauncherWindow : Window
                 ? target.Models.First(m => string.Equals(m.Id, target.LastModelId, StringComparison.OrdinalIgnoreCase)).Id
                 : null;
             _selectedModelsByTarget[target.Id] = validLastModel;
+
+            var resolvedMode = target.ResolveLaunchMode(target.LastLaunchModeId);
+            _selectedLaunchModesByTarget[target.Id] = resolvedMode?.Id;
         }
 
         var preferredId = config.Settings.LastTargetId;
@@ -129,6 +142,7 @@ public partial class PromptLauncherWindow : Window
 
         _selectedTargetId = preferredId;
         _hideOnDeactivate = config.Settings.HideOnDeactivate;
+        _nonInteractiveExitBehavior = NonInteractiveExitBehaviors.Normalize(config.Settings.NonInteractiveExitBehavior);
         Topmost = true;
         ShowInTaskbar = false;
         RebuildTargetOptions();
@@ -261,6 +275,7 @@ public partial class PromptLauncherWindow : Window
     {
         SettingsDropdownPopup.IsOpen = false;
         TargetDropdownPopup.IsOpen = false;
+        LaunchModeDropdownPopup.IsOpen = false;
         ModelDropdownPopup.IsOpen = false;
     }
 
@@ -269,9 +284,22 @@ public partial class PromptLauncherWindow : Window
             string.Equals(t.Id, _selectedTargetId, StringComparison.OrdinalIgnoreCase))
         ?? _targets.FirstOrDefault();
 
-    private string? GetEffectiveSelectedModelId(TargetProfile? target)
+    private CliLaunchModeOption? GetEffectiveLaunchMode(TargetProfile? target)
     {
-        if (target is null || !target.LaunchCapabilities.SupportsModelSelection || target.Models.Count == 0)
+        if (target is null || target.LaunchModes.Count == 0)
+        {
+            return null;
+        }
+
+        _selectedLaunchModesByTarget.TryGetValue(target.Id, out var selectedModeId);
+        return target.ResolveLaunchMode(selectedModeId);
+    }
+
+    private string? GetEffectiveSelectedModelId(TargetProfile? target, string? launchModeId = null)
+    {
+        if (target is null ||
+            !target.GetLaunchCapabilities(launchModeId).SupportsModelSelection ||
+            target.Models.Count == 0)
         {
             return null;
         }
@@ -296,9 +324,24 @@ public partial class PromptLauncherWindow : Window
             return;
         }
 
-        var effectiveMode = target.LaunchCapabilities.SupportsAutoSend
-            ? requestedMode
-            : LaunchMode.OpenAgent;
+        var activeLaunchMode = GetEffectiveLaunchMode(target);
+        var capabilities = target.GetLaunchCapabilities(activeLaunchMode?.Id);
+
+        var effectiveMode = requestedMode;
+        if (!capabilities.SupportsAutoSend)
+        {
+            effectiveMode = LaunchMode.OpenAgent;
+        }
+        else if (effectiveMode == LaunchMode.OpenAgent && !capabilities.SupportsOpenAgent)
+        {
+            if (!HasPromptContent())
+            {
+                ShowStatusBanner($"「{activeLaunchMode?.Label ?? "当前"}」模式为单次执行，请先输入指令或选中文件。");
+                return;
+            }
+
+            effectiveMode = LaunchMode.SendTask;
+        }
 
         if (effectiveMode == LaunchMode.SendTask && !HasPromptContent())
         {
@@ -312,7 +355,8 @@ public partial class PromptLauncherWindow : Window
             Prompt: PromptTextBox.Text,
             TargetId: target.Id,
             Mode: effectiveMode,
-            ModelId: GetEffectiveSelectedModelId(target));
+            ModelId: GetEffectiveSelectedModelId(target, activeLaunchMode?.Id),
+            CliLaunchModeId: activeLaunchMode?.Id);
 
         HideLauncher();
         _ = ExecuteLaunchAsync(target, payload);
@@ -393,20 +437,114 @@ public partial class PromptLauncherWindow : Window
         SelectedTargetIconPath.Data = active?.IsDesktopApp == true
             ? DesktopTargetIconGeometry
             : TerminalTargetIconGeometry;
+        RebuildLaunchModeOptions();
         RebuildModelOptions();
         UpdateActionButtons();
+        UpdateBottomBarLayout();
+    }
+
+    private void RebuildLaunchModeOptions()
+    {
+        _launchModeOptions.Clear();
+        var target = GetSelectedTarget();
+        var showLaunchModePicker = target is not null && target.HasMultipleLaunchModes;
+
+        LaunchModeDropdownButton.Visibility = showLaunchModePicker ? Visibility.Visible : Visibility.Collapsed;
+
+        if (!showLaunchModePicker || target is null)
+        {
+            LaunchModeDropdownPopup.IsOpen = false;
+            return;
+        }
+
+        var activeMode = GetEffectiveLaunchMode(target) ?? target.LaunchModes[0];
+        var defaultMode = target.LaunchModes[0];
+        foreach (var mode in target.LaunchModes)
+        {
+            var isSelected = string.Equals(mode.Id, activeMode.Id, StringComparison.OrdinalIgnoreCase);
+            _launchModeOptions.Add(new LaunchModeOptionItem(
+                Id: mode.Id,
+                Label: string.IsNullOrWhiteSpace(mode.Label) ? mode.Id : mode.Label,
+                Description: mode.Description,
+                IsSelected: isSelected,
+                CheckVisibility: isSelected ? Visibility.Visible : Visibility.Collapsed));
+        }
+
+        var isDefaultMode = string.Equals(activeMode.Id, defaultMode.Id, StringComparison.OrdinalIgnoreCase);
+        SelectedLaunchModeText.Text = string.IsNullOrWhiteSpace(activeMode.Label) ? activeMode.Id : activeMode.Label;
+        SelectedLaunchModeText.SetResourceReference(
+            TextBlock.ForegroundProperty,
+            isDefaultMode ? "TextSecondary" : "TextPrimary");
+        LaunchModeDropdownButton.ToolTip = string.IsNullOrWhiteSpace(activeMode.Description)
+            ? $"启动模式：{SelectedLaunchModeText.Text}（点击或按 Alt+L 切换）"
+            : $"启动模式：{SelectedLaunchModeText.Text} — {activeMode.Description}（点击或按 Alt+L 切换）";
+    }
+
+    private void SelectLaunchMode(string modeId)
+    {
+        var target = GetSelectedTarget();
+        if (target is null || !target.HasMultipleLaunchModes)
+        {
+            return;
+        }
+
+        var matched = target.LaunchModes.FirstOrDefault(m =>
+            string.Equals(m.Id, modeId, StringComparison.OrdinalIgnoreCase));
+        if (matched is null)
+        {
+            return;
+        }
+
+        var current = GetEffectiveLaunchMode(target);
+        if (current is not null && string.Equals(current.Id, matched.Id, StringComparison.OrdinalIgnoreCase))
+        {
+            return;
+        }
+
+        _selectedLaunchModesByTarget[target.Id] = matched.Id;
+        RebuildLaunchModeOptions();
+        RebuildModelOptions();
+        UpdateActionButtons();
+        UpdateBottomBarLayout();
+        _onLaunchModeChanged(target.Id, matched.Id);
+    }
+
+    private void CycleLaunchMode(int delta)
+    {
+        var target = GetSelectedTarget();
+        if (target is null || !target.HasMultipleLaunchModes)
+        {
+            return;
+        }
+
+        var current = GetEffectiveLaunchMode(target);
+        var currentIndex = 0;
+        if (current is not null)
+        {
+            for (var i = 0; i < target.LaunchModes.Count; i++)
+            {
+                if (string.Equals(target.LaunchModes[i].Id, current.Id, StringComparison.OrdinalIgnoreCase))
+                {
+                    currentIndex = i;
+                    break;
+                }
+            }
+        }
+
+        var nextIndex = (currentIndex + delta + target.LaunchModes.Count) % target.LaunchModes.Count;
+        SelectLaunchMode(target.LaunchModes[nextIndex].Id);
     }
 
     private void RebuildModelOptions()
     {
         _modelOptions.Clear();
         var target = GetSelectedTarget();
+        var activeMode = GetEffectiveLaunchMode(target);
         var showModelPicker = target is not null &&
-            target.LaunchCapabilities.SupportsModelSelection &&
+            target.GetLaunchCapabilities(activeMode?.Id).SupportsModelSelection &&
             target.Models.Count > 0;
 
         ModelDropdownButton.Visibility = showModelPicker ? Visibility.Visible : Visibility.Collapsed;
-        EscHintPanel.Visibility = showModelPicker ? Visibility.Collapsed : Visibility.Visible;
 
         if (!showModelPicker || target is null)
         {
@@ -414,7 +552,7 @@ public partial class PromptLauncherWindow : Window
             return;
         }
 
-        var activeModelId = GetEffectiveSelectedModelId(target);
+        var activeModelId = GetEffectiveSelectedModelId(target, activeMode?.Id);
         var isDefaultSelected = string.IsNullOrEmpty(activeModelId);
 
         _modelOptions.Add(new ModelOptionItem(
@@ -458,10 +596,38 @@ public partial class PromptLauncherWindow : Window
         }
     }
 
+    private void UpdateBottomBarLayout()
+    {
+        var hasModePicker = LaunchModeDropdownButton.Visibility == Visibility.Visible;
+        var hasModelPicker = ModelDropdownButton.Visibility == Visibility.Visible;
+
+        if (hasModePicker && hasModelPicker)
+        {
+            KbdHintsPanel.Visibility = Visibility.Collapsed;
+            SelectedTargetNameText.MaxWidth = 104;
+            SelectedModelNameText.MaxWidth = 104;
+        }
+        else if (hasModePicker || hasModelPicker)
+        {
+            KbdHintsPanel.Visibility = Visibility.Visible;
+            EscHintPanel.Visibility = Visibility.Collapsed;
+            SelectedTargetNameText.MaxWidth = 128;
+            SelectedModelNameText.MaxWidth = 124;
+        }
+        else
+        {
+            KbdHintsPanel.Visibility = Visibility.Visible;
+            EscHintPanel.Visibility = Visibility.Visible;
+            SelectedTargetNameText.MaxWidth = 136;
+            SelectedModelNameText.MaxWidth = 124;
+        }
+    }
+
     private void SelectModel(string? modelId)
     {
         var target = GetSelectedTarget();
-        if (target is null || !target.LaunchCapabilities.SupportsModelSelection)
+        var activeMode = GetEffectiveLaunchMode(target);
+        if (target is null || !target.GetLaunchCapabilities(activeMode?.Id).SupportsModelSelection)
         {
             return;
         }
@@ -474,7 +640,7 @@ public partial class PromptLauncherWindow : Window
                 ?.Id;
         }
 
-        var current = GetEffectiveSelectedModelId(target);
+        var current = GetEffectiveSelectedModelId(target, activeMode?.Id);
         if (string.Equals(current, normalized, StringComparison.OrdinalIgnoreCase))
         {
             return;
@@ -483,19 +649,23 @@ public partial class PromptLauncherWindow : Window
         _selectedModelsByTarget[target.Id] = normalized;
         RebuildModelOptions();
         UpdateActionButtons();
+        UpdateBottomBarLayout();
         _onModelChanged(target.Id, normalized);
     }
 
     private void CycleModel(int delta)
     {
         var target = GetSelectedTarget();
-        if (target is null || !target.LaunchCapabilities.SupportsModelSelection || target.Models.Count == 0)
+        var activeMode = GetEffectiveLaunchMode(target);
+        if (target is null ||
+            !target.GetLaunchCapabilities(activeMode?.Id).SupportsModelSelection ||
+            target.Models.Count == 0)
         {
             return;
         }
 
         var totalChoices = target.Models.Count + 1; // index 0 = default (null)
-        var current = GetEffectiveSelectedModelId(target);
+        var current = GetEffectiveSelectedModelId(target, activeMode?.Id);
         var currentIndex = 0;
         if (!string.IsNullOrEmpty(current))
         {
@@ -520,25 +690,44 @@ public partial class PromptLauncherWindow : Window
     private void UpdateActionButtons()
     {
         var target = GetSelectedTarget();
-        var capabilities = target?.LaunchCapabilities
+        var activeMode = GetEffectiveLaunchMode(target);
+        var capabilities = target?.GetLaunchCapabilities(activeMode?.Id)
             ?? new TargetLaunchCapabilities(SupportsAutoSend: true, SupportsPrefillOnOpen: false);
         var hasContent = HasPromptContent();
 
         if (capabilities.SupportsAutoSend)
         {
-            OpenAgentButton.Visibility = Visibility.Visible;
-            OpenAgentButtonText.Text = "打开 Agent";
-            OpenAgentButton.ToolTip = hasContent
-                ? (capabilities.SupportsPrefillOnOpen
-                    ? "打开目标并预填当前内容，不自动发送 (Ctrl+Enter)"
-                    : "打开目标并将当前内容复制到剪贴板，不自动发送 (Ctrl+Enter)")
-                : "在当前目录直接打开目标 (Ctrl+Enter)";
+            if (capabilities.SupportsOpenAgent)
+            {
+                OpenAgentButton.Visibility = Visibility.Visible;
+                OpenAgentButtonText.Text = "打开 Agent";
+                OpenAgentButton.ToolTip = hasContent
+                    ? (capabilities.SupportsPrefillOnOpen
+                        ? "打开目标并预填当前内容，不自动发送 (Ctrl+Enter)"
+                        : "打开目标并将当前内容复制到剪贴板，不自动发送 (Ctrl+Enter)")
+                    : "在当前目录直接打开目标 (Ctrl+Enter)";
 
-            SendTaskButton.IsEnabled = hasContent;
-            SendTaskButtonText.Text = "发送任务";
-            SendTaskButton.ToolTip = hasContent
-                ? "立即发送当前内容并开始执行 (Enter)"
-                : "请先输入指令或选中文件后再发送";
+                SendTaskButton.IsEnabled = hasContent;
+                SendTaskButtonText.Text = "发送任务";
+                SendTaskButton.ToolTip = hasContent
+                    ? "立即发送当前内容并开始执行 (Enter)"
+                    : "请先输入指令或选中文件后再发送";
+            }
+            else
+            {
+                OpenAgentButton.Visibility = Visibility.Collapsed;
+                SendTaskButton.IsEnabled = hasContent;
+                SendTaskButtonText.Text = "运行任务";
+                var exitHint = _nonInteractiveExitBehavior switch
+                {
+                    NonInteractiveExitBehaviors.HoldOnError => "出错时保留终端",
+                    NonInteractiveExitBehaviors.AutoClose => "完成后自动关闭终端",
+                    _ => "完成后保留终端",
+                };
+                SendTaskButton.ToolTip = hasContent
+                    ? $"以单次模式执行当前任务，{exitHint} (Enter)"
+                    : "当前启动模式仅支持单次执行，请先输入指令或选中文件";
+            }
         }
         else
         {
@@ -712,6 +901,14 @@ public partial class PromptLauncherWindow : Window
             return;
         }
 
+        if (e.Key == Key.System && e.SystemKey == Key.L && Keyboard.Modifiers == ModifierKeys.Alt)
+        {
+            CloseAllPopups();
+            CycleLaunchMode(1);
+            e.Handled = true;
+            return;
+        }
+
         if (e.Key == Key.System && e.SystemKey == Key.M && Keyboard.Modifiers == ModifierKeys.Alt)
         {
             CloseAllPopups();
@@ -725,7 +922,10 @@ public partial class PromptLauncherWindow : Window
         if (e.Key == Key.Escape)
         {
             e.Handled = true;
-            if (SettingsDropdownPopup.IsOpen || TargetDropdownPopup.IsOpen || ModelDropdownPopup.IsOpen)
+            if (SettingsDropdownPopup.IsOpen ||
+                TargetDropdownPopup.IsOpen ||
+                LaunchModeDropdownPopup.IsOpen ||
+                ModelDropdownPopup.IsOpen)
             {
                 CloseAllPopups();
                 FocusPromptInput();
@@ -744,7 +944,10 @@ public partial class PromptLauncherWindow : Window
     private void OnWindowDeactivated(object? sender, EventArgs e)
     {
         if (_isPrewarming || _suppressDeactivateHide ||
-            SettingsDropdownPopup.IsOpen || TargetDropdownPopup.IsOpen || ModelDropdownPopup.IsOpen)
+            SettingsDropdownPopup.IsOpen ||
+            TargetDropdownPopup.IsOpen ||
+            LaunchModeDropdownPopup.IsOpen ||
+            ModelDropdownPopup.IsOpen)
         {
             return;
         }
@@ -803,6 +1006,7 @@ public partial class PromptLauncherWindow : Window
         }
 
         SettingsDropdownPopup.IsOpen = false;
+        LaunchModeDropdownPopup.IsOpen = false;
         ModelDropdownPopup.IsOpen = false;
         TargetDropdownPopup.IsOpen = !TargetDropdownPopup.IsOpen;
     }
@@ -823,6 +1027,35 @@ public partial class PromptLauncherWindow : Window
         FocusPromptInput();
     }
 
+    private void OnLaunchModeDropdownButtonClick(object sender, RoutedEventArgs e)
+    {
+        if (Environment.TickCount64 - _launchModePopupClosedTick < 180)
+        {
+            return;
+        }
+
+        SettingsDropdownPopup.IsOpen = false;
+        TargetDropdownPopup.IsOpen = false;
+        ModelDropdownPopup.IsOpen = false;
+        LaunchModeDropdownPopup.IsOpen = !LaunchModeDropdownPopup.IsOpen;
+    }
+
+    private void OnLaunchModeDropdownClosed(object? sender, EventArgs e)
+    {
+        _launchModePopupClosedTick = Environment.TickCount64;
+    }
+
+    private void OnLaunchModeOptionClick(object sender, RoutedEventArgs e)
+    {
+        LaunchModeDropdownPopup.IsOpen = false;
+        if (sender is System.Windows.Controls.Button { Tag: string modeId })
+        {
+            SelectLaunchMode(modeId);
+        }
+
+        FocusPromptInput();
+    }
+
     private void OnModelDropdownButtonClick(object sender, RoutedEventArgs e)
     {
         if (Environment.TickCount64 - _modelPopupClosedTick < 180)
@@ -832,6 +1065,7 @@ public partial class PromptLauncherWindow : Window
 
         SettingsDropdownPopup.IsOpen = false;
         TargetDropdownPopup.IsOpen = false;
+        LaunchModeDropdownPopup.IsOpen = false;
         ModelDropdownPopup.IsOpen = !ModelDropdownPopup.IsOpen;
     }
 
@@ -879,6 +1113,7 @@ public partial class PromptLauncherWindow : Window
         }
 
         TargetDropdownPopup.IsOpen = false;
+        LaunchModeDropdownPopup.IsOpen = false;
         ModelDropdownPopup.IsOpen = false;
         SettingsDropdownPopup.IsOpen = !SettingsDropdownPopup.IsOpen;
     }
@@ -910,6 +1145,13 @@ public partial class PromptLauncherWindow : Window
         string Id,
         string DisplayName,
         string ExecutableHint,
+        bool IsSelected,
+        Visibility CheckVisibility);
+
+    private sealed record LaunchModeOptionItem(
+        string Id,
+        string Label,
+        string Description,
         bool IsSelected,
         Visibility CheckVisibility);
 

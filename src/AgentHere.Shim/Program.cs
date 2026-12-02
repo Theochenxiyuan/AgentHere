@@ -88,6 +88,11 @@ internal static class Program
             }
 
             child.WaitForExit();
+            if (payload.HoldOnExit && (!payload.HoldOnlyOnError || child.ExitCode != 0))
+            {
+                WriteCompletionAndPause(child.ExitCode);
+            }
+
             return child.ExitCode;
         }
         catch (Exception exception)
@@ -119,6 +124,21 @@ internal static class Program
             File.Delete(path);
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+        }
+    }
+
+    private static void WriteCompletionAndPause(int exitCode)
+    {
+        try
+        {
+            Console.WriteLine();
+            Console.ForegroundColor = exitCode == 0 ? ConsoleColor.DarkGray : ConsoleColor.Yellow;
+            Console.Write($"[AgentHere] 执行完成（退出码 {exitCode}），按任意键关闭…");
+            Console.ResetColor();
+            _ = Console.ReadKey(intercept: true);
+        }
+        catch
         {
         }
     }

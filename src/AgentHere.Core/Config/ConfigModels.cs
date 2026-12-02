@@ -16,9 +16,10 @@ public static class TargetTransports
 public sealed record TargetLaunchCapabilities(
     bool SupportsAutoSend,
     bool SupportsPrefillOnOpen,
-    bool SupportsModelSelection = false)
+    bool SupportsModelSelection = false,
+    bool SupportsOpenAgent = true)
 {
-    public static TargetLaunchCapabilities For(TargetProfile target)
+    public static TargetLaunchCapabilities For(TargetProfile target, string? launchModeId = null)
     {
         ArgumentNullException.ThrowIfNull(target);
 
@@ -28,28 +29,56 @@ public sealed record TargetLaunchCapabilities(
             return new TargetLaunchCapabilities(
                 SupportsAutoSend: true,
                 SupportsPrefillOnOpen: false,
-                SupportsModelSelection: true);
+                SupportsModelSelection: true,
+                SupportsOpenAgent: true);
         }
 
-        if (string.Equals(target.PromptMode, "deeplink-prefill", StringComparison.OrdinalIgnoreCase))
+        var activeMode = target.ResolveLaunchMode(launchModeId);
+        var effectivePromptMode = !string.IsNullOrWhiteSpace(activeMode?.PromptMode)
+            ? activeMode.PromptMode
+            : target.PromptMode;
+        var supportsModelSelection = !string.IsNullOrWhiteSpace(activeMode?.ModelFlag);
+        var supportsOpenAgent = activeMode?.SupportsOpenAgent ?? true;
+
+        if (string.Equals(effectivePromptMode, "deeplink-prefill", StringComparison.OrdinalIgnoreCase))
         {
             return new TargetLaunchCapabilities(
                 SupportsAutoSend: false,
-                SupportsPrefillOnOpen: true);
+                SupportsPrefillOnOpen: true,
+                SupportsModelSelection: supportsModelSelection,
+                SupportsOpenAgent: supportsOpenAgent);
         }
 
-        if (string.Equals(target.PromptMode, "clipboard", StringComparison.OrdinalIgnoreCase) ||
-            string.Equals(target.PromptMode, "none", StringComparison.OrdinalIgnoreCase))
+        if (string.Equals(effectivePromptMode, "clipboard", StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(effectivePromptMode, "none", StringComparison.OrdinalIgnoreCase))
         {
             return new TargetLaunchCapabilities(
                 SupportsAutoSend: false,
-                SupportsPrefillOnOpen: false);
+                SupportsPrefillOnOpen: false,
+                SupportsModelSelection: supportsModelSelection,
+                SupportsOpenAgent: supportsOpenAgent);
         }
 
         return new TargetLaunchCapabilities(
             SupportsAutoSend: true,
-            SupportsPrefillOnOpen: false);
+            SupportsPrefillOnOpen: false,
+            SupportsModelSelection: supportsModelSelection,
+            SupportsOpenAgent: supportsOpenAgent);
     }
+}
+
+public sealed record CliLaunchModeOption
+{
+    public string Id { get; init; } = string.Empty;
+    public string Label { get; init; } = string.Empty;
+    public string Description { get; init; } = string.Empty;
+    public IReadOnlyList<string> PrefixArgs { get; init; } = [];
+    public string? PromptMode { get; init; }
+    public string? PromptFlag { get; init; }
+    public string? EndOfOptionsSeparator { get; init; }
+    public bool SupportsOpenAgent { get; init; } = true;
+    public bool HoldOnExit { get; init; }
+    public string? ModelFlag { get; init; }
 }
 
 public sealed record ModelOption
@@ -73,6 +102,7 @@ public sealed record TargetProfile
     public string? PromptFlag { get; init; }
     public string? EndOfOptionsSeparator { get; init; }
     public IReadOnlyList<string> ExtraArgs { get; init; } = [];
+    public IReadOnlyList<CliLaunchModeOption> LaunchModes { get; init; } = [];
     public IReadOnlyList<ModelOption> Models { get; init; } = [];
     public bool IsCustom { get; init; }
 
@@ -86,7 +116,56 @@ public sealed record TargetProfile
     public string? LastModelId { get; init; }
 
     [JsonIgnore]
+    public string? LastLaunchModeId { get; init; }
+
+    [JsonIgnore]
+    public bool HasMultipleLaunchModes => LaunchModes.Count > 1;
+
+    [JsonIgnore]
+    public bool SupportsAnyModelSelection =>
+        LaunchCapabilities.SupportsModelSelection ||
+        LaunchModes.Any(m => !string.IsNullOrWhiteSpace(m.ModelFlag));
+
+    [JsonIgnore]
+    public bool RequiresProviderModelPrefix =>
+        IsDesktopApp ||
+        string.Equals(Id, "opencode", StringComparison.OrdinalIgnoreCase);
+
+    [JsonIgnore]
     public TargetLaunchCapabilities LaunchCapabilities => TargetLaunchCapabilities.For(this);
+
+    public TargetLaunchCapabilities GetLaunchCapabilities(string? launchModeId = null) =>
+        TargetLaunchCapabilities.For(this, launchModeId);
+
+    public CliLaunchModeOption? ResolveLaunchMode(string? modeId = null)
+    {
+        if (LaunchModes.Count == 0)
+        {
+            return null;
+        }
+
+        if (!string.IsNullOrWhiteSpace(modeId))
+        {
+            var matched = LaunchModes.FirstOrDefault(m =>
+                string.Equals(m.Id, modeId.Trim(), StringComparison.OrdinalIgnoreCase));
+            if (matched is not null)
+            {
+                return matched;
+            }
+        }
+
+        if (!string.IsNullOrWhiteSpace(LastLaunchModeId))
+        {
+            var saved = LaunchModes.FirstOrDefault(m =>
+                string.Equals(m.Id, LastLaunchModeId.Trim(), StringComparison.OrdinalIgnoreCase));
+            if (saved is not null)
+            {
+                return saved;
+            }
+        }
+
+        return LaunchModes[0];
+    }
 }
 
 public sealed record PresetTargetConfig
@@ -97,6 +176,7 @@ public sealed record PresetTargetConfig
     public IReadOnlyList<string> ExtraArgs { get; init; } = [];
     public IReadOnlyList<ModelOption> Models { get; init; } = [];
     public string? LastModelId { get; init; }
+    public string? LastLaunchModeId { get; init; }
 }
 
 public sealed record ResolvedPresetTarget(
@@ -108,7 +188,8 @@ public sealed record ResolvedPresetTarget(
     string? ExecutableOverride,
     IReadOnlyList<string> ExtraArgs,
     IReadOnlyList<ModelOption>? Models = null,
-    string? LastModelId = null)
+    string? LastModelId = null,
+    string? LastLaunchModeId = null)
 {
     public TargetProfile ToEffectiveProfile()
     {
@@ -125,6 +206,7 @@ public sealed record ResolvedPresetTarget(
             ExtraArgs = mergedArgs,
             Models = Models ?? [],
             LastModelId = string.IsNullOrWhiteSpace(LastModelId) ? null : LastModelId.Trim(),
+            LastLaunchModeId = string.IsNullOrWhiteSpace(LastLaunchModeId) ? null : LastLaunchModeId.Trim(),
             HasExecutableOverride = !string.IsNullOrWhiteSpace(ExecutableOverride),
         };
     }
@@ -145,7 +227,30 @@ public sealed record AppSettings
     public bool AutoStart { get; init; }
     public bool HideOnDeactivate { get; init; } = true;
     public string ThemeMode { get; init; } = AppThemeModes.System;
+    public string NonInteractiveExitBehavior { get; init; } = NonInteractiveExitBehaviors.AlwaysHold;
     public Dictionary<string, PresetTargetConfig> Presets { get; init; } = new(StringComparer.OrdinalIgnoreCase);
+}
+
+public static class NonInteractiveExitBehaviors
+{
+    public const string AlwaysHold = "always-hold";
+    public const string HoldOnError = "hold-on-error";
+    public const string AutoClose = "auto-close";
+
+    public static string Normalize(string? value)
+    {
+        if (string.Equals(value, HoldOnError, StringComparison.OrdinalIgnoreCase))
+        {
+            return HoldOnError;
+        }
+
+        if (string.Equals(value, AutoClose, StringComparison.OrdinalIgnoreCase))
+        {
+            return AutoClose;
+        }
+
+        return AlwaysHold;
+    }
 }
 
 public static class AppThemeModes

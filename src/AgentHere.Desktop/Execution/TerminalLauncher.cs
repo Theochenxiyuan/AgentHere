@@ -24,9 +24,10 @@ internal sealed class TerminalLauncher
     public void Launch(
         TargetProfile target,
         InvocationPayload invocation,
-        IReadOnlyList<PromptTemplate> templates)
+        IReadOnlyList<PromptTemplate> templates,
+        string? nonInteractiveExitBehavior = null)
     {
-        var executionPayload = _commandBuilder.Build(target, invocation, templates);
+        var executionPayload = _commandBuilder.Build(target, invocation, templates, nonInteractiveExitBehavior);
         var payloadPath = WriteTemporaryPayload(executionPayload);
 
         var desktopExe = Environment.ProcessPath

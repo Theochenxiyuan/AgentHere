@@ -12,13 +12,16 @@ public sealed record InvocationPayload(
     string Prompt,
     string TargetId,
     LaunchMode Mode = LaunchMode.SendTask,
-    string? ModelId = null);
+    string? ModelId = null,
+    string? CliLaunchModeId = null);
 
 public sealed record ExecutionPayload(
     string Cwd,
     string FileName,
     IReadOnlyList<string> Arguments,
-    string TargetDisplayName);
+    string TargetDisplayName,
+    bool HoldOnExit = false,
+    bool HoldOnlyOnError = false);
 
 public sealed record TerminalLaunchPlan(
     string FileName,

@@ -42,6 +42,7 @@ public partial class SettingsWindow : Window
 
     private string? _lastTargetId;
     private string _selectedThemeMode = AppThemeModes.System;
+    private string _selectedNonInteractiveExitBehavior = NonInteractiveExitBehaviors.AlwaysHold;
     private PresetFilterMode _presetFilter = PresetFilterMode.All;
     private int _customTargetCount;
     private int _activeTabIndex;
@@ -137,10 +138,15 @@ public partial class SettingsWindow : Window
             _lastTargetId = snapshot.Settings.LastTargetId;
             _customTargetCount = snapshot.CustomTargets.Count;
             _selectedThemeMode = AppThemeModes.Normalize(snapshot.Settings.ThemeMode);
+            _selectedNonInteractiveExitBehavior = NonInteractiveExitBehaviors.Normalize(snapshot.Settings.NonInteractiveExitBehavior);
 
             ThemeSystemRadio.IsChecked = _selectedThemeMode == AppThemeModes.System;
             ThemeDarkRadio.IsChecked = _selectedThemeMode == AppThemeModes.Dark;
             ThemeLightRadio.IsChecked = _selectedThemeMode == AppThemeModes.Light;
+
+            ExitAlwaysHoldRadio.IsChecked = _selectedNonInteractiveExitBehavior == NonInteractiveExitBehaviors.AlwaysHold;
+            ExitHoldOnErrorRadio.IsChecked = _selectedNonInteractiveExitBehavior == NonInteractiveExitBehaviors.HoldOnError;
+            ExitAutoCloseRadio.IsChecked = _selectedNonInteractiveExitBehavior == NonInteractiveExitBehaviors.AutoClose;
 
             HideOnDeactivateToggle.IsChecked = snapshot.Settings.HideOnDeactivate;
             ShowTrayToggle.IsChecked = snapshot.Settings.ShowTrayIcon;
@@ -215,6 +221,7 @@ public partial class SettingsWindow : Window
                 ExtraArgs = extraArgs,
                 Models = item.CommittedModels.ToArray(),
                 LastModelId = item.LastModelId,
+                LastLaunchModeId = item.LastLaunchModeId,
             };
         }
 
@@ -231,6 +238,7 @@ public partial class SettingsWindow : Window
             AutoStart = AutoStartToggle.IsChecked == true,
             HideOnDeactivate = HideOnDeactivateToggle.IsChecked == true,
             ThemeMode = _selectedThemeMode,
+            NonInteractiveExitBehavior = _selectedNonInteractiveExitBehavior,
             Presets = presetMap,
         };
     }
@@ -411,6 +419,7 @@ public partial class SettingsWindow : Window
             PresetModelsSection.Visibility = selected.SupportsModelSelection
                 ? Visibility.Visible
                 : Visibility.Collapsed;
+            UpdatePresetModelsDescription(selected);
             RebuildConfiguredModelsList(selected);
 
             PresetExeOverrideBox.Text = selected.DraftExecutableOverride;
@@ -541,6 +550,23 @@ public partial class SettingsWindow : Window
         _selectedThemeMode = AppThemeModes.Normalize(mode);
         _themeManager.ApplyMode(_selectedThemeMode);
         _ = PersistSettings("✓ 已切换外观主题");
+    }
+
+    private void OnNonInteractiveExitRadioChecked(object sender, RoutedEventArgs e)
+    {
+        if (_suppressFormEvents || sender is not System.Windows.Controls.RadioButton { Tag: string behavior })
+        {
+            return;
+        }
+
+        _selectedNonInteractiveExitBehavior = NonInteractiveExitBehaviors.Normalize(behavior);
+        var label = _selectedNonInteractiveExitBehavior switch
+        {
+            NonInteractiveExitBehaviors.HoldOnError => "仅出错时保留",
+            NonInteractiveExitBehaviors.AutoClose => "自动关闭",
+            _ => "始终保留",
+        };
+        _ = PersistSettings($"✓ 非交互结束后已设为「{label}」");
     }
 
     private void OnGeneralToggleClick(object sender, RoutedEventArgs e)
@@ -707,6 +733,34 @@ public partial class SettingsWindow : Window
         PresetsListBox.SelectedIndex = idx + 1;
         UpdatePresetDetail();
         _ = PersistSettings("✓ 已保存排序");
+    }
+
+    private void UpdatePresetModelsDescription(EditablePresetItem selected)
+    {
+        if (!selected.SupportsModelSelection)
+        {
+            return;
+        }
+
+        if (selected.IsDesktopApp)
+        {
+            PresetModelsDescText.Text = "配置后可在发射框底部快速切换；未选择时跟随应用默认模型。";
+            return;
+        }
+
+        var supportedModeLabels = selected.Preset.LaunchModes
+            .Where(m => !string.IsNullOrWhiteSpace(m.ModelFlag))
+            .Select(m => string.IsNullOrWhiteSpace(m.Label) ? m.Id : m.Label)
+            .ToArray();
+        if (supportedModeLabels.Length > 0)
+        {
+            var modesText = string.Join(" / ", supportedModeLabels);
+            PresetModelsDescText.Text = $"配置后可在发射框选择模型（适用于 {modesText} 模式）；未选择时跟随默认模型。";
+        }
+        else
+        {
+            PresetModelsDescText.Text = "配置后可在发射框底部快速切换；未选择时跟随默认模型。";
+        }
     }
 
     private void RebuildConfiguredModelsList(EditablePresetItem selected)
@@ -1342,6 +1396,7 @@ public partial class SettingsWindow : Window
         private string _draftExtraArgsText = string.Empty;
         private List<ModelOption> _committedModels = [];
         private string? _lastModelId;
+        private string? _lastLaunchModeId;
 
         public event PropertyChangedEventHandler? PropertyChanged;
 
@@ -1352,11 +1407,12 @@ public partial class SettingsWindow : Window
         public string DefaultExecutable => Preset.Executable;
         public string? ProtocolScheme => Preset.ProtocolScheme;
         public bool IsDesktopApp => Preset.IsDesktopApp;
-        public bool SupportsModelSelection => Preset.LaunchCapabilities.SupportsModelSelection;
+        public bool SupportsModelSelection => Preset.SupportsAnyModelSelection;
         public string KindBadgeText => IsDesktopApp ? "桌面" : "CLI";
         public string DetailKindBadgeText => IsDesktopApp ? "桌面应用" : "终端 CLI";
         public IReadOnlyList<ModelOption> CommittedModels => _committedModels;
         public string? LastModelId => _lastModelId;
+        public string? LastLaunchModeId => _lastLaunchModeId;
 
         public void SetCommittedModels(IReadOnlyList<ModelOption> models)
         {
@@ -1460,6 +1516,7 @@ public partial class SettingsWindow : Window
                 _draftExtraArgsText = args,
                 _committedModels = (resolved.Models ?? []).ToList(),
                 _lastModelId = resolved.LastModelId,
+                _lastLaunchModeId = resolved.LastLaunchModeId,
             };
         }
 
