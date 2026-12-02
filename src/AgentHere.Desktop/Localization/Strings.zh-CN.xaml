@@ -56,6 +56,8 @@
     <sys:String x:Key="Str_Settings_Nav_Agents">Agent 目标</sys:String>
     <sys:String x:Key="Str_Settings_Nav_Templates">快捷模板 (/)</sys:String>
     <sys:String x:Key="Str_Settings_Nav_General">通用设置</sys:String>
+    <sys:String x:Key="Str_Settings_Nav_Appearance">外观</sys:String>
+    <sys:String x:Key="Str_Settings_Nav_Terminal">终端</sys:String>
 
     <!-- Settings Window: Agents Tab -->
     <sys:String x:Key="Str_Settings_Agents_Title">内置 Agent 预设</sys:String>
@@ -176,8 +178,10 @@
     <sys:String x:Key="Str_Settings_Templates_ResetConfirmAction">恢复默认模板</sys:String>
     <sys:String x:Key="Str_Settings_Templates_Status_Reset">✓ 已恢复默认快捷模板</sys:String>
 
-    <!-- Settings Window: General Tab -->
+    <!-- Settings Window: General, Appearance & Terminal Tabs -->
     <sys:String x:Key="Str_Settings_General_Title">通用设置</sys:String>
+    <sys:String x:Key="Str_Settings_Appearance_Title">外观</sys:String>
+    <sys:String x:Key="Str_Settings_Terminal_Title">终端</sys:String>
     <sys:String x:Key="Str_Settings_General_Theme_Title">外观主题</sys:String>
     <sys:String x:Key="Str_Settings_General_Theme_Desc">默认跟随 Windows 的深浅色模式。</sys:String>
     <sys:String x:Key="Str_Settings_General_Theme_System">跟随系统</sys:String>

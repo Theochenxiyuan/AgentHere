@@ -270,10 +270,14 @@ public partial class SettingsWindow : Window
         AgentsPanel.Visibility = index == 0 ? Visibility.Visible : Visibility.Collapsed;
         TemplatesPanel.Visibility = index == 1 ? Visibility.Visible : Visibility.Collapsed;
         GeneralPanel.Visibility = index == 2 ? Visibility.Visible : Visibility.Collapsed;
+        AppearancePanel.Visibility = index == 3 ? Visibility.Visible : Visibility.Collapsed;
+        TerminalPanel.Visibility = index == 4 ? Visibility.Visible : Visibility.Collapsed;
 
         NavAgentsButton.Tag = index == 0 ? "Active" : null;
         NavTemplatesButton.Tag = index == 1 ? "Active" : null;
         NavGeneralButton.Tag = index == 2 ? "Active" : null;
+        NavAppearanceButton.Tag = index == 3 ? "Active" : null;
+        NavTerminalButton.Tag = index == 4 ? "Active" : null;
     }
 
     private AppSettings BuildCurrentSettings()
@@ -617,6 +621,8 @@ public partial class SettingsWindow : Window
     private void OnNavAgentsClick(object sender, RoutedEventArgs e) => SelectTab(0);
     private void OnNavTemplatesClick(object sender, RoutedEventArgs e) => SelectTab(1);
     private void OnNavGeneralClick(object sender, RoutedEventArgs e) => SelectTab(2);
+    private void OnNavAppearanceClick(object sender, RoutedEventArgs e) => SelectTab(3);
+    private void OnNavTerminalClick(object sender, RoutedEventArgs e) => SelectTab(4);
 
     private void OnThemeRadioChecked(object sender, RoutedEventArgs e)
     {

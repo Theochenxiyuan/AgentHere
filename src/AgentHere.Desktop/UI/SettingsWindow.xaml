@@ -48,10 +48,23 @@
                             Style="{StaticResource NavButtonStyle}"
                             Content="{DynamicResource Str_Settings_Nav_Templates}"
                             Click="OnNavTemplatesClick" />
+
+                    <Border Height="1"
+                            Background="{DynamicResource DividerBrush}"
+                            Margin="8,8,8,8" />
+
                     <Button x:Name="NavGeneralButton"
                             Style="{StaticResource NavButtonStyle}"
                             Content="{DynamicResource Str_Settings_Nav_General}"
                             Click="OnNavGeneralClick" />
+                    <Button x:Name="NavAppearanceButton"
+                            Style="{StaticResource NavButtonStyle}"
+                            Content="{DynamicResource Str_Settings_Nav_Appearance}"
+                            Click="OnNavAppearanceClick" />
+                    <Button x:Name="NavTerminalButton"
+                            Style="{StaticResource NavButtonStyle}"
+                            Content="{DynamicResource Str_Settings_Nav_Terminal}"
+                            Click="OnNavTerminalClick" />
                 </StackPanel>
 
                 <!-- Subtle live status feedback -->
@@ -894,180 +907,6 @@
                                Foreground="{DynamicResource TextPrimary}"
                                Margin="0,0,0,14" />
 
-                    <!-- Appearance / Theme Card -->
-                    <Border Background="{DynamicResource BgElevated}"
-                            BorderBrush="{DynamicResource BorderSubtle}"
-                            BorderThickness="1"
-                            CornerRadius="8"
-                            Padding="16,13"
-                            Margin="0,0,0,10">
-                        <Grid>
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="16" />
-                                <ColumnDefinition Width="Auto" />
-                            </Grid.ColumnDefinitions>
-                            <StackPanel Grid.Column="0" VerticalAlignment="Center">
-                                <TextBlock Text="{DynamicResource Str_Settings_General_Theme_Title}"
-                                           FontSize="13"
-                                           FontWeight="Medium"
-                                           Foreground="{DynamicResource TextPrimary}" />
-                                <TextBlock Text="{DynamicResource Str_Settings_General_Theme_Desc}"
-                                           Foreground="{DynamicResource TextSecondary}"
-                                           FontSize="12"
-                                           TextWrapping="Wrap"
-                                           Margin="0,3,0,0" />
-                            </StackPanel>
-                            <Border Grid.Column="2"
-                                    HorizontalAlignment="Right"
-                                    VerticalAlignment="Center"
-                                    Background="{DynamicResource BgSegmentTrack}"
-                                    BorderBrush="{DynamicResource BorderSubtle}"
-                                    BorderThickness="1"
-                                    CornerRadius="7"
-                                    Padding="2">
-                                <StackPanel Orientation="Horizontal">
-                                    <RadioButton x:Name="ThemeSystemRadio"
-                                                 GroupName="ThemeModeGroup"
-                                                 Style="{StaticResource SegmentedRadioStyle}"
-                                                 Content="{DynamicResource Str_Settings_General_Theme_System}"
-                                                 Tag="system"
-                                                 Checked="OnThemeRadioChecked" />
-                                    <RadioButton x:Name="ThemeDarkRadio"
-                                                 GroupName="ThemeModeGroup"
-                                                 Style="{StaticResource SegmentedRadioStyle}"
-                                                 Content="{DynamicResource Str_Settings_General_Theme_Dark}"
-                                                 Tag="dark"
-                                                 Checked="OnThemeRadioChecked" />
-                                    <RadioButton x:Name="ThemeLightRadio"
-                                                 GroupName="ThemeModeGroup"
-                                                 Style="{StaticResource SegmentedRadioStyle}"
-                                                 Content="{DynamicResource Str_Settings_General_Theme_Light}"
-                                                 Tag="light"
-                                                 Checked="OnThemeRadioChecked" />
-                                </StackPanel>
-                            </Border>
-                        </Grid>
-                    </Border>
-
-                    <!-- Language Card -->
-                    <Border Background="{DynamicResource BgElevated}"
-                            BorderBrush="{DynamicResource BorderSubtle}"
-                            BorderThickness="1"
-                            CornerRadius="8"
-                            Padding="16,13"
-                            Margin="0,0,0,10">
-                        <Grid>
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="16" />
-                                <ColumnDefinition Width="Auto" />
-                            </Grid.ColumnDefinitions>
-                            <StackPanel Grid.Column="0" VerticalAlignment="Center">
-                                <TextBlock Text="{DynamicResource Str_Settings_General_Language_Title}"
-                                           FontSize="13"
-                                           FontWeight="Medium"
-                                           Foreground="{DynamicResource TextPrimary}" />
-                                <TextBlock Text="{DynamicResource Str_Settings_General_Language_Desc}"
-                                           Foreground="{DynamicResource TextSecondary}"
-                                           FontSize="12"
-                                           TextWrapping="Wrap"
-                                           Margin="0,3,0,0" />
-                            </StackPanel>
-                            <Border Grid.Column="2"
-                                    HorizontalAlignment="Right"
-                                    VerticalAlignment="Center"
-                                    Background="{DynamicResource BgSegmentTrack}"
-                                    BorderBrush="{DynamicResource BorderSubtle}"
-                                    BorderThickness="1"
-                                    CornerRadius="7"
-                                    Padding="2">
-                                <StackPanel Orientation="Horizontal">
-                                    <RadioButton x:Name="LanguageSystemRadio"
-                                                 GroupName="LanguageModeGroup"
-                                                 Style="{StaticResource SegmentedRadioStyle}"
-                                                 Content="{DynamicResource Str_Settings_General_Language_System}"
-                                                 Tag="system"
-                                                 Checked="OnLanguageRadioChecked" />
-                                    <RadioButton x:Name="LanguageZhRadio"
-                                                 GroupName="LanguageModeGroup"
-                                                 Style="{StaticResource SegmentedRadioStyle}"
-                                                 Content="中文"
-                                                 Tag="zh-CN"
-                                                 Checked="OnLanguageRadioChecked" />
-                                    <RadioButton x:Name="LanguageEnRadio"
-                                                 GroupName="LanguageModeGroup"
-                                                 Style="{StaticResource SegmentedRadioStyle}"
-                                                 Content="English"
-                                                 Tag="en-US"
-                                                 Checked="OnLanguageRadioChecked" />
-                                </StackPanel>
-                            </Border>
-                        </Grid>
-                    </Border>
-
-                    <!-- Non-Interactive Terminal Exit Behavior Card -->
-                    <Border Background="{DynamicResource BgElevated}"
-                            BorderBrush="{DynamicResource BorderSubtle}"
-                            BorderThickness="1"
-                            CornerRadius="8"
-                            Padding="16,13"
-                            Margin="0,0,0,10">
-                        <Grid>
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="16" />
-                                <ColumnDefinition Width="Auto" />
-                            </Grid.ColumnDefinitions>
-                            <StackPanel Grid.Column="0" VerticalAlignment="Center">
-                                <TextBlock Text="{DynamicResource Str_Settings_General_Exit_Title}"
-                                           FontSize="13"
-                                           FontWeight="Medium"
-                                           Foreground="{DynamicResource TextPrimary}" />
-                                <TextBlock Text="{DynamicResource Str_Settings_General_Exit_Desc}"
-                                           Foreground="{DynamicResource TextSecondary}"
-                                           FontSize="12"
-                                           TextWrapping="Wrap"
-                                           Margin="0,3,0,0" />
-                            </StackPanel>
-                            <Border Grid.Column="2"
-                                    HorizontalAlignment="Right"
-                                    VerticalAlignment="Center"
-                                    Background="{DynamicResource BgSegmentTrack}"
-                                    BorderBrush="{DynamicResource BorderSubtle}"
-                                    BorderThickness="1"
-                                    CornerRadius="7"
-                                    Padding="2">
-                                <StackPanel Orientation="Horizontal">
-                                    <RadioButton x:Name="ExitAlwaysHoldRadio"
-                                                 GroupName="NonInteractiveExitGroup"
-                                                 Style="{StaticResource SegmentedRadioStyle}"
-                                                 Padding="9,5"
-                                                 Content="{DynamicResource Str_Settings_General_Exit_AlwaysHold}"
-                                                 Tag="always-hold"
-                                                 ToolTip="{DynamicResource Str_Settings_General_Exit_AlwaysHoldToolTip}"
-                                                 Checked="OnNonInteractiveExitRadioChecked" />
-                                    <RadioButton x:Name="ExitHoldOnErrorRadio"
-                                                 GroupName="NonInteractiveExitGroup"
-                                                 Style="{StaticResource SegmentedRadioStyle}"
-                                                 Padding="9,5"
-                                                 Content="{DynamicResource Str_Settings_General_Exit_HoldOnError}"
-                                                 Tag="hold-on-error"
-                                                 ToolTip="{DynamicResource Str_Settings_General_Exit_HoldOnErrorToolTip}"
-                                                 Checked="OnNonInteractiveExitRadioChecked" />
-                                    <RadioButton x:Name="ExitAutoCloseRadio"
-                                                 GroupName="NonInteractiveExitGroup"
-                                                 Style="{StaticResource SegmentedRadioStyle}"
-                                                 Padding="9,5"
-                                                 Content="{DynamicResource Str_Settings_General_Exit_AutoClose}"
-                                                 Tag="auto-close"
-                                                 ToolTip="{DynamicResource Str_Settings_General_Exit_AutoCloseToolTip}"
-                                                 Checked="OnNonInteractiveExitRadioChecked" />
-                                </StackPanel>
-                            </Border>
-                        </Grid>
-                    </Border>
-
                     <Border Background="{DynamicResource BgElevated}"
                             BorderBrush="{DynamicResource BorderSubtle}"
                             BorderThickness="1"
@@ -1213,6 +1052,206 @@
                                     Content="{DynamicResource Str_Settings_General_Reset_Button}"
                                     Padding="12,6"
                                     Click="OnResetAllSettingsClick" />
+                        </Grid>
+                    </Border>
+                </StackPanel>
+            </ScrollViewer>
+
+            <!-- TAB 4: APPEARANCE -->
+            <ScrollViewer x:Name="AppearancePanel"
+                          Visibility="Collapsed"
+                          VerticalScrollBarVisibility="Auto"
+                          HorizontalScrollBarVisibility="Disabled">
+                <StackPanel Margin="0,0,4,0">
+                    <TextBlock Text="{DynamicResource Str_Settings_Appearance_Title}"
+                               FontSize="15"
+                               FontWeight="SemiBold"
+                               Foreground="{DynamicResource TextPrimary}"
+                               Margin="0,0,0,14" />
+
+                    <!-- Appearance / Theme Card -->
+                    <Border Background="{DynamicResource BgElevated}"
+                            BorderBrush="{DynamicResource BorderSubtle}"
+                            BorderThickness="1"
+                            CornerRadius="8"
+                            Padding="16,13"
+                            Margin="0,0,0,10">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="16" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                                <TextBlock Text="{DynamicResource Str_Settings_General_Theme_Title}"
+                                           FontSize="13"
+                                           FontWeight="Medium"
+                                           Foreground="{DynamicResource TextPrimary}" />
+                                <TextBlock Text="{DynamicResource Str_Settings_General_Theme_Desc}"
+                                           Foreground="{DynamicResource TextSecondary}"
+                                           FontSize="12"
+                                           TextWrapping="Wrap"
+                                           Margin="0,3,0,0" />
+                            </StackPanel>
+                            <Border Grid.Column="2"
+                                    HorizontalAlignment="Right"
+                                    VerticalAlignment="Center"
+                                    Background="{DynamicResource BgSegmentTrack}"
+                                    BorderBrush="{DynamicResource BorderSubtle}"
+                                    BorderThickness="1"
+                                    CornerRadius="7"
+                                    Padding="2">
+                                <StackPanel Orientation="Horizontal">
+                                    <RadioButton x:Name="ThemeSystemRadio"
+                                                 GroupName="ThemeModeGroup"
+                                                 Style="{StaticResource SegmentedRadioStyle}"
+                                                 Content="{DynamicResource Str_Settings_General_Theme_System}"
+                                                 Tag="system"
+                                                 Checked="OnThemeRadioChecked" />
+                                    <RadioButton x:Name="ThemeDarkRadio"
+                                                 GroupName="ThemeModeGroup"
+                                                 Style="{StaticResource SegmentedRadioStyle}"
+                                                 Content="{DynamicResource Str_Settings_General_Theme_Dark}"
+                                                 Tag="dark"
+                                                 Checked="OnThemeRadioChecked" />
+                                    <RadioButton x:Name="ThemeLightRadio"
+                                                 GroupName="ThemeModeGroup"
+                                                 Style="{StaticResource SegmentedRadioStyle}"
+                                                 Content="{DynamicResource Str_Settings_General_Theme_Light}"
+                                                 Tag="light"
+                                                 Checked="OnThemeRadioChecked" />
+                                </StackPanel>
+                            </Border>
+                        </Grid>
+                    </Border>
+
+                    <!-- Language Card -->
+                    <Border Background="{DynamicResource BgElevated}"
+                            BorderBrush="{DynamicResource BorderSubtle}"
+                            BorderThickness="1"
+                            CornerRadius="8"
+                            Padding="16,13">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="16" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                                <TextBlock Text="{DynamicResource Str_Settings_General_Language_Title}"
+                                           FontSize="13"
+                                           FontWeight="Medium"
+                                           Foreground="{DynamicResource TextPrimary}" />
+                                <TextBlock Text="{DynamicResource Str_Settings_General_Language_Desc}"
+                                           Foreground="{DynamicResource TextSecondary}"
+                                           FontSize="12"
+                                           TextWrapping="Wrap"
+                                           Margin="0,3,0,0" />
+                            </StackPanel>
+                            <Border Grid.Column="2"
+                                    HorizontalAlignment="Right"
+                                    VerticalAlignment="Center"
+                                    Background="{DynamicResource BgSegmentTrack}"
+                                    BorderBrush="{DynamicResource BorderSubtle}"
+                                    BorderThickness="1"
+                                    CornerRadius="7"
+                                    Padding="2">
+                                <StackPanel Orientation="Horizontal">
+                                    <RadioButton x:Name="LanguageSystemRadio"
+                                                 GroupName="LanguageModeGroup"
+                                                 Style="{StaticResource SegmentedRadioStyle}"
+                                                 Content="{DynamicResource Str_Settings_General_Language_System}"
+                                                 Tag="system"
+                                                 Checked="OnLanguageRadioChecked" />
+                                    <RadioButton x:Name="LanguageZhRadio"
+                                                 GroupName="LanguageModeGroup"
+                                                 Style="{StaticResource SegmentedRadioStyle}"
+                                                 Content="中文"
+                                                 Tag="zh-CN"
+                                                 Checked="OnLanguageRadioChecked" />
+                                    <RadioButton x:Name="LanguageEnRadio"
+                                                 GroupName="LanguageModeGroup"
+                                                 Style="{StaticResource SegmentedRadioStyle}"
+                                                 Content="English"
+                                                 Tag="en-US"
+                                                 Checked="OnLanguageRadioChecked" />
+                                </StackPanel>
+                            </Border>
+                        </Grid>
+                    </Border>
+                </StackPanel>
+            </ScrollViewer>
+
+            <!-- TAB 5: TERMINAL -->
+            <ScrollViewer x:Name="TerminalPanel"
+                          Visibility="Collapsed"
+                          VerticalScrollBarVisibility="Auto"
+                          HorizontalScrollBarVisibility="Disabled">
+                <StackPanel Margin="0,0,4,0">
+                    <TextBlock Text="{DynamicResource Str_Settings_Terminal_Title}"
+                               FontSize="15"
+                               FontWeight="SemiBold"
+                               Foreground="{DynamicResource TextPrimary}"
+                               Margin="0,0,0,14" />
+
+                    <!-- Non-Interactive Terminal Exit Behavior Card -->
+                    <Border Background="{DynamicResource BgElevated}"
+                            BorderBrush="{DynamicResource BorderSubtle}"
+                            BorderThickness="1"
+                            CornerRadius="8"
+                            Padding="16,13">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="16" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                                <TextBlock Text="{DynamicResource Str_Settings_General_Exit_Title}"
+                                           FontSize="13"
+                                           FontWeight="Medium"
+                                           Foreground="{DynamicResource TextPrimary}" />
+                                <TextBlock Text="{DynamicResource Str_Settings_General_Exit_Desc}"
+                                           Foreground="{DynamicResource TextSecondary}"
+                                           FontSize="12"
+                                           TextWrapping="Wrap"
+                                           Margin="0,3,0,0" />
+                            </StackPanel>
+                            <Border Grid.Column="2"
+                                    HorizontalAlignment="Right"
+                                    VerticalAlignment="Center"
+                                    Background="{DynamicResource BgSegmentTrack}"
+                                    BorderBrush="{DynamicResource BorderSubtle}"
+                                    BorderThickness="1"
+                                    CornerRadius="7"
+                                    Padding="2">
+                                <StackPanel Orientation="Horizontal">
+                                    <RadioButton x:Name="ExitAlwaysHoldRadio"
+                                                 GroupName="NonInteractiveExitGroup"
+                                                 Style="{StaticResource SegmentedRadioStyle}"
+                                                 Padding="9,5"
+                                                 Content="{DynamicResource Str_Settings_General_Exit_AlwaysHold}"
+                                                 Tag="always-hold"
+                                                 ToolTip="{DynamicResource Str_Settings_General_Exit_AlwaysHoldToolTip}"
+                                                 Checked="OnNonInteractiveExitRadioChecked" />
+                                    <RadioButton x:Name="ExitHoldOnErrorRadio"
+                                                 GroupName="NonInteractiveExitGroup"
+                                                 Style="{StaticResource SegmentedRadioStyle}"
+                                                 Padding="9,5"
+                                                 Content="{DynamicResource Str_Settings_General_Exit_HoldOnError}"
+                                                 Tag="hold-on-error"
+                                                 ToolTip="{DynamicResource Str_Settings_General_Exit_HoldOnErrorToolTip}"
+                                                 Checked="OnNonInteractiveExitRadioChecked" />
+                                    <RadioButton x:Name="ExitAutoCloseRadio"
+                                                 GroupName="NonInteractiveExitGroup"
+                                                 Style="{StaticResource SegmentedRadioStyle}"
+                                                 Padding="9,5"
+                                                 Content="{DynamicResource Str_Settings_General_Exit_AutoClose}"
+                                                 Tag="auto-close"
+                                                 ToolTip="{DynamicResource Str_Settings_General_Exit_AutoCloseToolTip}"
+                                                 Checked="OnNonInteractiveExitRadioChecked" />
+                                </StackPanel>
+                            </Border>
                         </Grid>
                     </Border>
                 </StackPanel>
