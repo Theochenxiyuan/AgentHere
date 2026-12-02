@@ -14,7 +14,10 @@ internal sealed class ThemeManager : IDisposable
 
     private string _configuredMode = AppThemeModes.System;
     private bool _isDark = true;
+    private bool _hasAppliedTheme;
     private bool _disposed;
+    private ResourceDictionary? _darkDictionary;
+    private ResourceDictionary? _lightDictionary;
 
     public bool IsDark => _isDark;
     public string ConfiguredMode => _configuredMode;
@@ -29,7 +32,7 @@ internal sealed class ThemeManager : IDisposable
     public void ApplyMode(string? themeMode)
     {
         _configuredMode = AppThemeModes.Normalize(themeMode);
-        ApplyResolvedTheme(ResolveIsDark(_configuredMode), force: true);
+        ApplyResolvedTheme(ResolveIsDark(_configuredMode), force: !_hasAppliedTheme);
     }
 
     public static bool IsWindowsSystemDark()
@@ -86,19 +89,21 @@ internal sealed class ThemeManager : IDisposable
 
     private void ApplyResolvedTheme(bool isDark, bool force)
     {
-        if (!force && _isDark == isDark)
+        if (!force && _hasAppliedTheme && _isDark == isDark)
         {
             return;
         }
 
         _isDark = isDark;
+        _hasAppliedTheme = true;
 
         var app = System.Windows.Application.Current;
         if (app is not null)
         {
             var merged = app.Resources.MergedDictionaries;
-            var targetUri = isDark ? DarkThemeUri : LightThemeUri;
-            var newDictionary = new ResourceDictionary { Source = targetUri };
+            var newDictionary = isDark
+                ? (_darkDictionary ??= new ResourceDictionary { Source = DarkThemeUri })
+                : (_lightDictionary ??= new ResourceDictionary { Source = LightThemeUri });
 
             var existingIndex = -1;
             for (var i = 0; i < merged.Count; i++)
@@ -115,7 +120,10 @@ internal sealed class ThemeManager : IDisposable
 
             if (existingIndex >= 0)
             {
-                merged[existingIndex] = newDictionary;
+                if (!ReferenceEquals(merged[existingIndex], newDictionary))
+                {
+                    merged[existingIndex] = newDictionary;
+                }
             }
             else
             {

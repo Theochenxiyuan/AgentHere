@@ -90,7 +90,10 @@ public partial class SettingsWindow : Window
         ApplyDwmTitleBarTheme(_themeManager.IsDark);
     }
 
-    private void OnThemeChanged(bool isDark) => ApplyDwmTitleBarTheme(isDark);
+    private void OnThemeChanged(bool isDark)
+    {
+        _ = Dispatcher.BeginInvoke(DispatcherPriority.Render, () => ApplyDwmTitleBarTheme(isDark));
+    }
 
     private void OnWindowClosed(object? sender, EventArgs e)
     {

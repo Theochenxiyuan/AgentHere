@@ -234,9 +234,52 @@ public partial class App : System.Windows.Application
             return;
         }
 
+        var presetsUnchanged = _config is not null && ArePresetConfigsEqual(_config.Settings.Presets, settings.Presets);
         _configStore.SaveSettings(settings);
-        var updated = _configStore.Load();
+
+        var updated = presetsUnchanged && _config is not null
+            ? _config with { Settings = settings }
+            : _configStore.Load();
         ApplyConfigSnapshot(updated);
+    }
+
+    private static bool ArePresetConfigsEqual(
+        Dictionary<string, PresetTargetConfig>? left,
+        Dictionary<string, PresetTargetConfig>? right)
+    {
+        if (ReferenceEquals(left, right))
+        {
+            return true;
+        }
+
+        if (left is null || right is null || left.Count != right.Count)
+        {
+            return false;
+        }
+
+        foreach (var (key, leftValue) in left)
+        {
+            if (!right.TryGetValue(key, out var rightValue))
+            {
+                return false;
+            }
+
+            if (leftValue.Enabled != rightValue.Enabled ||
+                leftValue.Order != rightValue.Order ||
+                !string.Equals(leftValue.ExecutableOverride, rightValue.ExecutableOverride, StringComparison.Ordinal))
+            {
+                return false;
+            }
+
+            var leftArgs = leftValue.ExtraArgs ?? [];
+            var rightArgs = rightValue.ExtraArgs ?? [];
+            if (!leftArgs.SequenceEqual(rightArgs, StringComparer.Ordinal))
+            {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     private void HandleSaveTemplatesFromWindow(IReadOnlyList<PromptTemplate> templates)
