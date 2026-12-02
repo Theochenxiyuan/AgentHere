@@ -1,0 +1,68 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <!-- OpenCode Desktop (OC-2) Warm Alabaster Light Palette -->
+
+    <!-- Surfaces -->
+    <SolidColorBrush x:Key="BgCanvas" Color="#FFFDFCFC" />
+    <SolidColorBrush x:Key="BgSidebar" Color="#FFF6F4F3" />
+    <SolidColorBrush x:Key="BgSurface" Color="#FCFAF9F8" />
+    <SolidColorBrush x:Key="BgElevated" Color="#FFFFFFFF" />
+    <SolidColorBrush x:Key="BgInput" Color="#FFFFFFFF" />
+    <SolidColorBrush x:Key="BgPopup" Color="#FFFFFFFF" />
+    <SolidColorBrush x:Key="BgHover" Color="#FFEFECEB" />
+    <SolidColorBrush x:Key="BgActive" Color="#FFE7E3E0" />
+    <SolidColorBrush x:Key="BgChip" Color="#FFF2EFED" />
+    <SolidColorBrush x:Key="BgChipHover" Color="#FFE8E4E1" />
+    <SolidColorBrush x:Key="BgCodeBadge" Color="#FFF1EEEC" />
+    <SolidColorBrush x:Key="BgCodeBadgeHover" Color="#FFE6E2DF" />
+    <SolidColorBrush x:Key="BgKbd" Color="#FFF2EFED" />
+    <SolidColorBrush x:Key="BgSegmentTrack" Color="#FFEFECEB" />
+
+    <!-- Borders & Dividers -->
+    <SolidColorBrush x:Key="BorderOuter" Color="#FFD4CFCC" />
+    <SolidColorBrush x:Key="BorderSubtle" Color="#FFE5E1DE" />
+    <SolidColorBrush x:Key="BorderStrong" Color="#FFCBC5C1" />
+    <SolidColorBrush x:Key="BorderFocus" Color="#FF6E6864" />
+    <SolidColorBrush x:Key="DividerBrush" Color="#FFEAE6E3" />
+
+    <!-- Typography -->
+    <SolidColorBrush x:Key="TextPrimary" Color="#FF1C1917" />
+    <SolidColorBrush x:Key="TextSecondary" Color="#FF5E5956" />
+    <SolidColorBrush x:Key="TextMuted" Color="#FF8E8884" />
+    <SolidColorBrush x:Key="TextCode" Color="#FF9A4E1C" />
+
+    <!-- Primary CTA (Monochrome High-Contrast) -->
+    <SolidColorBrush x:Key="PrimaryButtonBg" Color="#FF1C1917" />
+    <SolidColorBrush x:Key="PrimaryButtonBgHover" Color="#FF302C2A" />
+    <SolidColorBrush x:Key="PrimaryButtonBgPressed" Color="#FF0F0E0D" />
+    <SolidColorBrush x:Key="PrimaryButtonFg" Color="#FFFAF9F8" />
+
+    <!-- Toggle Switch -->
+    <SolidColorBrush x:Key="SwitchTrackOffBg" Color="#FFE2DEDB" />
+    <SolidColorBrush x:Key="SwitchTrackOffBorder" Color="#FFCEC8C4" />
+    <SolidColorBrush x:Key="SwitchKnobOffBg" Color="#FFFFFFFF" />
+    <SolidColorBrush x:Key="SwitchTrackOnBg" Color="#FF1C1917" />
+    <SolidColorBrush x:Key="SwitchTrackOnBorder" Color="#FF1C1917" />
+    <SolidColorBrush x:Key="SwitchKnobOnBg" Color="#FFFAF9F8" />
+
+    <!-- Caret, Selection & Scrollbar -->
+    <SolidColorBrush x:Key="CaretBrush" Color="#FF1C1917" />
+    <SolidColorBrush x:Key="SelectionBrush" Color="#FFD8D2CE" />
+    <SolidColorBrush x:Key="ScrollThumbBrush" Color="#331C1917" />
+    <SolidColorBrush x:Key="ScrollThumbHoverBrush" Color="#591C1917" />
+
+    <!-- Semantic Status -->
+    <SolidColorBrush x:Key="SuccessBg" Color="#1816A34A" />
+    <SolidColorBrush x:Key="SuccessBorder" Color="#4416A34A" />
+    <SolidColorBrush x:Key="SuccessFg" Color="#FF15803D" />
+    <SolidColorBrush x:Key="NeutralBadgeBg" Color="#FFF0EDEB" />
+    <SolidColorBrush x:Key="NeutralBadgeBorder" Color="#FFDFDAD6" />
+    <SolidColorBrush x:Key="NeutralBadgeFg" Color="#FF6A6562" />
+    <SolidColorBrush x:Key="DesktopBadgeBg" Color="#160284C7" />
+    <SolidColorBrush x:Key="DesktopBadgeBorder" Color="#400284C7" />
+    <SolidColorBrush x:Key="DesktopBadgeFg" Color="#FF0369A1" />
+    <SolidColorBrush x:Key="DangerBg" Color="#16DC2626" />
+    <SolidColorBrush x:Key="DangerBorder" Color="#48DC2626" />
+    <SolidColorBrush x:Key="DangerFg" Color="#FFB91C1C" />
+    <SolidColorBrush x:Key="DangerFgHover" Color="#FF991B1B" />
+</ResourceDictionary>

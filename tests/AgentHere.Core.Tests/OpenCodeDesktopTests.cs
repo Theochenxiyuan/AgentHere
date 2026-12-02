@@ -1,0 +1,331 @@
+using AgentHere.Core.Config;
+using AgentHere.Core.Execution;
+using Xunit;
+
+namespace AgentHere.Core.Tests;
+
+public sealed class OpenCodeDesktopTests : IDisposable
+{
+    private readonly string _tempDir = Path.Combine(
+        Path.GetTempPath(),
+        "AgentHere.Tests",
+        Guid.NewGuid().ToString("N"));
+
+    private sealed class FakeEnv : ICommandEnvironment
+    {
+        private readonly HashSet<string> _files = new(StringComparer.OrdinalIgnoreCase);
+        private readonly Dictionary<string, string> _env = new(StringComparer.OrdinalIgnoreCase);
+
+        public void AddFile(string path) => _files.Add(Path.GetFullPath(path));
+        public void SetEnv(string key, string value) => _env[key] = value;
+        public bool FileExists(string path) => _files.Contains(Path.GetFullPath(path));
+        public string ReadAllText(string path) => string.Empty;
+        public string? GetEnvironmentVariable(string name) => _env.TryGetValue(name, out var v) ? v : null;
+    }
+
+    private sealed class FakeProtocolLocator : IProtocolCommandLocator
+    {
+        private readonly Dictionary<string, string> _commands = new(StringComparer.OrdinalIgnoreCase);
+
+        public void Register(string scheme, string command) => _commands[scheme] = command;
+
+        public string? GetProtocolCommand(string scheme) =>
+            _commands.TryGetValue(scheme, out var command) ? command : null;
+    }
+
+    private static TargetProfile CreateOpenCodeDesktopTarget() =>
+        DefaultConfigFactory.CreateBuiltInPresets().Single(p => p.Id == "opencode-desktop");
+
+    private static TargetProfile CreateOpenChamberTarget() =>
+        DefaultConfigFactory.CreateBuiltInPresets().Single(p => p.Id == "openchamber");
+
+    [Fact]
+    public void DeepLinkBuilder_EmptyPromptAndNoFiles_UsesOpenProjectRoute()
+    {
+        var target = CreateOpenCodeDesktopTarget();
+        var payload = new InvocationPayload(
+            Cwd: @"D:\Projects\my app\",
+            SelectedPaths: [],
+            Prompt: "   ",
+            TargetId: target.Id);
+
+        var plan = OpenCodeDesktopDeepLinkBuilder.Build(target, payload);
+
+        Assert.False(plan.UsesNewSessionRoute);
+        Assert.Equal(@"D:\Projects\my app", plan.NormalizedDirectory);
+        Assert.Equal(string.Empty, plan.ComposedPrompt);
+        Assert.StartsWith("opencode://open-project?directory=", plan.DeepLinkUri);
+
+        var uri = new Uri(plan.DeepLinkUri);
+        Assert.Equal("open-project", uri.Host);
+        Assert.Equal(@"D:\Projects\my app", ExtractQueryParam(uri, "directory"));
+        Assert.Null(ExtractQueryParam(uri, "prompt"));
+    }
+
+    [Fact]
+    public void DeepLinkBuilder_WithPromptAndSpecialChars_UsesNewSessionRouteAndRoundTrips()
+    {
+        var target = CreateOpenCodeDesktopTarget();
+        var rawPrompt = "排查 a&b=1 #tag ?\n第二行指令";
+        var payload = new InvocationPayload(
+            Cwd: @"D:\Projects\demo",
+            SelectedPaths: [@"D:\Projects\demo\src\App.cs"],
+            Prompt: rawPrompt,
+            TargetId: target.Id);
+
+        var plan = OpenCodeDesktopDeepLinkBuilder.Build(target, payload);
+
+        Assert.True(plan.UsesNewSessionRoute);
+        Assert.StartsWith("opencode://new-session?directory=", plan.DeepLinkUri);
+
+        var uri = new Uri(plan.DeepLinkUri);
+        Assert.Equal("new-session", uri.Host);
+        Assert.Equal(@"D:\Projects\demo", ExtractQueryParam(uri, "directory"));
+        Assert.Equal(
+            "Selected paths (relative to current directory):\n- src\\App.cs\n\n" + rawPrompt,
+            ExtractQueryParam(uri, "prompt"));
+    }
+
+    [Fact]
+    public void DeepLinkBuilder_DriveRootPreservesTrailingBackslash()
+    {
+        var target = CreateOpenCodeDesktopTarget();
+        var payload = new InvocationPayload(@"D:\", [], string.Empty, target.Id);
+
+        var plan = OpenCodeDesktopDeepLinkBuilder.Build(target, payload);
+
+        Assert.Equal(@"D:\", plan.NormalizedDirectory);
+    }
+
+    [Fact]
+    public void DeepLinkBuilder_RejectsUncSharePath()
+    {
+        var target = CreateOpenCodeDesktopTarget();
+        var payload = new InvocationPayload(@"\\fileserver\share\repo", [], "hello", target.Id);
+
+        Assert.Throws<InvalidOperationException>(() => OpenCodeDesktopDeepLinkBuilder.Build(target, payload));
+    }
+
+    [Theory]
+    [InlineData(@"""C:\Users\demo\AppData\Local\Programs\@opencode-aidesktop\OpenCode.exe"" ""%1""", @"C:\Users\demo\AppData\Local\Programs\@opencode-aidesktop\OpenCode.exe")]
+    [InlineData(@"C:\Program Files\OpenCode\OpenCode.exe %1", @"C:\Program Files\OpenCode\OpenCode.exe")]
+    [InlineData("", null)]
+    public void TargetProber_ExtractsExecutableFromShellCommand(string commandLine, string? expected)
+    {
+        var actual = TargetProber.TryExtractExecutableFromShellCommand(commandLine);
+        Assert.Equal(expected, actual);
+    }
+
+    [Fact]
+    public void TargetProber_DetectsOpenCodeDesktopFromProtocolRegistry()
+    {
+        var exePath = @"C:\Users\demo\AppData\Local\Programs\@opencode-aidesktop\OpenCode.exe";
+        var env = new FakeEnv();
+        env.AddFile(exePath);
+
+        var locator = new FakeProtocolLocator();
+        locator.Register("opencode", $"\"{exePath}\" \"%1\"");
+
+        var prober = new TargetProber(new WindowsCommandShimResolver(env), env, locator);
+        var target = CreateOpenCodeDesktopTarget();
+
+        var result = prober.Probe(target);
+
+        Assert.True(result.Found);
+        Assert.Equal(Path.GetFullPath(exePath), result.LocatedPath);
+        Assert.True(prober.HasRegisteredProtocol(target));
+    }
+
+    [Fact]
+    public void TargetProber_DetectsOpenCodeDesktopFromLocalAppDataFallback()
+    {
+        var exePath = @"C:\Users\demo\AppData\Local\Programs\@opencode-aidesktop\OpenCode.exe";
+        var env = new FakeEnv();
+        env.SetEnv("LOCALAPPDATA", @"C:\Users\demo\AppData\Local");
+        env.AddFile(exePath);
+
+        var prober = new TargetProber(new WindowsCommandShimResolver(env), env, NullProtocolCommandLocator.Instance);
+        var target = CreateOpenCodeDesktopTarget();
+
+        var result = prober.Probe(target);
+
+        Assert.True(result.Found);
+        Assert.Equal(Path.GetFullPath(exePath), result.LocatedPath);
+        Assert.False(prober.HasRegisteredProtocol(target));
+    }
+
+    [Fact]
+    public void ConfigStore_AutoDetectsOpenCodeDesktopViaProtocolLocator()
+    {
+        var exePath = @"C:\Users\demo\AppData\Local\Programs\@opencode-aidesktop\OpenCode.exe";
+        var env = new FakeEnv();
+        env.SetEnv("PATH", @"C:\Tools");
+        env.AddFile(@"C:\Tools\opencode.exe");
+        env.AddFile(exePath);
+
+        var locator = new FakeProtocolLocator();
+        locator.Register("opencode", $"\"{exePath}\" \"%1\"");
+
+        var store = new LauncherConfigStore(_tempDir, new WindowsCommandShimResolver(env), locator);
+        var snapshot = store.Load();
+
+        Assert.Equal(["opencode", "opencode-desktop"], snapshot.Targets.Select(t => t.Id).ToArray());
+        var desktopTarget = snapshot.Targets.Single(t => t.Id == "opencode-desktop");
+        Assert.True(desktopTarget.IsDesktopApp);
+        Assert.False(desktopTarget.HasExecutableOverride);
+    }
+
+    [Fact]
+    public void OpenCodeServiceJson_ParsesUrlPasswordAndNormalizesWildcardHost()
+    {
+        var json = """
+        {
+          "id": "ce26411f-d8ce-439a-b9cb-3599d51961a5",
+          "version": "2.4.3",
+          "url": "http://0.0.0.0:28894/",
+          "pid": 18404,
+          "password": "secret-password"
+        }
+        """;
+
+        var endpoint = OpenCodeDesktopDeepLinkBuilder.TryParseServiceJson(json);
+
+        Assert.NotNull(endpoint);
+        Assert.Equal("http://127.0.0.1:28894", endpoint.BaseUrl);
+        Assert.Equal("secret-password", endpoint.Password);
+        Assert.Equal(18404, endpoint.Pid);
+        Assert.Equal("2.4.3", endpoint.Version);
+    }
+
+    [Fact]
+    public void OpenCodeSessionResponseAndDeepLink_ParseAndFormatCorrectly()
+    {
+        var json = """{"data":{"id":"ses_01ABCDEF"}}""";
+        var sessionId = OpenCodeDesktopDeepLinkBuilder.TryParseCreatedSessionId(json);
+        Assert.Equal("ses_01ABCDEF", sessionId);
+
+        var uri = OpenCodeDesktopDeepLinkBuilder.BuildSessionDeepLink(CreateOpenCodeDesktopTarget(), sessionId!);
+        Assert.Equal("opencode://session/ses_01ABCDEF", uri);
+    }
+
+    [Fact]
+    public void OpenChamberHelper_ParsesSettingsAndCreateSessionResponse()
+    {
+        var settingsJson = """
+        {
+          "desktopLocalPort": 57123,
+          "desktopLocalClientToken": "oc_client_desktop_abc",
+          "desktopUiPassword": ""
+        }
+        """;
+        var config = OpenChamberLaunchHelper.TryParseSettingsJson(settingsJson);
+        Assert.NotNull(config);
+        Assert.Equal(57123, config.Port);
+        Assert.Equal("http://127.0.0.1:57123", config.BaseUrl);
+        Assert.Equal("oc_client_desktop_abc", config.ClientToken);
+        Assert.False(config.HasUiPassword);
+
+        var createJson = """
+        {
+          "sessionId": "ses_99XYZ",
+          "directory": "D:\\Projects\\demo",
+          "promptDispatched": true
+        }
+        """;
+        var created = OpenChamberLaunchHelper.TryParseCreateSessionResponse(createJson);
+        Assert.NotNull(created);
+        Assert.Equal("ses_99XYZ", created.SessionId);
+        Assert.True(created.PromptDispatched);
+        Assert.Null(created.PromptError);
+
+        var uri = OpenChamberLaunchHelper.BuildSessionDeepLink(CreateOpenChamberTarget(), created.SessionId);
+        Assert.Equal("openchamber://session/ses_99XYZ", uri);
+    }
+
+    [Fact]
+    public void OpenChamberHealth_DistinguishesWebServerUpFromOpenCodeReady()
+    {
+        var warmingJson = """
+        {
+          "status": "ok",
+          "openCodePort": null,
+          "isOpenCodeReady": false,
+          "lastOpenCodeError": null
+        }
+        """;
+        var warming = OpenChamberLaunchHelper.TryParseHealthResponse(warmingJson);
+        Assert.NotNull(warming);
+        Assert.True(warming.IsServerOk);
+        Assert.False(warming.IsReadyForSessions);
+
+        var readyJson = """
+        {
+          "status": "ok",
+          "openCodePort": 28894,
+          "isOpenCodeReady": true,
+          "lastOpenCodeError": null
+        }
+        """;
+        var ready = OpenChamberLaunchHelper.TryParseHealthResponse(readyJson);
+        Assert.NotNull(ready);
+        Assert.True(ready.IsReadyForSessions);
+        Assert.Equal(28894, ready.OpenCodePort);
+    }
+
+    [Fact]
+    public void ConfigStore_AutoDetectsBothOpenCodeDesktopAndOpenChamber()
+    {
+        var openCodeExe = @"C:\Users\demo\AppData\Local\Programs\@opencode-aidesktop\OpenCode.exe";
+        var openChamberExe = @"C:\Users\demo\AppData\Local\Programs\@openchamberelectron\OpenChamber.exe";
+
+        var env = new FakeEnv();
+        env.SetEnv("PATH", @"C:\Tools");
+        env.AddFile(openCodeExe);
+        env.AddFile(openChamberExe);
+
+        var locator = new FakeProtocolLocator();
+        locator.Register("opencode", $"\"{openCodeExe}\" \"%1\"");
+        locator.Register("openchamber", $"\"{openChamberExe}\" \"%1\"");
+
+        var store = new LauncherConfigStore(_tempDir, new WindowsCommandShimResolver(env), locator);
+        var snapshot = store.Load();
+
+        Assert.Equal(["opencode-desktop", "openchamber"], snapshot.Targets.Select(t => t.Id).ToArray());
+        Assert.All(snapshot.Targets, target => Assert.True(target.IsDesktopApp));
+    }
+
+    private static string? ExtractQueryParam(Uri uri, string key)
+    {
+        var query = uri.Query.TrimStart('?');
+        if (string.IsNullOrEmpty(query))
+        {
+            return null;
+        }
+
+        foreach (var segment in query.Split('&', StringSplitOptions.RemoveEmptyEntries))
+        {
+            var idx = segment.IndexOf('=');
+            var name = idx < 0 ? segment : segment[..idx];
+            if (string.Equals(Uri.UnescapeDataString(name), key, StringComparison.Ordinal))
+            {
+                return idx < 0 ? string.Empty : Uri.UnescapeDataString(segment[(idx + 1)..]);
+            }
+        }
+
+        return null;
+    }
+
+    public void Dispose()
+    {
+        try
+        {
+            if (Directory.Exists(_tempDir))
+            {
+                Directory.Delete(_tempDir, recursive: true);
+            }
+        }
+        catch
+        {
+        }
+    }
+}

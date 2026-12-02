@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows10.0.22000.0</TargetFramework>
+    <SupportedOSPlatformVersion>10.0.22000.0</SupportedOSPlatformVersion>
+    <UseWPF>true</UseWPF>
+    <UseWindowsForms>true</UseWindowsForms>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <StartupObject>AgentHere.Desktop.Program</StartupObject>
+    <AssemblyName>AgentHere.Desktop</AssemblyName>
+    <RootNamespace>AgentHere.Desktop</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\AgentHere.Core\AgentHere.Core.csproj" />
+    <ProjectReference Include="..\AgentHere.Shim\AgentHere.Shim.csproj"
+                      ReferenceOutputAssembly="false" />
+  </ItemGroup>
+  <Target Name="CopyShimOutputs" AfterTargets="Build">
+    <ItemGroup>
+      <_ShimOutputFiles Include="..\AgentHere.Shim\bin\$(Configuration)\net10.0\AgentHere.Shim.*" />
+    </ItemGroup>
+    <Copy SourceFiles="@(_ShimOutputFiles)"
+          DestinationFolder="$(TargetDir)"
+          SkipUnchangedFiles="true" />
+  </Target>
+</Project>

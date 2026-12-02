@@ -1,0 +1,13 @@
+bin/
+obj/
+artifacts/
+.vs/
+*.user
+*.suo
+*.log
+*.msix
+packages.lock.json
+
+# Documentation & notes
+*.md
+docs/

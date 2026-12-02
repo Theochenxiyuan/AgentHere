@@ -1,0 +1,374 @@
+using System.Diagnostics;
+using System.IO;
+using System.Runtime.CompilerServices;
+using System.Windows;
+using AgentHere.Core.Activation;
+using AgentHere.Core.Config;
+using AgentHere.Core.Execution;
+using AgentHere.Desktop.Activation;
+using AgentHere.Desktop.Execution;
+using AgentHere.Desktop.Shell;
+using AgentHere.Desktop.UI;
+
+namespace AgentHere.Desktop;
+
+public partial class App : System.Windows.Application
+{
+    private const string InstanceMutexName = "Local\\AgentHere.Desktop.v1";
+
+    private Mutex? _instanceMutex;
+    private ActivationPipeServer? _activationServer;
+    private TrayIconController? _trayIcon;
+    private PromptLauncherWindow? _launcherWindow;
+    private SettingsWindow? _settingsWindow;
+    private LauncherConfigStore? _configStore;
+    private LauncherConfigSnapshot? _config;
+    private TargetProber? _targetProber;
+    private TerminalLauncher? _terminalLauncher;
+    private OpenCodeDesktopLauncher? _openCodeDesktopLauncher;
+    private OpenChamberDesktopLauncher? _openChamberDesktopLauncher;
+    private ThemeManager? _themeManager;
+
+    protected override void OnStartup(StartupEventArgs e)
+    {
+        ProcessEnvironmentBootstrap.EnsureWindowsDirectoryEnvironment();
+        base.OnStartup(e);
+
+        var startInBackground = e.Args.Contains("--background", StringComparer.OrdinalIgnoreCase);
+
+        ExplorerActivationRequest? initialActivation;
+        try
+        {
+            initialActivation = ActivationFileStore.ReadFromArguments(e.Args);
+        }
+        catch (Exception exception) when (exception is IOException or InvalidDataException or UnauthorizedAccessException)
+        {
+            WriteLocalLog("activation-file-error.log", exception.ToString());
+            Shutdown(-1);
+            return;
+        }
+
+        _instanceMutex = new Mutex(true, InstanceMutexName, out var ownsMutex);
+        if (!ownsMutex)
+        {
+            var activationToForward = initialActivation;
+            if (activationToForward is null && !startInBackground)
+            {
+                activationToForward = CreateQuickLaunchRequest(Environment.CurrentDirectory);
+            }
+
+            if (activationToForward is not null &&
+                !ActivationPipeClient.TrySend(activationToForward, TimeSpan.FromSeconds(2)))
+            {
+                WriteLocalLog("activation-forward-error.log", "Existing instance did not accept activation request within timeout.");
+            }
+
+            Shutdown(0);
+            return;
+        }
+
+        DispatcherUnhandledException += (_, args) =>
+        {
+            WriteLocalLog("unhandled-exception.log", args.Exception.ToString());
+            _launcherWindow?.ShowError($"发生未处理异常：{args.Exception.Message}");
+            args.Handled = true;
+        };
+
+        try
+        {
+            var shimResolver = new WindowsCommandShimResolver();
+            var protocolLocator = new WindowsProtocolCommandLocator();
+            _targetProber = new TargetProber(shimResolver, shimResolver.CommandEnvironment, protocolLocator);
+            _configStore = new LauncherConfigStore(shimResolver: shimResolver, protocolLocator: protocolLocator);
+            _terminalLauncher = new TerminalLauncher(shimResolver);
+            _openCodeDesktopLauncher = new OpenCodeDesktopLauncher(_targetProber);
+            _openChamberDesktopLauncher = new OpenChamberDesktopLauncher(_targetProber);
+            _config = _configStore.Load();
+
+            _themeManager = new ThemeManager();
+            _themeManager.ApplyMode(_config.Settings.ThemeMode);
+
+            AutoStartRegistration.Sync(_config.Settings.AutoStart);
+
+            _launcherWindow = new PromptLauncherWindow(
+                themeManager: _themeManager,
+                onLaunch: HandleLaunchAsync,
+                onTargetChanged: HandleTargetChanged,
+                onOpenSettings: OpenSettingsWindow,
+                onExitApp: ExitApplication);
+            _launcherWindow.ApplyConfig(_config);
+            _launcherWindow.PrewarmHidden();
+
+            _trayIcon = new TrayIconController(
+                onOpenSettings: OpenSettingsWindow,
+                onExit: ExitApplication,
+                onActivateQuickLaunch: () => _launcherWindow?.ShowQuickLaunch(
+                    Environment.GetFolderPath(Environment.SpecialFolder.UserProfile)));
+            _trayIcon.SetVisible(_config.Settings.ShowTrayIcon);
+
+            _activationServer = new ActivationPipeServer(
+                request => _ = Dispatcher.InvokeAsync(() => _launcherWindow?.ShowForActivation(request)),
+                exception => WriteLocalLog("activation-pipe-error.log", exception.ToString()));
+            _activationServer.Start();
+
+            if (initialActivation is not null)
+            {
+                _launcherWindow.ShowForActivation(initialActivation);
+            }
+            else if (!startInBackground)
+            {
+                _launcherWindow.ShowQuickLaunch(Environment.CurrentDirectory);
+            }
+        }
+        catch (Exception exception)
+        {
+            WriteLocalLog("startup-error.log", exception.ToString());
+            System.Windows.MessageBox.Show(
+                $"AgentHere 启动失败：{exception.Message}",
+                "AgentHere",
+                MessageBoxButton.OK,
+                MessageBoxImage.Error);
+            Shutdown(-1);
+        }
+    }
+
+    protected override void OnExit(ExitEventArgs e)
+    {
+        _activationServer?.Dispose();
+        _trayIcon?.Dispose();
+        _settingsWindow?.Close();
+        if (_launcherWindow is not null)
+        {
+            _launcherWindow.AllowClose = true;
+            _launcherWindow.Close();
+        }
+
+        _instanceMutex?.Dispose();
+        _openCodeDesktopLauncher?.Dispose();
+        _openChamberDesktopLauncher?.Dispose();
+        _themeManager?.Dispose();
+        base.OnExit(e);
+    }
+
+    private async Task HandleLaunchAsync(TargetProfile target, InvocationPayload payload)
+    {
+        if (_config is null)
+        {
+            return;
+        }
+
+        if (string.Equals(target.Transport, TargetTransports.OpenCodeDesktop, StringComparison.OrdinalIgnoreCase))
+        {
+            if (_openCodeDesktopLauncher is not null)
+            {
+                await _openCodeDesktopLauncher.LaunchAsync(target, payload, _config.Templates);
+            }
+
+            return;
+        }
+
+        if (string.Equals(target.Transport, TargetTransports.OpenChamberDesktop, StringComparison.OrdinalIgnoreCase))
+        {
+            if (_openChamberDesktopLauncher is not null)
+            {
+                await _openChamberDesktopLauncher.LaunchAsync(target, payload, _config.Templates);
+            }
+
+            return;
+        }
+
+        _terminalLauncher?.Launch(target, payload, _config.Templates);
+    }
+
+    private void HandleTargetChanged(string targetId)
+    {
+        if (_configStore is null || _config is null)
+        {
+            return;
+        }
+
+        var updatedSettings = _config.Settings with { LastTargetId = targetId };
+        _config = _config with { Settings = updatedSettings };
+        SaveSettingsSafe(updatedSettings);
+    }
+
+    private void OpenSettingsWindow()
+    {
+        if (_configStore is null || _config is null)
+        {
+            return;
+        }
+
+        if (_settingsWindow is not null)
+        {
+            if (_settingsWindow.WindowState == WindowState.Minimized)
+            {
+                _settingsWindow.WindowState = WindowState.Normal;
+            }
+
+            WindowPlacementHelper.ForceForeground(_settingsWindow);
+            return;
+        }
+
+        // Lazy-instantiate SettingsWindow; freed immediately when closed
+        var window = new SettingsWindow(
+            initialConfig: _config,
+            configDirectory: _configStore.ConfigDirectory,
+            themeManager: _themeManager!,
+            targetProber: _targetProber!,
+            onSaveSettings: HandleSaveSettingsFromWindow,
+            onSaveTemplates: HandleSaveTemplatesFromWindow,
+            onReloadFromDisk: ReloadConfigurationFromDisk,
+            onOpenConfigDirectory: OpenConfigDirectory);
+        window.Closed += (_, _) => _settingsWindow = null;
+
+        _settingsWindow = window;
+        window.Show();
+        WindowPlacementHelper.ForceForeground(window);
+    }
+
+    private void HandleSaveSettingsFromWindow(AppSettings settings)
+    {
+        if (_configStore is null)
+        {
+            return;
+        }
+
+        _configStore.SaveSettings(settings);
+        var updated = _configStore.Load();
+        ApplyConfigSnapshot(updated);
+    }
+
+    private void HandleSaveTemplatesFromWindow(IReadOnlyList<PromptTemplate> templates)
+    {
+        if (_configStore is null)
+        {
+            return;
+        }
+
+        _configStore.SaveTemplates(templates);
+        if (_config is not null)
+        {
+            var updated = _config with { Templates = templates.ToArray() };
+            ApplyConfigSnapshot(updated);
+        }
+        else
+        {
+            ApplyConfigSnapshot(_configStore.Load());
+        }
+    }
+
+    private LauncherConfigSnapshot ReloadConfigurationFromDisk()
+    {
+        if (_configStore is null)
+        {
+            return _config ?? new LauncherConfigSnapshot(
+                DefaultConfigFactory.CreateDefaultTargets(),
+                [],
+                [],
+                DefaultConfigFactory.CreateDefaultTemplates(),
+                DefaultConfigFactory.CreateDefaultSettings(),
+                []);
+        }
+
+        var reloaded = _configStore.Load();
+        ApplyConfigSnapshot(reloaded);
+        return reloaded;
+    }
+
+    private void ApplyConfigSnapshot(LauncherConfigSnapshot snapshot)
+    {
+        _config = snapshot;
+        _themeManager?.ApplyMode(snapshot.Settings.ThemeMode);
+        AutoStartRegistration.Sync(snapshot.Settings.AutoStart);
+        _trayIcon?.SetVisible(snapshot.Settings.ShowTrayIcon);
+        _launcherWindow?.ApplyConfig(snapshot);
+    }
+
+    private void OpenConfigDirectory()
+    {
+        if (_configStore is null)
+        {
+            return;
+        }
+
+        _configStore.EnsureInitialized();
+        Process.Start(new ProcessStartInfo
+        {
+            FileName = "explorer.exe",
+            Arguments = $"\"{_configStore.ConfigDirectory}\"",
+            UseShellExecute = true,
+        });
+    }
+
+    private void ExitApplication()
+    {
+        _settingsWindow?.Close();
+        if (_launcherWindow is not null)
+        {
+            _launcherWindow.AllowClose = true;
+        }
+
+        Shutdown(0);
+    }
+
+    private void SaveSettingsSafe(AppSettings settings)
+    {
+        try
+        {
+            _configStore?.SaveSettings(settings);
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            WriteLocalLog("settings-save-error.log", exception.ToString());
+        }
+    }
+
+    private static ExplorerActivationRequest CreateQuickLaunchRequest(string workingDirectory) => new(
+        ProtocolVersion: ExplorerActivationProtocol.Version,
+        RequestId: Guid.NewGuid(),
+        WorkingDirectory: Directory.Exists(workingDirectory)
+            ? workingDirectory
+            : Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
+        SelectedPaths: [],
+        CursorPosition: null,
+        ExplorerWindowHandle: 0,
+        InvocationKind: "QuickLaunch",
+        Timestamp: DateTimeOffset.UtcNow);
+
+    private static void WriteLocalLog(string fileName, string content)
+    {
+        try
+        {
+            var logDirectory = Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                "AgentHere",
+                "logs");
+            Directory.CreateDirectory(logDirectory);
+            File.WriteAllText(Path.Combine(logDirectory, fileName), content);
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+        }
+    }
+}
+
+internal static class ProcessEnvironmentBootstrap
+{
+    [ModuleInitializer]
+    internal static void Initialize() => EnsureWindowsDirectoryEnvironment();
+
+    internal static void EnsureWindowsDirectoryEnvironment()
+    {
+        if (!string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("windir")))
+        {
+            return;
+        }
+
+        var windowsDirectory = Environment.GetEnvironmentVariable("windir", EnvironmentVariableTarget.Machine);
+        if (!string.IsNullOrWhiteSpace(windowsDirectory))
+        {
+            Environment.SetEnvironmentVariable("windir", windowsDirectory, EnvironmentVariableTarget.Process);
+        }
+    }
+}

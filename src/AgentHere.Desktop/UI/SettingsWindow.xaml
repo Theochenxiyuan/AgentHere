@@ -1,0 +1,877 @@
+<Window x:Class="AgentHere.Desktop.UI.SettingsWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="AgentHere — 设置"
+        Width="828"
+        Height="560"
+        MinWidth="740"
+        MinHeight="480"
+        WindowStartupLocation="CenterScreen"
+        Background="{DynamicResource BgCanvas}"
+        Foreground="{DynamicResource TextPrimary}"
+        FontFamily="Segoe UI, Microsoft YaHei UI"
+        PreviewKeyDown="OnWindowPreviewKeyDown">
+
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="178" />
+            <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+
+        <!-- Left Navigation Sidebar -->
+        <Border Grid.Column="0"
+                Background="{DynamicResource BgSidebar}"
+                BorderBrush="{DynamicResource DividerBrush}"
+                BorderThickness="0,0,1,0"
+                Padding="12,16,12,12">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+
+                <StackPanel Grid.Row="0" Margin="8,0,0,16">
+                    <TextBlock Text="设置"
+                               FontSize="14.5"
+                               FontWeight="SemiBold"
+                               Foreground="{DynamicResource TextPrimary}" />
+
+                </StackPanel>
+
+                <StackPanel Grid.Row="1">
+                    <Button x:Name="NavAgentsButton"
+                            Style="{StaticResource NavButtonStyle}"
+                            Content="Agent 目标"
+                            Click="OnNavAgentsClick" />
+                    <Button x:Name="NavTemplatesButton"
+                            Style="{StaticResource NavButtonStyle}"
+                            Content="快捷模板 (/)"
+                            Click="OnNavTemplatesClick" />
+                    <Button x:Name="NavGeneralButton"
+                            Style="{StaticResource NavButtonStyle}"
+                            Content="通用设置"
+                            Click="OnNavGeneralClick" />
+                </StackPanel>
+
+                <!-- Subtle live status feedback -->
+                <Border x:Name="SidebarStatusBanner"
+                        Grid.Row="2"
+                        CornerRadius="6"
+                        Padding="8,6"
+                        Margin="0,0,0,8"
+                        BorderThickness="1"
+                        Visibility="Collapsed">
+                    <TextBlock x:Name="SidebarStatusText"
+                               FontSize="11"
+                               TextWrapping="Wrap" />
+                </Border>
+
+                <Button Grid.Row="3"
+                        Style="{StaticResource NavButtonStyle}"
+                        Foreground="{DynamicResource TextMuted}"
+                        FontSize="11.5"
+                        Padding="8,6"
+                        Margin="0"
+                        Content="打开配置目录 ↗"
+                        Click="OnOpenConfigDirectoryClick" />
+            </Grid>
+        </Border>
+
+        <!-- Right Content Area -->
+        <Grid Grid.Column="1" Background="{DynamicResource BgCanvas}" Margin="22,18,22,18">
+
+            <!-- TAB 1: BUILT-IN AGENT PRESETS -->
+            <Grid x:Name="AgentsPanel" Visibility="Visible">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                </Grid.RowDefinitions>
+
+                <Grid Grid.Row="0" Margin="0,0,0,14">
+                    <StackPanel>
+                        <TextBlock Text="内置 Agent 预设"
+                                   FontSize="15"
+                                   FontWeight="SemiBold"
+                                   Foreground="{DynamicResource TextPrimary}" />
+                        <TextBlock Text="开启后即可在发射框中选择。"
+                                   Foreground="{DynamicResource TextSecondary}"
+                                   FontSize="12"
+                                   Margin="0,3,0,0" />
+                    </StackPanel>
+                    <Button HorizontalAlignment="Right"
+                            VerticalAlignment="Center"
+                            Style="{StaticResource SecondaryButtonStyle}"
+                            Content="重新检测"
+                            Padding="12,6"
+                            Click="OnRedetectAllPresetsClick" />
+                </Grid>
+
+                <Grid Grid.Row="1">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="264" />
+                        <ColumnDefinition Width="18" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+
+                    <!-- Preset Cards List -->
+                    <Grid Grid.Column="0">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="*" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+
+                        <!-- Category Filter Tabs with Counts -->
+                        <Border Grid.Row="0"
+                                Background="{DynamicResource BgSegmentTrack}"
+                                BorderBrush="{DynamicResource BorderSubtle}"
+                                BorderThickness="1"
+                                CornerRadius="7"
+                                Padding="3"
+                                Margin="0,0,0,8">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="0.95*" />
+                                    <ColumnDefinition Width="0.9*" />
+                                    <ColumnDefinition Width="1.35*" />
+                                </Grid.ColumnDefinitions>
+                                <RadioButton x:Name="FilterAllRadio"
+                                             Grid.Column="0"
+                                             GroupName="AgentCategoryFilter"
+                                             Style="{StaticResource SegmentedRadioStyle}"
+                                             Padding="4,4.5"
+                                             FontSize="11.5"
+                                             Tag="all"
+                                             IsChecked="True"
+                                             Checked="OnPresetFilterChecked">
+                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                        <TextBlock Text="全部" VerticalAlignment="Center" />
+                                        <Border Background="{DynamicResource BgActive}"
+                                                CornerRadius="7"
+                                                Padding="5,0.5"
+                                                Margin="5,0,0,0"
+                                                VerticalAlignment="Center">
+                                            <TextBlock x:Name="FilterAllCountText"
+                                                       Text="0"
+                                                       FontFamily="Cascadia Mono, Consolas"
+                                                       FontSize="10"
+                                                       FontWeight="Normal"
+                                                       Foreground="{DynamicResource TextSecondary}"
+                                                       VerticalAlignment="Center" />
+                                        </Border>
+                                    </StackPanel>
+                                </RadioButton>
+                                <RadioButton x:Name="FilterCliRadio"
+                                             Grid.Column="1"
+                                             GroupName="AgentCategoryFilter"
+                                             Style="{StaticResource SegmentedRadioStyle}"
+                                             Padding="4,4.5"
+                                             FontSize="11.5"
+                                             Tag="cli"
+                                             Checked="OnPresetFilterChecked">
+                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                        <TextBlock Text="CLI" VerticalAlignment="Center" />
+                                        <Border Background="{DynamicResource BgActive}"
+                                                CornerRadius="7"
+                                                Padding="5,0.5"
+                                                Margin="5,0,0,0"
+                                                VerticalAlignment="Center">
+                                            <TextBlock x:Name="FilterCliCountText"
+                                                       Text="0"
+                                                       FontFamily="Cascadia Mono, Consolas"
+                                                       FontSize="10"
+                                                       FontWeight="Normal"
+                                                       Foreground="{DynamicResource TextSecondary}"
+                                                       VerticalAlignment="Center" />
+                                        </Border>
+                                    </StackPanel>
+                                </RadioButton>
+                                <RadioButton x:Name="FilterDesktopRadio"
+                                             Grid.Column="2"
+                                             GroupName="AgentCategoryFilter"
+                                             Style="{StaticResource SegmentedRadioStyle}"
+                                             Padding="4,4.5"
+                                             FontSize="11.5"
+                                             Tag="desktop"
+                                             Checked="OnPresetFilterChecked">
+                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                        <TextBlock Text="桌面 App" VerticalAlignment="Center" />
+                                        <Border Background="{DynamicResource BgActive}"
+                                                CornerRadius="7"
+                                                Padding="5,0.5"
+                                                Margin="5,0,0,0"
+                                                VerticalAlignment="Center">
+                                            <TextBlock x:Name="FilterDesktopCountText"
+                                                       Text="0"
+                                                       FontFamily="Cascadia Mono, Consolas"
+                                                       FontSize="10"
+                                                       FontWeight="Normal"
+                                                       Foreground="{DynamicResource TextSecondary}"
+                                                       VerticalAlignment="Center" />
+                                        </Border>
+                                    </StackPanel>
+                                </RadioButton>
+                            </Grid>
+                        </Border>
+
+                        <Border Grid.Row="1"
+                                Background="{DynamicResource BgSidebar}"
+                                BorderBrush="{DynamicResource BorderSubtle}"
+                                BorderThickness="1"
+                                CornerRadius="8"
+                                Padding="5">
+                            <ListBox x:Name="PresetsListBox"
+                                     Background="Transparent"
+                                     BorderThickness="0"
+                                     ItemContainerStyle="{StaticResource SettingsListItemStyle}"
+                                     ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                                     SelectionChanged="OnPresetSelectionChanged">
+                                <ListBox.ItemTemplate>
+                                    <DataTemplate>
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="Auto" />
+                                            </Grid.ColumnDefinitions>
+
+                                            <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,0,8,0">
+                                                <TextBlock Text="{Binding DisplayName}"
+                                                           Foreground="{DynamicResource TextPrimary}"
+                                                           FontSize="12.5"
+                                                           FontWeight="SemiBold"
+                                                           TextTrimming="CharacterEllipsis" />
+                                                <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
+                                                    <!-- Type Badge: CLI vs Desktop -->
+                                                    <Border CornerRadius="4"
+                                                            Padding="5,1"
+                                                            Margin="0,0,5,0"
+                                                            BorderThickness="1">
+                                                        <Border.Style>
+                                                            <Style TargetType="Border">
+                                                                <Setter Property="Background" Value="{DynamicResource NeutralBadgeBg}" />
+                                                                <Setter Property="BorderBrush" Value="{DynamicResource NeutralBadgeBorder}" />
+                                                                <Style.Triggers>
+                                                                    <DataTrigger Binding="{Binding IsDesktopApp}" Value="True">
+                                                                        <Setter Property="Background" Value="{DynamicResource DesktopBadgeBg}" />
+                                                                        <Setter Property="BorderBrush" Value="{DynamicResource DesktopBadgeBorder}" />
+                                                                    </DataTrigger>
+                                                                </Style.Triggers>
+                                                            </Style>
+                                                        </Border.Style>
+                                                        <TextBlock Text="{Binding KindBadgeText}"
+                                                                   FontSize="10"
+                                                                   FontWeight="Medium">
+                                                            <TextBlock.Style>
+                                                                <Style TargetType="TextBlock">
+                                                                    <Setter Property="Foreground" Value="{DynamicResource NeutralBadgeFg}" />
+                                                                    <Style.Triggers>
+                                                                        <DataTrigger Binding="{Binding IsDesktopApp}" Value="True">
+                                                                            <Setter Property="Foreground" Value="{DynamicResource DesktopBadgeFg}" />
+                                                                        </DataTrigger>
+                                                                    </Style.Triggers>
+                                                                </Style>
+                                                            </TextBlock.Style>
+                                                        </TextBlock>
+                                                    </Border>
+
+                                                    <!-- Detection Status Badge -->
+                                                    <Border CornerRadius="4"
+                                                            Padding="5,1"
+                                                            BorderThickness="1">
+                                                        <Border.Style>
+                                                            <Style TargetType="Border">
+                                                                <Setter Property="Background" Value="{DynamicResource NeutralBadgeBg}" />
+                                                                <Setter Property="BorderBrush" Value="{DynamicResource NeutralBadgeBorder}" />
+                                                                <Style.Triggers>
+                                                                    <DataTrigger Binding="{Binding IsDetected}" Value="True">
+                                                                        <Setter Property="Background" Value="{DynamicResource SuccessBg}" />
+                                                                        <Setter Property="BorderBrush" Value="{DynamicResource SuccessBorder}" />
+                                                                    </DataTrigger>
+                                                                </Style.Triggers>
+                                                            </Style>
+                                                        </Border.Style>
+                                                        <TextBlock Text="{Binding StatusBadgeText}"
+                                                                   FontSize="10.5"
+                                                                   FontWeight="Medium">
+                                                            <TextBlock.Style>
+                                                                <Style TargetType="TextBlock">
+                                                                    <Setter Property="Foreground" Value="{DynamicResource NeutralBadgeFg}" />
+                                                                    <Style.Triggers>
+                                                                        <DataTrigger Binding="{Binding IsDetected}" Value="True">
+                                                                            <Setter Property="Foreground" Value="{DynamicResource SuccessFg}" />
+                                                                        </DataTrigger>
+                                                                    </Style.Triggers>
+                                                                </Style>
+                                                            </TextBlock.Style>
+                                                        </TextBlock>
+                                                    </Border>
+                                                    <Border Background="{DynamicResource BgCodeBadge}"
+                                                            BorderBrush="{DynamicResource BorderSubtle}"
+                                                            BorderThickness="1"
+                                                            CornerRadius="4"
+                                                            Padding="4,1"
+                                                            Margin="5,0,0,0"
+                                                            Visibility="{Binding DirtyBadgeVisibility}">
+                                                        <TextBlock Text="未保存"
+                                                                   Foreground="{DynamicResource TextCode}"
+                                                                   FontSize="10"
+                                                                   FontWeight="Medium" />
+                                                    </Border>
+                                                </StackPanel>
+                                            </StackPanel>
+
+                                            <CheckBox Grid.Column="1"
+                                                      Style="{StaticResource ToggleSwitchStyle}"
+                                                      IsChecked="{Binding Enabled, Mode=OneWay}"
+                                                      Tag="{Binding}"
+                                                      ToolTip="启用 / 禁用"
+                                                      Click="OnPresetToggleClick" />
+                                        </Grid>
+                                    </DataTemplate>
+                                </ListBox.ItemTemplate>
+                            </ListBox>
+                        </Border>
+
+                        <StackPanel Grid.Row="2" Orientation="Horizontal" Margin="0,10,0,0">
+                            <Button x:Name="MovePresetUpButton"
+                                    Style="{StaticResource SecondaryButtonStyle}"
+                                    Content="↑ 上移"
+                                    Padding="10,5"
+                                    ToolTipService.ShowOnDisabled="True"
+                                    Click="OnMovePresetUpClick" />
+                            <Button x:Name="MovePresetDownButton"
+                                    Style="{StaticResource SecondaryButtonStyle}"
+                                    Content="↓ 下移"
+                                    Padding="10,5"
+                                    Margin="6,0,0,0"
+                                    ToolTipService.ShowOnDisabled="True"
+                                    Click="OnMovePresetDownClick" />
+                        </StackPanel>
+                    </Grid>
+
+                    <!-- Selected Preset Options Panel -->
+                    <Grid Grid.Column="2" x:Name="PresetDetailPanel">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="*" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+
+                        <ScrollViewer Grid.Row="0" VerticalScrollBarVisibility="Auto">
+                            <StackPanel>
+                                <Border Background="{DynamicResource BgElevated}"
+                                        BorderBrush="{DynamicResource BorderSubtle}"
+                                        BorderThickness="1"
+                                        CornerRadius="8"
+                                        Padding="14,12"
+                                        Margin="0,0,0,14">
+                                    <StackPanel>
+                                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                            <TextBlock x:Name="SelectedPresetTitleText"
+                                                       FontSize="14.5"
+                                                       FontWeight="SemiBold"
+                                                       Foreground="{DynamicResource TextPrimary}"
+                                                       VerticalAlignment="Center" />
+                                            <Border x:Name="SelectedPresetKindBadge"
+                                                    CornerRadius="4"
+                                                    Padding="6,1.5"
+                                                    Margin="8,1,0,0"
+                                                    BorderThickness="1"
+                                                    VerticalAlignment="Center">
+                                                <TextBlock x:Name="SelectedPresetKindText"
+                                                           FontSize="10.5"
+                                                           FontWeight="Medium" />
+                                            </Border>
+                                        </StackPanel>
+                                        <TextBlock x:Name="SelectedPresetDescText"
+                                                   Foreground="{DynamicResource TextSecondary}"
+                                                   FontSize="12"
+                                                   Margin="0,4,0,0"
+                                                   TextWrapping="Wrap" />
+                                        <Border x:Name="SelectedPresetProbeBanner"
+                                                Margin="0,10,0,0"
+                                                Padding="9,6"
+                                                CornerRadius="6"
+                                                BorderThickness="1">
+                                            <TextBlock x:Name="SelectedPresetProbeText"
+                                                       FontFamily="Cascadia Mono, Consolas, Microsoft YaHei UI"
+                                                       FontSize="11.5"
+                                                       TextWrapping="Wrap" />
+                                        </Border>
+                                    </StackPanel>
+                                </Border>
+
+                                <TextBlock Text="高级设置（通常无需修改）"
+                                           Foreground="{DynamicResource TextMuted}"
+                                           FontSize="11.5"
+                                           FontWeight="SemiBold"
+                                           Margin="0,0,0,10" />
+
+                                <StackPanel Margin="0,0,0,12">
+                                    <TextBlock x:Name="OverrideExecutableLabel"
+                                               Style="{StaticResource FieldLabelStyle}"
+                                               Text="自定义命令或程序路径（留空使用默认）" />
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="8" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBox x:Name="PresetExeOverrideBox"
+                                                 Grid.Column="0"
+                                                 Style="{StaticResource InputTextBoxStyle}"
+                                                 FontFamily="Cascadia Mono, Consolas"
+                                                 TextChanged="OnPresetOverrideChanged" />
+                                        <Button Grid.Column="2"
+                                                Style="{StaticResource SecondaryButtonStyle}"
+                                                Content="检测"
+                                                Padding="12,7"
+                                                ToolTip="检测当前输入是否可用"
+                                                Click="OnProbeSelectedPresetClick" />
+                                    </Grid>
+                                </StackPanel>
+
+                                <StackPanel x:Name="PresetExtraArgsSection" Margin="0,0,0,12">
+                                    <TextBlock Style="{StaticResource FieldLabelStyle}"
+                                               Text="附加启动参数（每行一个）" />
+                                    <TextBox x:Name="PresetExtraArgsBox"
+                                             Style="{StaticResource InputTextBoxStyle}"
+                                             FontFamily="Cascadia Mono, Consolas"
+                                             Height="104"
+                                             AcceptsReturn="True"
+                                             TextWrapping="Wrap"
+                                             VerticalContentAlignment="Top"
+                                             VerticalScrollBarVisibility="Auto"
+                                             TextChanged="OnPresetOverrideChanged" />
+                                </StackPanel>
+
+                                
+
+                                <Border x:Name="CustomTargetsNoticeBanner"
+                                        Background="{DynamicResource BgSidebar}"
+                                        BorderBrush="{DynamicResource BorderSubtle}"
+                                        BorderThickness="1"
+                                        CornerRadius="6"
+                                        Padding="10,7"
+                                        Visibility="Collapsed">
+                                    <TextBlock x:Name="CustomTargetsNoticeText"
+                                               Foreground="{DynamicResource TextSecondary}"
+                                               FontSize="11.5"
+                                               TextWrapping="Wrap" />
+                                </Border>
+                            </StackPanel>
+                        </ScrollViewer>
+
+                        <!-- Local Agent Override Action Bar -->
+                        <StackPanel Grid.Row="1"
+                                    Orientation="Horizontal"
+                                    HorizontalAlignment="Right"
+                                    Margin="0,12,0,0">
+                            <Button x:Name="DiscardPresetButton"
+                                    Style="{StaticResource SecondaryButtonStyle}"
+                                    Content="还原"
+                                    Padding="12,6"
+                                    Margin="0,0,8,0"
+                                    Click="OnDiscardPresetClick" />
+                            <Button x:Name="SavePresetButton"
+                                    Style="{StaticResource PrimaryButtonStyle}"
+                                    Content="保存配置"
+                                    Padding="14,6"
+                                    ToolTip="保存（Ctrl+S）"
+                                    Click="OnSavePresetClick" />
+                        </StackPanel>
+                    </Grid>
+                </Grid>
+            </Grid>
+
+            <!-- TAB 2: TEMPLATES -->
+            <Grid x:Name="TemplatesPanel" Visibility="Collapsed">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                </Grid.RowDefinitions>
+
+                <Grid Grid.Row="0" Margin="0,0,0,14">
+                    <StackPanel>
+                        <TextBlock Text="快捷模板 (/)"
+                                   FontSize="15"
+                                   FontWeight="SemiBold"
+                                   Foreground="{DynamicResource TextPrimary}" />
+                        <TextBlock Text="在发射框输入 / 即可快速调用。"
+                                   Foreground="{DynamicResource TextSecondary}"
+                                   FontSize="12"
+                                   Margin="0,3,0,0" />
+                    </StackPanel>
+                    <Button HorizontalAlignment="Right"
+                            VerticalAlignment="Center"
+                            Style="{StaticResource SecondaryButtonStyle}"
+                            Content="+ 新建模板"
+                            Padding="12,6"
+                            Click="OnAddTemplateClick" />
+                </Grid>
+
+                <Grid Grid.Row="1">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="248" />
+                        <ColumnDefinition Width="18" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+
+                    <!-- Template List + Toolbar -->
+                    <Grid Grid.Column="0">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="*" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+
+                        <Border Grid.Row="0"
+                                Background="{DynamicResource BgSidebar}"
+                                BorderBrush="{DynamicResource BorderSubtle}"
+                                BorderThickness="1"
+                                CornerRadius="8"
+                                Padding="5">
+                            <ListBox x:Name="TemplatesListBox"
+                                     Background="Transparent"
+                                     BorderThickness="0"
+                                     ItemContainerStyle="{StaticResource SettingsListItemStyle}"
+                                     ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                                     SelectionChanged="OnTemplateSelectionChanged">
+                                <ListBox.ItemTemplate>
+                                    <DataTemplate>
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="Auto" />
+                                            </Grid.ColumnDefinitions>
+                                            <StackPanel Grid.Column="0">
+                                                <TextBlock Text="{Binding DisplayTrigger}"
+                                                           Foreground="{DynamicResource TextCode}"
+                                                           FontFamily="Cascadia Mono, Consolas, Microsoft YaHei UI"
+                                                           FontSize="12.5"
+                                                           FontWeight="SemiBold"
+                                                           TextTrimming="CharacterEllipsis" />
+                                                <TextBlock Text="{Binding DisplayTitle}"
+                                                           Foreground="{DynamicResource TextSecondary}"
+                                                           FontSize="11.5"
+                                                           Margin="0,2,0,0"
+                                                           TextTrimming="CharacterEllipsis" />
+                                            </StackPanel>
+                                            <Border Grid.Column="1"
+                                                    VerticalAlignment="Top"
+                                                    Background="{DynamicResource BgCodeBadge}"
+                                                    BorderBrush="{DynamicResource BorderSubtle}"
+                                                    BorderThickness="1"
+                                                    CornerRadius="4"
+                                                    Padding="4,1"
+                                                    Margin="6,0,0,0"
+                                                    Visibility="{Binding DraftBadgeVisibility}">
+                                                <TextBlock Text="{Binding DraftBadgeText}"
+                                                           Foreground="{DynamicResource TextCode}"
+                                                           FontSize="10"
+                                                           FontWeight="Medium" />
+                                            </Border>
+                                        </Grid>
+                                    </DataTemplate>
+                                </ListBox.ItemTemplate>
+                            </ListBox>
+                        </Border>
+
+                        <Grid Grid.Row="1" Margin="0,10,0,0">
+                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Left">
+                                <Button x:Name="MoveTemplateUpButton"
+                                        Style="{StaticResource SecondaryButtonStyle}"
+                                        Content="↑ 上移"
+                                        Padding="10,5"
+                                        ToolTip="上移"
+                                        Click="OnMoveTemplateUpClick" />
+                                <Button x:Name="MoveTemplateDownButton"
+                                        Style="{StaticResource SecondaryButtonStyle}"
+                                        Content="↓ 下移"
+                                        Padding="10,5"
+                                        Margin="6,0,0,0"
+                                        ToolTip="下移"
+                                        Click="OnMoveTemplateDownClick" />
+                            </StackPanel>
+                            <Button x:Name="DeleteTemplateButton"
+                                    HorizontalAlignment="Right"
+                                    Style="{StaticResource DangerSmallButtonStyle}"
+                                    Content="删除"
+                                    Padding="10,5"
+                                    ToolTip="删除所选模板"
+                                    Click="OnDeleteTemplateClick" />
+                        </Grid>
+                    </Grid>
+
+                    <!-- Template Form (local Save / Discard) -->
+                    <Grid Grid.Column="2" x:Name="TemplateEditorForm">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="*" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+
+                        <Grid Grid.Row="0" Margin="0,0,0,12">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="155" />
+                                <ColumnDefinition Width="12" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0">
+                                <TextBlock Style="{StaticResource FieldLabelStyle}" Text="触发词（以 / 开头）" />
+                                <TextBox x:Name="TemplateTriggerBox"
+                                         Style="{StaticResource InputTextBoxStyle}"
+                                         FontFamily="Cascadia Mono, Consolas, Microsoft YaHei UI"
+                                         TextChanged="OnTemplateFieldChanged" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="2">
+                                <TextBlock Style="{StaticResource FieldLabelStyle}" Text="标题" />
+                                <TextBox x:Name="TemplateTitleBox"
+                                         Style="{StaticResource InputTextBoxStyle}"
+                                         TextChanged="OnTemplateFieldChanged" />
+                            </StackPanel>
+                        </Grid>
+
+                        <StackPanel Grid.Row="1" Margin="0,0,0,12">
+                            <TextBlock Style="{StaticResource FieldLabelStyle}" Text="简短说明（在联想列表中显示）" />
+                            <TextBox x:Name="TemplateDescriptionBox"
+                                     Style="{StaticResource InputTextBoxStyle}"
+                                     TextChanged="OnTemplateFieldChanged" />
+                        </StackPanel>
+
+                        <Grid Grid.Row="2" Margin="0,0,0,6">
+                            <TextBlock Style="{StaticResource FieldLabelStyle}"
+                                       Margin="0"
+                                       VerticalAlignment="Center"
+                                       Text="模板正文" />
+                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                                <Button Style="{StaticResource PlaceholderChipButtonStyle}"
+                                        Content="+ 选中文件"
+                                        Tag="{}{{files}}"
+                                        ToolTip="插入选中文件列表"
+                                        Click="OnInsertPlaceholderClick" />
+                                <Button Style="{StaticResource PlaceholderChipButtonStyle}"
+                                        Content="+ 当前目录"
+                                        Tag="{}{{cwd}}"
+                                        ToolTip="插入当前目录"
+                                        Click="OnInsertPlaceholderClick" />
+                                <Button Style="{StaticResource PlaceholderChipButtonStyle}"
+                                        Content="+ 补充输入"
+                                        Tag="{}{{input}}"
+                                        ToolTip="插入你输入的补充内容"
+                                        Click="OnInsertPlaceholderClick" />
+                            </StackPanel>
+                        </Grid>
+
+                        <TextBox x:Name="TemplateBodyBox"
+                                 Grid.Row="3"
+                                 Style="{StaticResource InputTextBoxStyle}"
+                                 FontFamily="Cascadia Mono, Consolas, Microsoft YaHei UI"
+                                 AcceptsReturn="True"
+                                 TextWrapping="Wrap"
+                                 VerticalContentAlignment="Top"
+                                 VerticalScrollBarVisibility="Auto"
+                                 TextChanged="OnTemplateFieldChanged" />
+
+                        <!-- Local Template Action Bar -->
+                        <Grid Grid.Row="4" Margin="0,12,0,0">
+                            <TextBlock x:Name="TemplateValidationErrorText"
+                                       Foreground="{DynamicResource DangerFg}"
+                                       FontSize="12"
+                                       VerticalAlignment="Center"
+                                       TextTrimming="CharacterEllipsis"
+                                       Margin="0,0,180,0"
+                                       Visibility="Collapsed" />
+                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                                <Button x:Name="DiscardTemplateButton"
+                                        Style="{StaticResource SecondaryButtonStyle}"
+                                        Content="还原"
+                                        Padding="12,6"
+                                        Margin="0,0,8,0"
+                                        Click="OnDiscardTemplateClick" />
+                                <Button x:Name="SaveTemplateButton"
+                                        Style="{StaticResource PrimaryButtonStyle}"
+                                        Content="保存模板"
+                                        Padding="14,6"
+                                        ToolTip="保存当前模板（Ctrl+S）"
+                                        Click="OnSaveTemplateClick" />
+                            </StackPanel>
+                        </Grid>
+                    </Grid>
+                </Grid>
+            </Grid>
+
+            <!-- TAB 3: GENERAL -->
+            <ScrollViewer x:Name="GeneralPanel"
+                          Visibility="Collapsed"
+                          VerticalScrollBarVisibility="Auto"
+                          HorizontalScrollBarVisibility="Disabled">
+                <StackPanel Margin="0,0,4,0">
+                    <TextBlock Text="通用设置"
+                               FontSize="15"
+                               FontWeight="SemiBold"
+                               Foreground="{DynamicResource TextPrimary}"
+                               Margin="0,0,0,14" />
+
+                    <!-- Appearance / Theme Card -->
+                    <Border Background="{DynamicResource BgElevated}"
+                            BorderBrush="{DynamicResource BorderSubtle}"
+                            BorderThickness="1"
+                            CornerRadius="8"
+                            Padding="16,13"
+                            Margin="0,0,0,10">
+                        <Grid>
+                            <StackPanel Margin="0,0,210,0" VerticalAlignment="Center">
+                                <TextBlock Text="外观主题"
+                                           FontSize="13"
+                                           FontWeight="Medium"
+                                           Foreground="{DynamicResource TextPrimary}" />
+                                <TextBlock Text="默认跟随 Windows 的深浅色模式。"
+                                           Foreground="{DynamicResource TextSecondary}"
+                                           FontSize="12"
+                                           TextWrapping="Wrap"
+                                           Margin="0,3,0,0" />
+                            </StackPanel>
+                            <Border HorizontalAlignment="Right"
+                                    VerticalAlignment="Center"
+                                    Background="{DynamicResource BgSegmentTrack}"
+                                    BorderBrush="{DynamicResource BorderSubtle}"
+                                    BorderThickness="1"
+                                    CornerRadius="7"
+                                    Padding="2">
+                                <StackPanel Orientation="Horizontal">
+                                    <RadioButton x:Name="ThemeSystemRadio"
+                                                 GroupName="ThemeModeGroup"
+                                                 Style="{StaticResource SegmentedRadioStyle}"
+                                                 Content="跟随系统"
+                                                 Tag="system"
+                                                 Checked="OnThemeRadioChecked" />
+                                    <RadioButton x:Name="ThemeDarkRadio"
+                                                 GroupName="ThemeModeGroup"
+                                                 Style="{StaticResource SegmentedRadioStyle}"
+                                                 Content="深色"
+                                                 Tag="dark"
+                                                 Checked="OnThemeRadioChecked" />
+                                    <RadioButton x:Name="ThemeLightRadio"
+                                                 GroupName="ThemeModeGroup"
+                                                 Style="{StaticResource SegmentedRadioStyle}"
+                                                 Content="浅色"
+                                                 Tag="light"
+                                                 Checked="OnThemeRadioChecked" />
+                                </StackPanel>
+                            </Border>
+                        </Grid>
+                    </Border>
+
+                    <Border Background="{DynamicResource BgElevated}"
+                            BorderBrush="{DynamicResource BorderSubtle}"
+                            BorderThickness="1"
+                            CornerRadius="8"
+                            Padding="16,13"
+                            Margin="0,0,0,10">
+                        <Grid>
+                            <StackPanel Margin="0,0,60,0">
+                                <TextBlock Text="失焦时自动隐藏发射框"
+                                           FontSize="13"
+                                           FontWeight="Medium"
+                                           Foreground="{DynamicResource TextPrimary}" />
+                                <TextBlock Text="关闭后，点击其他窗口时发射框会保持显示。"
+                                           Foreground="{DynamicResource TextSecondary}"
+                                           FontSize="12"
+                                           TextWrapping="Wrap"
+                                           Margin="0,3,0,0" />
+                            </StackPanel>
+                            <CheckBox x:Name="HideOnDeactivateToggle"
+                                      HorizontalAlignment="Right"
+                                      Style="{StaticResource ToggleSwitchStyle}"
+                                      Click="OnGeneralToggleClick" />
+                        </Grid>
+                    </Border>
+
+                    <Border Background="{DynamicResource BgElevated}"
+                            BorderBrush="{DynamicResource BorderSubtle}"
+                            BorderThickness="1"
+                            CornerRadius="8"
+                            Padding="16,13"
+                            Margin="0,0,0,10">
+                        <Grid>
+                            <StackPanel Margin="0,0,60,0">
+                                <TextBlock Text="显示系统托盘图标"
+                                           FontSize="13"
+                                           FontWeight="Medium"
+                                           Foreground="{DynamicResource TextPrimary}" />
+                                <TextBlock Text="关闭后程序仍会在后台运行。"
+                                           Foreground="{DynamicResource TextSecondary}"
+                                           FontSize="12"
+                                           Margin="0,3,0,0" />
+                            </StackPanel>
+                            <CheckBox x:Name="ShowTrayToggle"
+                                      HorizontalAlignment="Right"
+                                      Style="{StaticResource ToggleSwitchStyle}"
+                                      Click="OnGeneralToggleClick" />
+                        </Grid>
+                    </Border>
+
+                    <Border Background="{DynamicResource BgElevated}"
+                            BorderBrush="{DynamicResource BorderSubtle}"
+                            BorderThickness="1"
+                            CornerRadius="8"
+                            Padding="16,13"
+                            Margin="0,0,0,10">
+                        <Grid>
+                            <StackPanel Margin="0,0,60,0">
+                                <TextBlock Text="开机自动启动"
+                                           FontSize="13"
+                                           FontWeight="Medium"
+                                           Foreground="{DynamicResource TextPrimary}" />
+                                <TextBlock Text="登录 Windows 后自动在后台运行。"
+                                           Foreground="{DynamicResource TextSecondary}"
+                                           FontSize="12"
+                                           Margin="0,3,0,0" />
+                            </StackPanel>
+                            <CheckBox x:Name="AutoStartToggle"
+                                      HorizontalAlignment="Right"
+                                      Style="{StaticResource ToggleSwitchStyle}"
+                                      Click="OnGeneralToggleClick" />
+                        </Grid>
+                    </Border>
+
+                    <Border Background="{DynamicResource BgElevated}"
+                            BorderBrush="{DynamicResource BorderSubtle}"
+                            BorderThickness="1"
+                            CornerRadius="8"
+                            Padding="16,13">
+                        <Grid>
+                            <StackPanel Margin="0,0,180,0">
+                                <TextBlock Text="配置文件"
+                                           FontSize="13"
+                                           FontWeight="Medium"
+                                           Foreground="{DynamicResource TextPrimary}" />
+                                <TextBlock Text="手动修改配置文件后，可点击“从磁盘重读”使其生效。"
+                                           Foreground="{DynamicResource TextSecondary}"
+                                           FontSize="12"
+                                           Margin="0,3,0,0" />
+                            </StackPanel>
+                            <StackPanel Orientation="Horizontal"
+                                        HorizontalAlignment="Right"
+                                        VerticalAlignment="Center">
+                                <Button Style="{StaticResource SecondaryButtonStyle}"
+                                        Content="从磁盘重读"
+                                        Padding="10,6"
+                                        Margin="0,0,8,0"
+                                        Click="OnReloadFromDiskClick" />
+                                <Button Style="{StaticResource SecondaryButtonStyle}"
+                                        x:Name="OpenConfigDirButton"
+                                        Content="打开目录"
+                                        Padding="10,6"
+                                        Click="OnOpenConfigDirectoryClick" />
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+                </StackPanel>
+            </ScrollViewer>
+        </Grid>
+    </Grid>
+</Window>

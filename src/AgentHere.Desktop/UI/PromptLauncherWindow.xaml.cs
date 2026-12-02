@@ -1,0 +1,654 @@
+using System.Collections.ObjectModel;
+using System.ComponentModel;
+using System.IO;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
+using System.Windows.Input;
+using System.Windows.Media;
+using System.Windows.Threading;
+using AgentHere.Core.Activation;
+using AgentHere.Core.Config;
+using AgentHere.Core.Execution;
+using AgentHere.Desktop.Shell;
+
+namespace AgentHere.Desktop.UI;
+
+public partial class PromptLauncherWindow : Window
+{
+    private readonly ThemeManager _themeManager;
+    private readonly Func<TargetProfile, InvocationPayload, Task> _onLaunch;
+    private readonly Action<string> _onTargetChanged;
+    private readonly Action _onOpenSettings;
+    private readonly Action _onExitApp;
+
+    private readonly ObservableCollection<ContextCapsuleItem> _capsules = [];
+    private readonly ObservableCollection<TargetOptionItem> _targetOptions = [];
+    private readonly ObservableCollection<PromptTemplate> _filteredTemplates = [];
+
+    private IReadOnlyList<TargetProfile> _targets = [];
+    private IReadOnlyList<PromptTemplate> _templates = [];
+    private string _selectedTargetId = "pi";
+    private string _workingDirectory = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+    private bool _hideOnDeactivate = true;
+    private bool _isPrewarming;
+    private bool _suppressDeactivateHide;
+    private long _settingsPopupClosedTick;
+    private long _targetPopupClosedTick;
+
+    internal PromptLauncherWindow(
+        ThemeManager themeManager,
+        Func<TargetProfile, InvocationPayload, Task> onLaunch,
+        Action<string> onTargetChanged,
+        Action onOpenSettings,
+        Action onExitApp)
+    {
+        _themeManager = themeManager;
+        _onLaunch = onLaunch;
+        _onTargetChanged = onTargetChanged;
+        _onOpenSettings = onOpenSettings;
+        _onExitApp = onExitApp;
+
+        InitializeComponent();
+        Icon = AppIconFactory.CreateWpfIcon(32);
+        SelectedCapsulesItems.ItemsSource = _capsules;
+        TargetDropdownItems.ItemsSource = _targetOptions;
+        TemplateListBox.ItemsSource = _filteredTemplates;
+        SettingsDropdownPopup.CustomPopupPlacementCallback = PlaceSettingsPopupRightAligned;
+
+        ApplyThemeEffects(_themeManager.IsDark);
+        _themeManager.ThemeChanged += OnThemeChanged;
+        Closed += (_, _) => _themeManager.ThemeChanged -= OnThemeChanged;
+    }
+
+    public bool AllowClose { get; set; }
+
+    public string WorkingDirectory => _workingDirectory;
+
+    private void OnThemeChanged(bool isDark) => ApplyThemeEffects(isDark);
+
+    private void ApplyThemeEffects(bool isDark)
+    {
+        LauncherShadowEffect.Opacity = isDark ? 0.54 : 0.20;
+        SettingsPopupShadowEffect.Opacity = isDark ? 0.46 : 0.16;
+        TargetPopupShadowEffect.Opacity = isDark ? 0.46 : 0.16;
+    }
+
+    public void PrewarmHidden()
+    {
+        _isPrewarming = true;
+        var previousShowInTaskbar = ShowInTaskbar;
+        try
+        {
+            ShowInTaskbar = false;
+            ShowActivated = false;
+            Left = -20000;
+            Top = -20000;
+            Opacity = 0;
+            Show();
+            Hide();
+            Opacity = 1;
+            ShowActivated = true;
+            ShowInTaskbar = previousShowInTaskbar;
+        }
+        finally
+        {
+            _isPrewarming = false;
+        }
+    }
+
+    public void ApplyConfig(LauncherConfigSnapshot config)
+    {
+        _targets = config.Targets;
+        _templates = config.Templates;
+
+        var preferredId = config.Settings.LastTargetId;
+        if (string.IsNullOrWhiteSpace(preferredId) ||
+            !_targets.Any(t => string.Equals(t.Id, preferredId, StringComparison.OrdinalIgnoreCase)))
+        {
+            preferredId = _targets.FirstOrDefault()?.Id ?? "pi";
+        }
+
+        _selectedTargetId = preferredId;
+        _hideOnDeactivate = config.Settings.HideOnDeactivate;
+        Topmost = true;
+        ShowInTaskbar = false;
+        RebuildTargetOptions();
+
+        if (config.Warnings.Count > 0)
+        {
+            ShowStatusBanner(string.Join(" ", config.Warnings));
+        }
+        else
+        {
+            HideStatusBanner();
+        }
+    }
+
+    public void ShowForActivation(ExplorerActivationRequest request)
+    {
+        var validated = ExplorerActivationValidator.Normalize(request);
+        var normalized = ContextSelectionNormalizer.Normalize(
+            validated.WorkingDirectory,
+            validated.SelectedPaths);
+
+        PrepareContext(normalized.WorkingDirectory, normalized.SelectedPaths);
+        ShowAndFocus(validated.CursorPosition, validated.ExplorerWindowHandle);
+    }
+
+    public void ShowQuickLaunch(string workingDirectory)
+    {
+        var normalized = ContextSelectionNormalizer.Normalize(workingDirectory, []);
+        PrepareContext(normalized.WorkingDirectory, normalized.SelectedPaths);
+        ShowAndFocus(cursorPosition: null, explorerWindowHandle: 0);
+    }
+
+    public void ShowError(string message)
+    {
+        ShowStatusBanner(message);
+        if (!IsVisible)
+        {
+            ShowAndFocus(cursorPosition: null, explorerWindowHandle: 0);
+        }
+    }
+
+    private void PrepareContext(string cwd, IReadOnlyList<string> selectedPaths)
+    {
+        _workingDirectory = cwd;
+        var folderName = Path.GetFileName(Path.TrimEndingDirectorySeparator(cwd));
+        if (string.IsNullOrWhiteSpace(folderName))
+        {
+            folderName = cwd;
+        }
+
+        FolderHeaderPanel.ToolTip = cwd;
+        FolderNameText.Text = folderName;
+        FolderPathText.Text = string.Equals(folderName, cwd, StringComparison.OrdinalIgnoreCase)
+            ? string.Empty
+            : cwd;
+
+        _capsules.Clear();
+        foreach (var path in selectedPaths)
+        {
+            var isDir = Directory.Exists(path);
+            var display = ContextSelectionNormalizer.ToContextDisplayPath(cwd, path);
+            _capsules.Add(new ContextCapsuleItem(
+                FullPath: path,
+                DisplayPath: isDir ? display + "\\" : display,
+                IsDirectory: isDir));
+        }
+
+        CapsulesScrollViewer.Visibility = _capsules.Count > 0
+            ? Visibility.Visible
+            : Visibility.Collapsed;
+
+        PromptTextBox.Text = string.Empty;
+        PlaceholderText.Visibility = Visibility.Visible;
+        CloseAllPopups();
+        CloseTemplatePanel();
+        HideStatusBanner();
+        UpdateLayout();
+    }
+
+    private void ShowAndFocus(ScreenPoint? cursorPosition, long explorerWindowHandle)
+    {
+        _suppressDeactivateHide = true;
+        try
+        {
+            if (!IsVisible)
+            {
+                Show();
+            }
+
+            UpdateLayout();
+            WindowPlacementHelper.CenterOnAnchorMonitor(this, cursorPosition, explorerWindowHandle);
+            WindowPlacementHelper.ForceForeground(this);
+            FocusPromptInput();
+
+            _ = Dispatcher.BeginInvoke(
+                DispatcherPriority.Input,
+                new Action(() =>
+                {
+                    WindowPlacementHelper.ForceForeground(this);
+                    FocusPromptInput();
+                    _suppressDeactivateHide = false;
+                }));
+        }
+        catch
+        {
+            _suppressDeactivateHide = false;
+            throw;
+        }
+    }
+
+    private void FocusPromptInput()
+    {
+        _ = Keyboard.Focus(PromptTextBox);
+        PromptTextBox.Focus();
+        PromptTextBox.CaretIndex = PromptTextBox.Text.Length;
+    }
+
+    private void HideLauncher()
+    {
+        CloseAllPopups();
+        CloseTemplatePanel();
+        if (IsVisible)
+        {
+            Hide();
+        }
+    }
+
+    private void CloseAllPopups()
+    {
+        SettingsDropdownPopup.IsOpen = false;
+        TargetDropdownPopup.IsOpen = false;
+    }
+
+    private void SubmitPrompt()
+    {
+        var target = _targets.FirstOrDefault(t =>
+                         string.Equals(t.Id, _selectedTargetId, StringComparison.OrdinalIgnoreCase))
+                     ?? _targets.FirstOrDefault();
+        if (target is null)
+        {
+            ShowStatusBanner("没有可用的 Agent，请在设置中启用至少一个。");
+            return;
+        }
+
+        var selectedPaths = _capsules.Select(c => c.FullPath).ToArray();
+        var payload = new InvocationPayload(
+            Cwd: _workingDirectory,
+            SelectedPaths: selectedPaths,
+            Prompt: PromptTextBox.Text,
+            TargetId: target.Id);
+
+        HideLauncher();
+        _ = ExecuteLaunchAsync(target, payload);
+    }
+
+    private async Task ExecuteLaunchAsync(TargetProfile target, InvocationPayload payload)
+    {
+        try
+        {
+            await _onLaunch(target, payload);
+        }
+        catch (Exception exception)
+        {
+            _ = Dispatcher.InvokeAsync(() => ShowError($"启动 {target.DisplayName} 失败：{exception.Message}"));
+        }
+    }
+
+    private void CycleTarget(int delta)
+    {
+        if (_targets.Count <= 1)
+        {
+            return;
+        }
+
+        var currentIndex = -1;
+        for (var i = 0; i < _targets.Count; i++)
+        {
+            if (string.Equals(_targets[i].Id, _selectedTargetId, StringComparison.OrdinalIgnoreCase))
+            {
+                currentIndex = i;
+                break;
+            }
+        }
+
+        var nextIndex = ((currentIndex < 0 ? 0 : currentIndex) + delta + _targets.Count) % _targets.Count;
+        SelectTarget(_targets[nextIndex].Id);
+    }
+
+    private void SelectTarget(string targetId)
+    {
+        if (string.Equals(_selectedTargetId, targetId, StringComparison.OrdinalIgnoreCase))
+        {
+            return;
+        }
+
+        _selectedTargetId = targetId;
+        RebuildTargetOptions();
+        _onTargetChanged(targetId);
+    }
+
+    private static readonly Geometry TerminalTargetIconGeometry =
+        Geometry.Parse("M2,3 L6,7 L2,11 M7.5,11 L12.5,11");
+    private static readonly Geometry DesktopTargetIconGeometry =
+        Geometry.Parse("M1.5,3 C1.5,2.2 2.2,1.5 3,1.5 L12,1.5 C12.8,1.5 13.5,2.2 13.5,3 L13.5,11 C13.5,11.8 12.8,12.5 12,12.5 L3,12.5 C2.2,12.5 1.5,11.8 1.5,11 Z M1.5,4.8 L13.5,4.8");
+
+    private void RebuildTargetOptions()
+    {
+        _targetOptions.Clear();
+        TargetProfile? active = null;
+        foreach (var target in _targets)
+        {
+            var isSelected = string.Equals(target.Id, _selectedTargetId, StringComparison.OrdinalIgnoreCase);
+            if (isSelected)
+            {
+                active = target;
+            }
+
+            _targetOptions.Add(new TargetOptionItem(
+                Id: target.Id,
+                DisplayName: target.DisplayName,
+                ExecutableHint: target.IsDesktopApp ? "桌面 App" : "CLI",
+                IsSelected: isSelected,
+                CheckVisibility: isSelected ? Visibility.Visible : Visibility.Collapsed));
+        }
+
+        active ??= _targets.FirstOrDefault();
+        SelectedTargetNameText.Text = active?.DisplayName ?? "Agent";
+        SelectedTargetIconPath.Data = active?.IsDesktopApp == true
+            ? DesktopTargetIconGeometry
+            : TerminalTargetIconGeometry;
+    }
+
+    private void UpdateTemplateSuggestions()
+    {
+        var text = PromptTextBox.Text;
+        if (string.IsNullOrEmpty(text) || !text.StartsWith('/'))
+        {
+            CloseTemplatePanel();
+            return;
+        }
+
+        if (text.Any(char.IsWhiteSpace))
+        {
+            CloseTemplatePanel();
+            return;
+        }
+
+        var query = text;
+        var matches = _templates
+            .Where(t =>
+                t.Trigger.StartsWith(query, StringComparison.OrdinalIgnoreCase) ||
+                t.Trigger.Contains(query[1..], StringComparison.OrdinalIgnoreCase) ||
+                (query.Length > 1 && t.Title.Contains(query[1..], StringComparison.OrdinalIgnoreCase)))
+            .ToArray();
+
+        if (matches.Length == 0)
+        {
+            CloseTemplatePanel();
+            return;
+        }
+
+        _filteredTemplates.Clear();
+        foreach (var item in matches)
+        {
+            _filteredTemplates.Add(item);
+        }
+
+        TemplateListBox.SelectedIndex = 0;
+        TemplatePanel.Visibility = Visibility.Visible;
+    }
+
+    private void CloseTemplatePanel()
+    {
+        TemplatePanel.Visibility = Visibility.Collapsed;
+        _filteredTemplates.Clear();
+    }
+
+    private void ApplySelectedTemplate()
+    {
+        if (TemplateListBox.SelectedItem is not PromptTemplate selected)
+        {
+            return;
+        }
+
+        PromptTextBox.Text = selected.Trigger + " ";
+        PromptTextBox.CaretIndex = PromptTextBox.Text.Length;
+        CloseTemplatePanel();
+        FocusPromptInput();
+    }
+
+    private void ShowStatusBanner(string message)
+    {
+        StatusBannerText.Text = message;
+        StatusBanner.Visibility = Visibility.Visible;
+    }
+
+    private void HideStatusBanner()
+    {
+        StatusBannerText.Text = string.Empty;
+        StatusBanner.Visibility = Visibility.Collapsed;
+    }
+
+    private static CustomPopupPlacement[] PlaceSettingsPopupRightAligned(
+        System.Windows.Size popupSize,
+        System.Windows.Size targetSize,
+        System.Windows.Point offset)
+    {
+        // Account for the 8px shadow margin around the popup Border
+        const double shadowMargin = 8;
+        var x = targetSize.Width - popupSize.Width + shadowMargin;
+        var belowY = targetSize.Height - 2;
+        var aboveY = -popupSize.Height + 2;
+        return
+        [
+            new CustomPopupPlacement(new System.Windows.Point(x, belowY), PopupPrimaryAxis.Vertical),
+            new CustomPopupPlacement(new System.Windows.Point(x, aboveY), PopupPrimaryAxis.Vertical),
+        ];
+    }
+
+    private void OnPromptTextChanged(object sender, TextChangedEventArgs e)
+    {
+        PlaceholderText.Visibility = string.IsNullOrEmpty(PromptTextBox.Text)
+            ? Visibility.Visible
+            : Visibility.Collapsed;
+        UpdateTemplateSuggestions();
+    }
+
+    private void OnPromptPreviewKeyDown(object sender, System.Windows.Input.KeyEventArgs e)
+    {
+        var templateOpen = TemplatePanel.Visibility == Visibility.Visible && _filteredTemplates.Count > 0;
+
+        if (templateOpen)
+        {
+            if (e.Key == Key.Down)
+            {
+                TemplateListBox.SelectedIndex = (TemplateListBox.SelectedIndex + 1) % _filteredTemplates.Count;
+                TemplateListBox.ScrollIntoView(TemplateListBox.SelectedItem);
+                e.Handled = true;
+                return;
+            }
+
+            if (e.Key == Key.Up)
+            {
+                TemplateListBox.SelectedIndex =
+                    (TemplateListBox.SelectedIndex - 1 + _filteredTemplates.Count) % _filteredTemplates.Count;
+                TemplateListBox.ScrollIntoView(TemplateListBox.SelectedItem);
+                e.Handled = true;
+                return;
+            }
+
+            if (e.Key is Key.Enter or Key.Tab)
+            {
+                ApplySelectedTemplate();
+                e.Handled = true;
+                return;
+            }
+        }
+
+        if (e.Key == Key.Enter)
+        {
+            if (Keyboard.Modifiers.HasFlag(ModifierKeys.Shift))
+            {
+                var caret = PromptTextBox.CaretIndex;
+                var current = PromptTextBox.Text;
+                var selectionLength = PromptTextBox.SelectionLength;
+                PromptTextBox.Text = current.Remove(caret, selectionLength).Insert(caret, "\n");
+                PromptTextBox.CaretIndex = caret + 1;
+                e.Handled = true;
+                return;
+            }
+
+            e.Handled = true;
+            SubmitPrompt();
+            return;
+        }
+
+        if (e.Key == Key.Tab)
+        {
+            CloseAllPopups();
+            var delta = Keyboard.Modifiers.HasFlag(ModifierKeys.Shift) ? -1 : 1;
+            CycleTarget(delta);
+            e.Handled = true;
+        }
+    }
+
+    private void OnWindowPreviewKeyDown(object sender, System.Windows.Input.KeyEventArgs e)
+    {
+        if (e.Key == Key.Escape)
+        {
+            e.Handled = true;
+            if (SettingsDropdownPopup.IsOpen || TargetDropdownPopup.IsOpen)
+            {
+                CloseAllPopups();
+                FocusPromptInput();
+            }
+            else if (TemplatePanel.Visibility == Visibility.Visible)
+            {
+                CloseTemplatePanel();
+            }
+            else
+            {
+                HideLauncher();
+            }
+        }
+    }
+
+    private void OnWindowDeactivated(object? sender, EventArgs e)
+    {
+        if (_isPrewarming || _suppressDeactivateHide || SettingsDropdownPopup.IsOpen || TargetDropdownPopup.IsOpen)
+        {
+            return;
+        }
+
+        if (!_hideOnDeactivate)
+        {
+            CloseAllPopups();
+            return;
+        }
+
+        HideLauncher();
+    }
+
+    private void OnWindowClosing(object? sender, CancelEventArgs e)
+    {
+        if (!AllowClose)
+        {
+            e.Cancel = true;
+            HideLauncher();
+        }
+    }
+
+    private void OnHeaderMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+    {
+        if (e.LeftButton == MouseButtonState.Pressed)
+        {
+            CloseAllPopups();
+            DragMove();
+        }
+    }
+
+    private void OnRemoveCapsuleClick(object sender, RoutedEventArgs e)
+    {
+        if (sender is System.Windows.Controls.Button { Tag: string fullPath })
+        {
+            var item = _capsules.FirstOrDefault(c =>
+                string.Equals(c.FullPath, fullPath, StringComparison.OrdinalIgnoreCase));
+            if (item is not null)
+            {
+                _capsules.Remove(item);
+                CapsulesScrollViewer.Visibility = _capsules.Count > 0
+                    ? Visibility.Visible
+                    : Visibility.Collapsed;
+            }
+        }
+
+        FocusPromptInput();
+    }
+
+    private void OnTargetDropdownButtonClick(object sender, RoutedEventArgs e)
+    {
+        if (Environment.TickCount64 - _targetPopupClosedTick < 180)
+        {
+            return;
+        }
+
+        SettingsDropdownPopup.IsOpen = false;
+        TargetDropdownPopup.IsOpen = !TargetDropdownPopup.IsOpen;
+    }
+
+    private void OnTargetDropdownClosed(object? sender, EventArgs e)
+    {
+        _targetPopupClosedTick = Environment.TickCount64;
+    }
+
+    private void OnTargetOptionClick(object sender, RoutedEventArgs e)
+    {
+        TargetDropdownPopup.IsOpen = false;
+        if (sender is System.Windows.Controls.Button { Tag: string targetId })
+        {
+            SelectTarget(targetId);
+        }
+
+        FocusPromptInput();
+    }
+
+    private void OnTemplateListMouseUp(object sender, MouseButtonEventArgs e)
+    {
+        ApplySelectedTemplate();
+    }
+
+    private void OnLaunchButtonClick(object sender, RoutedEventArgs e)
+    {
+        SubmitPrompt();
+    }
+
+    private void OnCloseButtonClick(object sender, RoutedEventArgs e)
+    {
+        HideLauncher();
+    }
+
+    private void OnSettingsMenuButtonClick(object sender, RoutedEventArgs e)
+    {
+        if (Environment.TickCount64 - _settingsPopupClosedTick < 180)
+        {
+            return;
+        }
+
+        TargetDropdownPopup.IsOpen = false;
+        SettingsDropdownPopup.IsOpen = !SettingsDropdownPopup.IsOpen;
+    }
+
+    private void OnSettingsDropdownClosed(object? sender, EventArgs e)
+    {
+        _settingsPopupClosedTick = Environment.TickCount64;
+    }
+
+    private void OnOpenSettingsMenuClick(object sender, RoutedEventArgs e)
+    {
+        SettingsDropdownPopup.IsOpen = false;
+        HideLauncher();
+        _onOpenSettings();
+    }
+
+    private void OnExitAppMenuClick(object sender, RoutedEventArgs e)
+    {
+        SettingsDropdownPopup.IsOpen = false;
+        _onExitApp();
+    }
+
+    private sealed record ContextCapsuleItem(
+        string FullPath,
+        string DisplayPath,
+        bool IsDirectory);
+
+    private sealed record TargetOptionItem(
+        string Id,
+        string DisplayName,
+        string ExecutableHint,
+        bool IsSelected,
+        Visibility CheckVisibility);
+}

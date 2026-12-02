@@ -1,0 +1,189 @@
+using System.Runtime.InteropServices;
+using System.Windows;
+using System.Windows.Interop;
+using AgentHere.Core.Activation;
+
+namespace AgentHere.Desktop.Shell;
+
+internal static partial class WindowPlacementHelper
+{
+    private const uint MonitorDefaultToNearest = 0x00000002;
+    private const uint SwpNoActivate = 0x0010;
+    private const uint SwpNoSize = 0x0001;
+    private const uint SwpNoZOrder = 0x0004;
+    private const int EffectiveDpi = 0;
+
+    public static void CenterOnAnchorMonitor(
+        Window window,
+        ScreenPoint? cursorPosition,
+        long explorerWindowHandle)
+    {
+        NativePoint anchor;
+        if (cursorPosition is not null)
+        {
+            anchor = new NativePoint { X = cursorPosition.X, Y = cursorPosition.Y };
+        }
+        else if (TryGetWindowCenter(explorerWindowHandle, out var center))
+        {
+            anchor = center;
+        }
+        else if (!GetCursorPos(out anchor))
+        {
+            anchor = new NativePoint();
+        }
+
+        var monitor = MonitorFromPoint(anchor, MonitorDefaultToNearest);
+        var info = new MonitorInfo { Size = Marshal.SizeOf<MonitorInfo>() };
+        if (!GetMonitorInfo(monitor, ref info))
+        {
+            window.WindowStartupLocation = WindowStartupLocation.CenterScreen;
+            return;
+        }
+
+        var dpi = GetMonitorDpi(monitor);
+        var scale = dpi / 96d;
+
+        var logicalWidth = window.ActualWidth > 0 ? window.ActualWidth : window.Width;
+        var logicalHeight = window.ActualHeight > 0 ? window.ActualHeight : (double.IsNaN(window.Height) ? 260 : window.Height);
+
+        var pixelWidth = Math.Max(1, (int)Math.Round(logicalWidth * scale));
+        var pixelHeight = Math.Max(1, (int)Math.Round(logicalHeight * scale));
+
+        var workWidth = info.Work.Right - info.Work.Left;
+        var workHeight = info.Work.Bottom - info.Work.Top;
+
+        // Center horizontally and position slightly above vertical center (Spotlight/Raycast style)
+        var x = info.Work.Left + ((workWidth - pixelWidth) / 2);
+        var y = info.Work.Top + (int)Math.Round((workHeight - pixelHeight) * 0.36);
+
+        x = Math.Clamp(x, info.Work.Left, Math.Max(info.Work.Left, info.Work.Right - pixelWidth));
+        y = Math.Clamp(y, info.Work.Top, Math.Max(info.Work.Top, info.Work.Bottom - pixelHeight));
+
+        var handle = new WindowInteropHelper(window).Handle;
+        if (handle != IntPtr.Zero)
+        {
+            _ = SetWindowPos(handle, IntPtr.Zero, x, y, 0, 0, SwpNoSize | SwpNoZOrder | SwpNoActivate);
+        }
+        else
+        {
+            window.Left = x / scale;
+            window.Top = y / scale;
+        }
+    }
+
+    public static void ForceForeground(Window window)
+    {
+        var handle = new WindowInteropHelper(window).Handle;
+        if (handle != IntPtr.Zero)
+        {
+            _ = SetForegroundWindow(handle);
+            _ = BringWindowToTop(handle);
+        }
+
+        _ = window.Activate();
+    }
+
+    private static uint GetMonitorDpi(IntPtr monitor)
+    {
+        try
+        {
+            if (GetDpiForMonitor(monitor, EffectiveDpi, out var dpiX, out _) == 0 && dpiX > 0)
+            {
+                return dpiX;
+            }
+        }
+        catch (DllNotFoundException)
+        {
+        }
+
+        return 96u;
+    }
+
+    private static bool TryGetWindowCenter(long windowHandle, out NativePoint center)
+    {
+        center = default;
+        if (windowHandle == 0)
+        {
+            return false;
+        }
+
+        var handle = new IntPtr(windowHandle);
+        if (!IsWindow(handle) || !GetWindowRect(handle, out var rect))
+        {
+            return false;
+        }
+
+        center = new NativePoint
+        {
+            X = rect.Left + ((rect.Right - rect.Left) / 2),
+            Y = rect.Top + ((rect.Bottom - rect.Top) / 2),
+        };
+        return true;
+    }
+
+    [LibraryImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static partial bool GetCursorPos(out NativePoint point);
+
+    [LibraryImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static partial bool IsWindow(IntPtr window);
+
+    [LibraryImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static partial bool GetWindowRect(IntPtr window, out NativeRect rect);
+
+    [LibraryImport("user32.dll")]
+    private static partial IntPtr MonitorFromPoint(NativePoint point, uint flags);
+
+    [LibraryImport("user32.dll", EntryPoint = "GetMonitorInfoW")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static partial bool GetMonitorInfo(IntPtr monitor, ref MonitorInfo info);
+
+    [LibraryImport("shcore.dll")]
+    private static partial int GetDpiForMonitor(IntPtr monitor, int dpiType, out uint dpiX, out uint dpiY);
+
+    [LibraryImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static partial bool SetWindowPos(
+        IntPtr window,
+        IntPtr insertAfter,
+        int x,
+        int y,
+        int width,
+        int height,
+        uint flags);
+
+    [LibraryImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static partial bool SetForegroundWindow(IntPtr window);
+
+    [LibraryImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static partial bool BringWindowToTop(IntPtr window);
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct NativePoint
+    {
+        public int X;
+        public int Y;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct NativeRect
+    {
+        public int Left;
+        public int Top;
+        public int Right;
+        public int Bottom;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct MonitorInfo
+    {
+        public int Size;
+        public NativeRect Monitor;
+        public NativeRect Work;
+        public uint Flags;
+    }
+}
