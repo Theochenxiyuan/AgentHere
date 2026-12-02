@@ -1227,25 +1227,32 @@
             <Border Background="{DynamicResource BgModalBackdrop}"
                     MouseLeftButtonDown="OnModelSyncBackdropMouseDown" />
 
-            <Border Background="{DynamicResource BgPopup}"
-                    BorderBrush="{DynamicResource BorderOuter}"
-                    BorderThickness="1"
-                    CornerRadius="12"
-                    MaxWidth="600"
-                    MaxHeight="520"
-                    Margin="48,24"
-                    HorizontalAlignment="Stretch"
-                    VerticalAlignment="Stretch">
-                <Border.Effect>
-                    <DropShadowEffect x:Name="ModelSyncModalShadow"
-                                      Color="#000000"
-                                      BlurRadius="28"
-                                      ShadowDepth="10"
-                                      Direction="270"
-                                      Opacity="0.55" />
-                </Border.Effect>
+            <Grid MaxWidth="600"
+                  MaxHeight="520"
+                  Margin="48,24"
+                  HorizontalAlignment="Stretch"
+                  VerticalAlignment="Stretch"
+                  UseLayoutRounding="True"
+                  SnapsToDevicePixels="True">
+                <!-- Dedicated shadow layer so modal text is never rasterized by DropShadowEffect -->
+                <Border Background="{DynamicResource BgPopup}"
+                        CornerRadius="12"
+                        IsHitTestVisible="False">
+                    <Border.Effect>
+                        <DropShadowEffect x:Name="ModelSyncModalShadow"
+                                          Color="#000000"
+                                          BlurRadius="28"
+                                          ShadowDepth="10"
+                                          Direction="270"
+                                          Opacity="0.55" />
+                    </Border.Effect>
+                </Border>
 
-                <Grid>
+                <Border Background="{DynamicResource BgPopup}"
+                        BorderBrush="{DynamicResource BorderOuter}"
+                        BorderThickness="1"
+                        CornerRadius="12">
+                    <Grid>
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto" />
                         <RowDefinition Height="*" />
@@ -1469,8 +1476,9 @@
                             </StackPanel>
                         </Grid>
                     </Border>
-                </Grid>
-            </Border>
+                    </Grid>
+                </Border>
+            </Grid>
         </Grid>
 
         <!-- In-Window Modal Overlay: Confirmation Dialog -->
@@ -1481,23 +1489,30 @@
             <Border Background="{DynamicResource BgModalBackdrop}"
                     MouseLeftButtonDown="OnConfirmModalBackdropMouseDown" />
 
-            <Border Background="{DynamicResource BgPopup}"
-                    BorderBrush="{DynamicResource BorderOuter}"
-                    BorderThickness="1"
-                    CornerRadius="12"
-                    Width="430"
-                    HorizontalAlignment="Center"
-                    VerticalAlignment="Center">
-                <Border.Effect>
-                    <DropShadowEffect x:Name="ConfirmModalShadow"
-                                      Color="#000000"
-                                      BlurRadius="28"
-                                      ShadowDepth="10"
-                                      Direction="270"
-                                      Opacity="0.55" />
-                </Border.Effect>
+            <Grid Width="430"
+                  HorizontalAlignment="Center"
+                  VerticalAlignment="Center"
+                  UseLayoutRounding="True"
+                  SnapsToDevicePixels="True">
+                <!-- Dedicated shadow layer so modal text is never rasterized by DropShadowEffect -->
+                <Border Background="{DynamicResource BgPopup}"
+                        CornerRadius="12"
+                        IsHitTestVisible="False">
+                    <Border.Effect>
+                        <DropShadowEffect x:Name="ConfirmModalShadow"
+                                          Color="#000000"
+                                          BlurRadius="28"
+                                          ShadowDepth="10"
+                                          Direction="270"
+                                          Opacity="0.55" />
+                    </Border.Effect>
+                </Border>
 
-                <Grid>
+                <Border Background="{DynamicResource BgPopup}"
+                        BorderBrush="{DynamicResource BorderOuter}"
+                        BorderThickness="1"
+                        CornerRadius="12">
+                    <Grid>
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto" />
                         <RowDefinition Height="Auto" />
@@ -1559,7 +1574,8 @@
                         </StackPanel>
                     </Border>
                 </Grid>
-            </Border>
+                </Border>
+            </Grid>
         </Grid>
     </Grid>
 </Window>
