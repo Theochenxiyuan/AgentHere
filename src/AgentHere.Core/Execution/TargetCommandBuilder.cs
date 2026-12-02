@@ -1,4 +1,5 @@
 using AgentHere.Core.Config;
+using AgentHere.Core.Localization;
 
 namespace AgentHere.Core.Execution;
 
@@ -15,7 +16,8 @@ public sealed class TargetCommandBuilder
         TargetProfile target,
         InvocationPayload invocation,
         IReadOnlyList<PromptTemplate>? templates = null,
-        string? nonInteractiveExitBehavior = null)
+        string? nonInteractiveExitBehavior = null,
+        string? language = null)
     {
         ArgumentNullException.ThrowIfNull(target);
         ArgumentNullException.ThrowIfNull(invocation);
@@ -114,6 +116,9 @@ public sealed class TargetCommandBuilder
             Arguments: args,
             TargetDisplayName: effectiveDisplayName,
             HoldOnExit: holdOnExit,
-            HoldOnlyOnError: holdOnlyOnError);
+            HoldOnlyOnError: holdOnlyOnError,
+            Language: string.IsNullOrWhiteSpace(language)
+                ? CoreStrings.CurrentLanguage
+                : AppLanguageModes.ResolveEffectiveLanguage(language));
     }
 }

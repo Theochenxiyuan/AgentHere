@@ -1,5 +1,6 @@
 using System.Text.Json;
 using AgentHere.Core.Config;
+using AgentHere.Core.Localization;
 
 namespace AgentHere.Core.Execution;
 
@@ -283,7 +284,7 @@ public static class ModelSelectionHelper
 
             var provider = TrySplitProviderModel(model.Id, out var parsedProvider, out _)
                 ? parsedProvider
-                : "其他";
+                : CoreStrings.OtherProviderLabel;
 
             if (!grouped.TryGetValue(provider, out var bucket))
             {

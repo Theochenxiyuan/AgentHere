@@ -1,5 +1,6 @@
 using System.Text.Json;
 using AgentHere.Core.Config;
+using AgentHere.Core.Localization;
 
 namespace AgentHere.Core.Execution;
 
@@ -57,8 +58,7 @@ public static class OpenCodeDesktopDeepLinkBuilder
 
         if (deepLinkUri.Length > MaxDeepLinkLength)
         {
-            throw new InvalidOperationException(
-                "指令内容过长，请精简指令或减少选中的文件。");
+            throw new InvalidOperationException(CoreStrings.PromptTooLong);
         }
 
         return new OpenCodeDesktopLaunchPlan(
@@ -218,24 +218,24 @@ public static class OpenCodeDesktopDeepLinkBuilder
     {
         if (string.IsNullOrWhiteSpace(directory))
         {
-            throw new InvalidOperationException("工作目录不能为空。");
+            throw new InvalidOperationException(CoreStrings.WorkingDirectoryEmpty);
         }
 
         var trimmed = directory.Trim();
         if (ContainsUnsafeControlOrBidiChar(trimmed))
         {
-            throw new InvalidOperationException("工作目录路径包含无法识别的字符。");
+            throw new InvalidOperationException(CoreStrings.WorkingDirectoryInvalidChars);
         }
 
         if (trimmed.StartsWith(@"\\", StringComparison.Ordinal) ||
             trimmed.StartsWith("//", StringComparison.Ordinal))
         {
-            throw new InvalidOperationException("OpenCode Desktop 暂不支持网络共享路径，请在本地磁盘目录中使用。");
+            throw new InvalidOperationException(CoreStrings.OpenCodeDesktopUncNotSupported);
         }
 
         if (!IsDriveRootedPath(trimmed))
         {
-            throw new InvalidOperationException("OpenCode Desktop 仅支持本地绝对路径目录。");
+            throw new InvalidOperationException(CoreStrings.OpenCodeDesktopLocalAbsoluteOnly);
         }
 
         var fullPath = Path.GetFullPath(trimmed);

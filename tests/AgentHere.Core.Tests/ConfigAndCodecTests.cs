@@ -1,6 +1,9 @@
+using System.Globalization;
+using System.Xml.Linq;
 using AgentHere.Core.Activation;
 using AgentHere.Core.Config;
 using AgentHere.Core.Execution;
+using AgentHere.Core.Localization;
 using Xunit;
 
 namespace AgentHere.Core.Tests;
@@ -179,7 +182,107 @@ public sealed class ConfigAndCodecTests : IDisposable
         var loaded = store.Load();
 
         Assert.Equal(AppThemeModes.System, loaded.Settings.ThemeMode);
+        Assert.Equal(AppLanguageModes.System, loaded.Settings.Language);
         Assert.Equal(NonInteractiveExitBehaviors.AlwaysHold, loaded.Settings.NonInteractiveExitBehavior);
+    }
+
+    [Fact]
+    public void AppLanguageModes_NormalizesAndResolvesSystemCulture()
+    {
+        Assert.Equal(AppLanguageModes.System, AppLanguageModes.Normalize(null));
+        Assert.Equal(AppLanguageModes.System, AppLanguageModes.Normalize("system"));
+        Assert.Equal(AppLanguageModes.System, AppLanguageModes.Normalize("fr-FR"));
+        Assert.Equal(AppLanguageModes.ZhCn, AppLanguageModes.Normalize("zh"));
+        Assert.Equal(AppLanguageModes.ZhCn, AppLanguageModes.Normalize("zh-CN"));
+        Assert.Equal(AppLanguageModes.ZhCn, AppLanguageModes.Normalize("zh-Hans"));
+        Assert.Equal(AppLanguageModes.EnUs, AppLanguageModes.Normalize("en"));
+        Assert.Equal(AppLanguageModes.EnUs, AppLanguageModes.Normalize("en-US"));
+        Assert.Equal(AppLanguageModes.EnUs, AppLanguageModes.Normalize("en-GB"));
+
+        Assert.Equal(AppLanguageModes.ZhCn, AppLanguageModes.ResolveEffectiveLanguage(AppLanguageModes.System, new CultureInfo("zh-CN")));
+        Assert.Equal(AppLanguageModes.EnUs, AppLanguageModes.ResolveEffectiveLanguage(AppLanguageModes.System, new CultureInfo("en-US")));
+        Assert.Equal(AppLanguageModes.EnUs, AppLanguageModes.ResolveEffectiveLanguage(AppLanguageModes.System, new CultureInfo("ja-JP")));
+        Assert.Equal(AppLanguageModes.EnUs, AppLanguageModes.ResolveEffectiveLanguage(AppLanguageModes.EnUs, new CultureInfo("zh-CN")));
+        Assert.Equal(AppLanguageModes.ZhCn, AppLanguageModes.ResolveEffectiveLanguage(AppLanguageModes.ZhCn, new CultureInfo("en-US")));
+    }
+
+    [Fact]
+    public void ConfigStore_PersistsLanguageLocalizesBuiltInPresetsAndUsesEnglishDefaultTemplates()
+    {
+        var env = new FakeEnv();
+        env.SetEnv("PATH", @"C:\Tools");
+        env.AddFile(@"C:\Tools\pi.exe");
+
+        var store = new LauncherConfigStore(_tempDir, new WindowsCommandShimResolver(env));
+        var enSaved = store.SaveAll(
+            DefaultConfigFactory.CreateDefaultTemplates(),
+            DefaultConfigFactory.CreateDefaultSettings() with
+            {
+                Language = AppLanguageModes.EnUs,
+            });
+
+        Assert.Equal(AppLanguageModes.EnUs, enSaved.Settings.Language);
+        var enPi = enSaved.BuiltInPresets.Single(p => p.Preset.Id == "pi").Preset;
+        Assert.Equal("Lightweight terminal coding agent", enPi.Description);
+        Assert.Equal("Interactive", enPi.LaunchModes[0].Label);
+        Assert.Equal(["/summarize", "/explain", "/refactor", "/debug"], enSaved.Templates.Select(t => t.Trigger).ToArray());
+
+        var zhSaved = store.SaveAll(
+            DefaultConfigFactory.CreateDefaultTemplates(),
+            enSaved.Settings with { Language = AppLanguageModes.ZhCn });
+
+        Assert.Equal(AppLanguageModes.ZhCn, zhSaved.Settings.Language);
+        var zhPi = zhSaved.BuiltInPresets.Single(p => p.Preset.Id == "pi").Preset;
+        Assert.Equal("轻量终端编程代理", zhPi.Description);
+        Assert.Equal("交互", zhPi.LaunchModes[0].Label);
+        Assert.Equal(["/summarize", "/explain", "/refactor", "/debug"], zhSaved.Templates.Select(t => t.Trigger).ToArray());
+    }
+
+    [Fact]
+    public void CoreStrings_SwitchesBetweenChineseAndEnglish()
+    {
+        var previous = CoreStrings.CurrentLanguage;
+        try
+        {
+            CoreStrings.CurrentLanguage = AppLanguageModes.ZhCn;
+            Assert.True(CoreStrings.IsChinese);
+            Assert.Contains("工作目录", CoreStrings.WorkingDirectoryEmpty);
+
+            CoreStrings.CurrentLanguage = AppLanguageModes.EnUs;
+            Assert.False(CoreStrings.IsChinese);
+            Assert.Contains("Working directory", CoreStrings.WorkingDirectoryEmpty);
+        }
+        finally
+        {
+            CoreStrings.CurrentLanguage = previous;
+        }
+    }
+
+    [Fact]
+    public void LocalizationDictionaries_HaveExactKeyParity()
+    {
+        var repoRoot = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", ".."));
+        var zhPath = Path.Combine(repoRoot, "src", "AgentHere.Desktop", "Localization", "Strings.zh-CN.xaml");
+        var enPath = Path.Combine(repoRoot, "src", "AgentHere.Desktop", "Localization", "Strings.en-US.xaml");
+
+        Assert.True(File.Exists(zhPath), $"Missing {zhPath}");
+        Assert.True(File.Exists(enPath), $"Missing {enPath}");
+
+        XNamespace xNs = "http://schemas.microsoft.com/winfx/2006/xaml";
+        var zhKeys = XDocument.Load(zhPath).Root!.Elements()
+            .Select(e => e.Attribute(xNs + "Key")?.Value)
+            .Where(k => !string.IsNullOrEmpty(k))
+            .Cast<string>()
+            .ToHashSet(StringComparer.Ordinal);
+        var enKeys = XDocument.Load(enPath).Root!.Elements()
+            .Select(e => e.Attribute(xNs + "Key")?.Value)
+            .Where(k => !string.IsNullOrEmpty(k))
+            .Cast<string>()
+            .ToHashSet(StringComparer.Ordinal);
+
+        Assert.Empty(zhKeys.Except(enKeys));
+        Assert.Empty(enKeys.Except(zhKeys));
+        Assert.NotEmpty(zhKeys);
     }
 
     [Fact]

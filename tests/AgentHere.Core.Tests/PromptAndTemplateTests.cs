@@ -53,12 +53,12 @@ public sealed class PromptAndTemplateTests
         var prompt = PromptComposer.Compose(
             @"D:\Projects\demo",
             [@"D:\Projects\demo\crash.log"],
-            "/排查报错 启动时报 NullReferenceException",
+            "/debug NullReferenceException on startup",
             templates);
 
         Assert.Contains(@"D:\Projects\demo", prompt);
         Assert.Contains("- crash.log", prompt);
-        Assert.Contains("启动时报 NullReferenceException", prompt);
+        Assert.Contains("NullReferenceException on startup", prompt);
         Assert.DoesNotContain("Selected paths (relative to current directory):", prompt);
     }
 

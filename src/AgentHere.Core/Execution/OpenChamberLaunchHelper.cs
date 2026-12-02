@@ -1,5 +1,6 @@
 using System.Text.Json;
 using AgentHere.Core.Config;
+using AgentHere.Core.Localization;
 
 namespace AgentHere.Core.Execution;
 
@@ -263,7 +264,7 @@ public static class OpenChamberLaunchHelper
     {
         if (string.IsNullOrWhiteSpace(directory))
         {
-            throw new InvalidOperationException("工作目录不能为空。");
+            throw new InvalidOperationException(CoreStrings.WorkingDirectoryEmpty);
         }
 
         var fullPath = Path.GetFullPath(directory.Trim());

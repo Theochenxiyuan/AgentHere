@@ -8,6 +8,7 @@ using AgentHere.Core.Config;
 using AgentHere.Core.Execution;
 using AgentHere.Desktop.Activation;
 using AgentHere.Desktop.Execution;
+using AgentHere.Desktop.Localization;
 using AgentHere.Desktop.Shell;
 using AgentHere.Desktop.UI;
 
@@ -30,6 +31,7 @@ public partial class App : System.Windows.Application
     private OpenChamberDesktopLauncher? _openChamberDesktopLauncher;
     private OpenCodeModelDiscoveryService? _modelDiscoveryService;
     private ThemeManager? _themeManager;
+    private LanguageManager? _languageManager;
 
     protected override void OnStartup(StartupEventArgs e)
     {
@@ -72,12 +74,15 @@ public partial class App : System.Windows.Application
         DispatcherUnhandledException += (_, args) =>
         {
             WriteLocalLog("unhandled-exception.log", args.Exception.ToString());
-            _launcherWindow?.ShowError($"发生未处理异常：{args.Exception.Message}");
+            _launcherWindow?.ShowError(Loc.Format("Str_App_UnhandledException", args.Exception.Message));
             args.Handled = true;
         };
 
         try
         {
+            _languageManager = new LanguageManager();
+            _languageManager.ApplyMode(AppLanguageModes.System);
+
             var shimResolver = new WindowsCommandShimResolver();
             var protocolLocator = new WindowsProtocolCommandLocator();
             _targetProber = new TargetProber(shimResolver, shimResolver.CommandEnvironment, protocolLocator);
@@ -88,6 +93,8 @@ public partial class App : System.Windows.Application
             _modelDiscoveryService = new OpenCodeModelDiscoveryService(shimResolver);
             _config = _configStore.Load();
 
+            _languageManager.ApplyMode(_config.Settings.Language);
+
             _themeManager = new ThemeManager();
             _themeManager.ApplyMode(_config.Settings.ThemeMode);
 
@@ -95,6 +102,7 @@ public partial class App : System.Windows.Application
 
             _launcherWindow = new PromptLauncherWindow(
                 themeManager: _themeManager,
+                languageManager: _languageManager,
                 onLaunch: HandleLaunchAsync,
                 onTargetChanged: HandleTargetChanged,
                 onModelChanged: HandleModelChanged,
@@ -105,6 +113,7 @@ public partial class App : System.Windows.Application
             _launcherWindow.PrewarmHidden();
 
             _trayIcon = new TrayIconController(
+                languageManager: _languageManager,
                 onOpenSettings: OpenSettingsWindow,
                 onExit: ExitApplication,
                 onActivateQuickLaunch: () => _launcherWindow?.ShowQuickLaunch(
@@ -129,7 +138,7 @@ public partial class App : System.Windows.Application
         {
             WriteLocalLog("startup-error.log", exception.ToString());
             System.Windows.MessageBox.Show(
-                $"AgentHere 启动失败：{exception.Message}",
+                Loc.Format("Str_App_StartupFailed", exception.Message),
                 "AgentHere",
                 MessageBoxButton.OK,
                 MessageBoxImage.Error);
@@ -205,7 +214,8 @@ public partial class App : System.Windows.Application
             target,
             effectivePayload,
             _config.Templates,
-            _config.Settings.NonInteractiveExitBehavior);
+            _config.Settings.NonInteractiveExitBehavior,
+            _languageManager?.EffectiveLanguage);
     }
 
     private static void TryCopyTextToClipboard(string text)
@@ -375,6 +385,7 @@ public partial class App : System.Windows.Application
             initialConfig: _config,
             configDirectory: _configStore.ConfigDirectory,
             themeManager: _themeManager!,
+            languageManager: _languageManager!,
             targetProber: _targetProber!,
             onSaveSettings: HandleSaveSettingsFromWindow,
             onSaveTemplates: HandleSaveTemplatesFromWindow,
@@ -396,9 +407,15 @@ public partial class App : System.Windows.Application
         }
 
         var presetsUnchanged = _config is not null && ArePresetConfigsEqual(_config.Settings.Presets, settings.Presets);
+        var languageChanged = _config is not null &&
+            !string.Equals(
+                AppLanguageModes.ResolveEffectiveLanguage(_config.Settings.Language),
+                AppLanguageModes.ResolveEffectiveLanguage(settings.Language),
+                StringComparison.OrdinalIgnoreCase);
+
         _configStore.SaveSettings(settings);
 
-        var updated = presetsUnchanged && _config is not null
+        var updated = presetsUnchanged && !languageChanged && _config is not null
             ? _config with { Settings = settings }
             : _configStore.Load();
         ApplyConfigSnapshot(updated);
@@ -492,6 +509,7 @@ public partial class App : System.Windows.Application
     private void ApplyConfigSnapshot(LauncherConfigSnapshot snapshot)
     {
         _config = snapshot;
+        _languageManager?.ApplyMode(snapshot.Settings.Language);
         _themeManager?.ApplyMode(snapshot.Settings.ThemeMode);
         AutoStartRegistration.Sync(snapshot.Settings.AutoStart);
         _trayIcon?.SetVisible(snapshot.Settings.ShowTrayIcon);

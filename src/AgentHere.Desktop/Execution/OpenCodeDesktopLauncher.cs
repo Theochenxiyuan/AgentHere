@@ -6,6 +6,7 @@ using System.Text;
 using System.Text.Json;
 using AgentHere.Core.Config;
 using AgentHere.Core.Execution;
+using AgentHere.Desktop.Localization;
 
 namespace AgentHere.Desktop.Execution;
 
@@ -202,7 +203,7 @@ internal sealed class OpenCodeDesktopLauncher : IDisposable
             if (!probe.Found || string.IsNullOrWhiteSpace(probe.LocatedPath))
             {
                 throw new FileNotFoundException(
-                    $"找不到指定的 OpenCode Desktop 程序：{target.Executable}",
+                    Loc.Format("Str_OpenCodeDesktop_Err_OverrideNotFound", target.Executable),
                     target.Executable);
             }
 
@@ -216,7 +217,7 @@ internal sealed class OpenCodeDesktopLauncher : IDisposable
         if (!hasProtocol && (!detectedProbe.Found || string.IsNullOrWhiteSpace(detectedProbe.LocatedPath)))
         {
             throw new FileNotFoundException(
-                "未检测到 OpenCode Desktop，请先安装，或在设置中指定程序路径。");
+                Loc.Get("Str_OpenCodeDesktop_Err_NotDetected"));
         }
 
         return new DesktopLaunchTarget(
@@ -272,7 +273,7 @@ internal sealed class OpenCodeDesktopLauncher : IDisposable
 
         if (string.IsNullOrWhiteSpace(target.ExecutablePath))
         {
-            throw new InvalidOperationException("未检测到 OpenCode Desktop，请先安装，或在设置中指定程序路径。");
+            throw new InvalidOperationException(Loc.Get("Str_OpenCodeDesktop_Err_NotDetected"));
         }
 
         var exeStartInfo = new ProcessStartInfo
@@ -289,7 +290,7 @@ internal sealed class OpenCodeDesktopLauncher : IDisposable
         using var started = Process.Start(exeStartInfo);
         if (started is null)
         {
-            throw new InvalidOperationException("无法启动 OpenCode Desktop。");
+            throw new InvalidOperationException(Loc.Get("Str_OpenCodeDesktop_Err_CannotStart"));
         }
     }
 

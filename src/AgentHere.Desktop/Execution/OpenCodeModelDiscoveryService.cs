@@ -5,6 +5,7 @@ using System.Net.Http.Headers;
 using System.Text;
 using AgentHere.Core.Config;
 using AgentHere.Core.Execution;
+using AgentHere.Desktop.Localization;
 
 namespace AgentHere.Desktop.Execution;
 
@@ -40,7 +41,7 @@ internal sealed class OpenCodeModelDiscoveryService : IDisposable
             return new ModelDiscoveryResult(
                 Succeeded: true,
                 Models: apiModels,
-                SourceLabel: "本地 OpenCode 服务");
+                SourceLabel: Loc.Get("Str_Discovery_Source_LocalService"));
         }
 
         // 2. Fallback to `opencode models` CLI (works even when desktop apps are closed)
@@ -56,7 +57,7 @@ internal sealed class OpenCodeModelDiscoveryService : IDisposable
             Succeeded: false,
             Models: [],
             SourceLabel: string.Empty,
-            ErrorMessage: cliResult.ErrorMessage ?? "未检测到运行中的 OpenCode 服务或 opencode CLI，请先打开应用或手动添加模型。");
+            ErrorMessage: cliResult.ErrorMessage ?? Loc.Get("Str_Discovery_Err_NoServiceOrCli"));
     }
 
     private async Task<IReadOnlyList<ModelOption>> TryDiscoverFromLocalApiAsync(CancellationToken cancellationToken)
@@ -132,12 +133,12 @@ internal sealed class OpenCodeModelDiscoveryService : IDisposable
         }
         catch (Exception)
         {
-            return new ModelDiscoveryResult(false, [], string.Empty, "未检测到运行中的 OpenCode 服务，也未在 PATH 中找到 opencode 命令。");
+            return new ModelDiscoveryResult(false, [], string.Empty, Loc.Get("Str_Discovery_Err_NotInPath"));
         }
 
         if (!File.Exists(resolved.FileName) && string.Equals(resolved.FileName, "opencode", StringComparison.OrdinalIgnoreCase))
         {
-            return new ModelDiscoveryResult(false, [], string.Empty, "未检测到运行中的 OpenCode 服务，也未在 PATH 中找到 opencode 命令。");
+            return new ModelDiscoveryResult(false, [], string.Empty, Loc.Get("Str_Discovery_Err_NotInPath"));
         }
 
         var startInfo = new ProcessStartInfo
@@ -164,7 +165,7 @@ internal sealed class OpenCodeModelDiscoveryService : IDisposable
             using var process = Process.Start(startInfo);
             if (process is null)
             {
-                return new ModelDiscoveryResult(false, [], string.Empty, "无法启动 opencode models。");
+                return new ModelDiscoveryResult(false, [], string.Empty, Loc.Get("Str_Discovery_Err_CannotStartCli"));
             }
 
             using var cts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
@@ -190,7 +191,7 @@ internal sealed class OpenCodeModelDiscoveryService : IDisposable
                 {
                 }
 
-                return new ModelDiscoveryResult(false, [], string.Empty, "获取本地模型列表超时，请确认 OpenCode 服务正常后重试。");
+                return new ModelDiscoveryResult(false, [], string.Empty, Loc.Get("Str_Discovery_Err_Timeout"));
             }
 
             var stdout = await stdoutTask.ConfigureAwait(false);
@@ -199,7 +200,7 @@ internal sealed class OpenCodeModelDiscoveryService : IDisposable
             var models = ModelSelectionHelper.ParseOpenCodeModelsCliOutput(stdout);
             if (models.Count == 0)
             {
-                return new ModelDiscoveryResult(false, [], string.Empty, "未从本地获取到可用模型，请确认已在 OpenCode 中配置模型提供商。");
+                return new ModelDiscoveryResult(false, [], string.Empty, Loc.Get("Str_Discovery_Err_NoModels"));
             }
 
             return new ModelDiscoveryResult(
@@ -209,7 +210,7 @@ internal sealed class OpenCodeModelDiscoveryService : IDisposable
         }
         catch (Exception exception) when (exception is IOException or InvalidOperationException or System.ComponentModel.Win32Exception)
         {
-            return new ModelDiscoveryResult(false, [], string.Empty, $"读取本地模型失败：{exception.Message}");
+            return new ModelDiscoveryResult(false, [], string.Empty, Loc.Format("Str_Discovery_Err_ReadFailed", exception.Message));
         }
     }
 

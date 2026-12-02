@@ -10,6 +10,7 @@ using System.Windows.Threading;
 using AgentHere.Core.Activation;
 using AgentHere.Core.Config;
 using AgentHere.Core.Execution;
+using AgentHere.Desktop.Localization;
 using AgentHere.Desktop.Shell;
 
 namespace AgentHere.Desktop.UI;
@@ -17,6 +18,7 @@ namespace AgentHere.Desktop.UI;
 public partial class PromptLauncherWindow : Window
 {
     private readonly ThemeManager _themeManager;
+    private readonly LanguageManager _languageManager;
     private readonly Func<TargetProfile, InvocationPayload, Task> _onLaunch;
     private readonly Action<string> _onTargetChanged;
     private readonly Action<string, string?> _onModelChanged;
@@ -47,6 +49,7 @@ public partial class PromptLauncherWindow : Window
 
     internal PromptLauncherWindow(
         ThemeManager themeManager,
+        LanguageManager languageManager,
         Func<TargetProfile, InvocationPayload, Task> onLaunch,
         Action<string> onTargetChanged,
         Action<string, string?> onModelChanged,
@@ -55,6 +58,7 @@ public partial class PromptLauncherWindow : Window
         Action onExitApp)
     {
         _themeManager = themeManager;
+        _languageManager = languageManager;
         _onLaunch = onLaunch;
         _onTargetChanged = onTargetChanged;
         _onModelChanged = onModelChanged;
@@ -73,7 +77,12 @@ public partial class PromptLauncherWindow : Window
 
         ApplyThemeEffects(_themeManager.IsDark);
         _themeManager.ThemeChanged += OnThemeChanged;
-        Closed += (_, _) => _themeManager.ThemeChanged -= OnThemeChanged;
+        _languageManager.LanguageChanged += OnLanguageChanged;
+        Closed += (_, _) =>
+        {
+            _themeManager.ThemeChanged -= OnThemeChanged;
+            _languageManager.LanguageChanged -= OnLanguageChanged;
+        };
     }
 
     public bool AllowClose { get; set; }
@@ -81,6 +90,11 @@ public partial class PromptLauncherWindow : Window
     public string WorkingDirectory => _workingDirectory;
 
     private void OnThemeChanged(bool isDark) => ApplyThemeEffects(isDark);
+
+    private void OnLanguageChanged(string _)
+    {
+        RebuildTargetOptions();
+    }
 
     private void ApplyThemeEffects(bool isDark)
     {
@@ -320,7 +334,7 @@ public partial class PromptLauncherWindow : Window
         var target = GetSelectedTarget();
         if (target is null)
         {
-            ShowStatusBanner("没有可用的 Agent，请在设置中启用至少一个。");
+            ShowStatusBanner(Loc.Get("Str_Launcher_NoAvailableAgent"));
             return;
         }
 
@@ -336,7 +350,9 @@ public partial class PromptLauncherWindow : Window
         {
             if (!HasPromptContent())
             {
-                ShowStatusBanner($"「{activeLaunchMode?.Label ?? "当前"}」模式为单次执行，请先输入指令或选中文件。");
+                ShowStatusBanner(Loc.Format(
+                    "Str_Launcher_OneShotRequiresInput",
+                    activeLaunchMode?.Label ?? Loc.Get("Str_Launcher_CurrentModeFallback")));
                 return;
             }
 
@@ -370,7 +386,8 @@ public partial class PromptLauncherWindow : Window
         }
         catch (Exception exception)
         {
-            _ = Dispatcher.InvokeAsync(() => ShowError($"启动 {target.DisplayName} 失败：{exception.Message}"));
+            _ = Dispatcher.InvokeAsync(() =>
+                ShowError(Loc.Format("Str_Launcher_LaunchFailed", target.DisplayName, exception.Message)));
         }
     }
 
@@ -427,7 +444,9 @@ public partial class PromptLauncherWindow : Window
             _targetOptions.Add(new TargetOptionItem(
                 Id: target.Id,
                 DisplayName: target.DisplayName,
-                ExecutableHint: target.IsDesktopApp ? "桌面 App" : "CLI",
+                ExecutableHint: target.IsDesktopApp
+                    ? Loc.Get("Str_Launcher_Kind_Desktop")
+                    : Loc.Get("Str_Launcher_Kind_Cli"),
                 IsSelected: isSelected,
                 CheckVisibility: isSelected ? Visibility.Visible : Visibility.Collapsed));
         }
@@ -476,8 +495,8 @@ public partial class PromptLauncherWindow : Window
             TextBlock.ForegroundProperty,
             isDefaultMode ? "TextSecondary" : "TextPrimary");
         LaunchModeDropdownButton.ToolTip = string.IsNullOrWhiteSpace(activeMode.Description)
-            ? $"启动模式：{SelectedLaunchModeText.Text}（点击或按 Alt+L 切换）"
-            : $"启动模式：{SelectedLaunchModeText.Text} — {activeMode.Description}（点击或按 Alt+L 切换）";
+            ? Loc.Format("Str_Launcher_LaunchModeToolTipSimple", SelectedLaunchModeText.Text)
+            : Loc.Format("Str_Launcher_LaunchModeToolTipDesc", SelectedLaunchModeText.Text, activeMode.Description);
     }
 
     private void SelectLaunchMode(string modeId)
@@ -557,9 +576,9 @@ public partial class PromptLauncherWindow : Window
 
         _modelOptions.Add(new ModelOptionItem(
             Id: string.Empty,
-            DisplayName: "默认模型",
-            ProviderHint: "跟随应用默认",
-            ToolTipText: "使用目标应用当前默认模型",
+            DisplayName: Loc.Get("Str_Launcher_DefaultModel"),
+            ProviderHint: Loc.Get("Str_Launcher_DefaultModelHint"),
+            ToolTipText: Loc.Get("Str_Launcher_DefaultModelToolTip"),
             IsSelected: isDefaultSelected,
             CheckVisibility: isDefaultSelected ? Visibility.Visible : Visibility.Collapsed));
 
@@ -584,15 +603,15 @@ public partial class PromptLauncherWindow : Window
 
         if (selectedModelOption is null)
         {
-            SelectedModelNameText.Text = "默认模型";
+            SelectedModelNameText.Text = Loc.Get("Str_Launcher_DefaultModel");
             SelectedModelNameText.SetResourceReference(TextBlock.ForegroundProperty, "TextSecondary");
-            ModelDropdownButton.ToolTip = "当前：默认模型（点击或按 Alt+M 切换）";
+            ModelDropdownButton.ToolTip = Loc.Get("Str_Launcher_ModelCurrentDefaultToolTip");
         }
         else
         {
             SelectedModelNameText.Text = ModelSelectionHelper.FormatShortDisplayName(selectedModelOption);
             SelectedModelNameText.SetResourceReference(TextBlock.ForegroundProperty, "TextPrimary");
-            ModelDropdownButton.ToolTip = $"当前模型：{selectedModelOption.Id}（点击或按 Alt+M 切换）";
+            ModelDropdownButton.ToolTip = Loc.Format("Str_Launcher_ModelCurrentToolTip", selectedModelOption.Id);
         }
     }
 
@@ -603,23 +622,18 @@ public partial class PromptLauncherWindow : Window
 
         if (hasModePicker && hasModelPicker)
         {
-            KbdHintsPanel.Visibility = Visibility.Collapsed;
             SelectedTargetNameText.MaxWidth = 104;
             SelectedModelNameText.MaxWidth = 104;
         }
         else if (hasModePicker || hasModelPicker)
         {
-            KbdHintsPanel.Visibility = Visibility.Visible;
-            EscHintPanel.Visibility = Visibility.Collapsed;
-            SelectedTargetNameText.MaxWidth = 128;
-            SelectedModelNameText.MaxWidth = 124;
+            SelectedTargetNameText.MaxWidth = 140;
+            SelectedModelNameText.MaxWidth = 140;
         }
         else
         {
-            KbdHintsPanel.Visibility = Visibility.Visible;
-            EscHintPanel.Visibility = Visibility.Visible;
-            SelectedTargetNameText.MaxWidth = 136;
-            SelectedModelNameText.MaxWidth = 124;
+            SelectedTargetNameText.MaxWidth = 168;
+            SelectedModelNameText.MaxWidth = 140;
         }
     }
 
@@ -700,33 +714,33 @@ public partial class PromptLauncherWindow : Window
             if (capabilities.SupportsOpenAgent)
             {
                 OpenAgentButton.Visibility = Visibility.Visible;
-                OpenAgentButtonText.Text = "打开 Agent";
+                OpenAgentButtonText.Text = Loc.Get("Str_Launcher_Btn_OpenAgent");
                 OpenAgentButton.ToolTip = hasContent
                     ? (capabilities.SupportsPrefillOnOpen
-                        ? "打开目标并预填当前内容，不自动发送 (Ctrl+Enter)"
-                        : "打开目标并将当前内容复制到剪贴板，不自动发送 (Ctrl+Enter)")
-                    : "在当前目录直接打开目标 (Ctrl+Enter)";
+                        ? Loc.Get("Str_Launcher_OpenAgentToolTip_Prefill")
+                        : Loc.Get("Str_Launcher_OpenAgentToolTip_Clipboard"))
+                    : Loc.Get("Str_Launcher_OpenAgentToolTip_Direct");
 
                 SendTaskButton.IsEnabled = hasContent;
-                SendTaskButtonText.Text = "发送任务";
+                SendTaskButtonText.Text = Loc.Get("Str_Launcher_Btn_SendTask");
                 SendTaskButton.ToolTip = hasContent
-                    ? "立即发送当前内容并开始执行 (Enter)"
-                    : "请先输入指令或选中文件后再发送";
+                    ? Loc.Get("Str_Launcher_SendTaskToolTip_Ready")
+                    : Loc.Get("Str_Launcher_SendTaskToolTip_Empty");
             }
             else
             {
                 OpenAgentButton.Visibility = Visibility.Collapsed;
                 SendTaskButton.IsEnabled = hasContent;
-                SendTaskButtonText.Text = "运行任务";
+                SendTaskButtonText.Text = Loc.Get("Str_Launcher_Btn_RunTask");
                 var exitHint = _nonInteractiveExitBehavior switch
                 {
-                    NonInteractiveExitBehaviors.HoldOnError => "出错时保留终端",
-                    NonInteractiveExitBehaviors.AutoClose => "完成后自动关闭终端",
-                    _ => "完成后保留终端",
+                    NonInteractiveExitBehaviors.HoldOnError => Loc.Get("Str_Launcher_ExitHint_HoldOnError"),
+                    NonInteractiveExitBehaviors.AutoClose => Loc.Get("Str_Launcher_ExitHint_AutoClose"),
+                    _ => Loc.Get("Str_Launcher_ExitHint_AlwaysHold"),
                 };
                 SendTaskButton.ToolTip = hasContent
-                    ? $"以单次模式执行当前任务，{exitHint} (Enter)"
-                    : "当前启动模式仅支持单次执行，请先输入指令或选中文件";
+                    ? Loc.Format("Str_Launcher_RunTaskToolTip_Ready", exitHint)
+                    : Loc.Get("Str_Launcher_RunTaskToolTip_Empty");
             }
         }
         else
@@ -734,13 +748,15 @@ public partial class PromptLauncherWindow : Window
             OpenAgentButton.Visibility = Visibility.Collapsed;
             SendTaskButton.IsEnabled = true;
             SendTaskButtonText.Text = hasContent
-                ? (capabilities.SupportsPrefillOnOpen ? "打开并预填" : "复制并打开")
-                : "打开 Agent";
+                ? (capabilities.SupportsPrefillOnOpen
+                    ? Loc.Get("Str_Launcher_Btn_OpenAndPrefill")
+                    : Loc.Get("Str_Launcher_Btn_CopyAndOpen"))
+                : Loc.Get("Str_Launcher_Btn_OpenAgent");
             SendTaskButton.ToolTip = hasContent
                 ? (capabilities.SupportsPrefillOnOpen
-                    ? "打开目标并预填当前内容，不自动发送 (Enter)"
-                    : "打开目标并将当前内容复制到剪贴板，不自动发送 (Enter)")
-                : "在当前目录直接打开目标 (Enter)";
+                    ? Loc.Get("Str_Launcher_OpenOnlyToolTip_Prefill")
+                    : Loc.Get("Str_Launcher_OpenOnlyToolTip_Clipboard"))
+                : Loc.Get("Str_Launcher_OpenOnlyToolTip_Direct");
         }
     }
 

@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.Json.Serialization;
 
 namespace AgentHere.Core.Config;
@@ -227,6 +228,7 @@ public sealed record AppSettings
     public bool AutoStart { get; init; }
     public bool HideOnDeactivate { get; init; } = true;
     public string ThemeMode { get; init; } = AppThemeModes.System;
+    public string Language { get; init; } = AppLanguageModes.System;
     public string NonInteractiveExitBehavior { get; init; } = NonInteractiveExitBehaviors.AlwaysHold;
     public Dictionary<string, PresetTargetConfig> Presets { get; init; } = new(StringComparer.OrdinalIgnoreCase);
 }
@@ -273,4 +275,58 @@ public static class AppThemeModes
 
         return System;
     }
+}
+
+public static class AppLanguageModes
+{
+    public const string System = "system";
+    public const string ZhCn = "zh-CN";
+    public const string EnUs = "en-US";
+
+    public static string Normalize(string? value)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+        {
+            return System;
+        }
+
+        var trimmed = value.Trim();
+        if (trimmed.Equals("zh", StringComparison.OrdinalIgnoreCase) ||
+            trimmed.StartsWith("zh-", StringComparison.OrdinalIgnoreCase) ||
+            trimmed.StartsWith("zh_", StringComparison.OrdinalIgnoreCase))
+        {
+            return ZhCn;
+        }
+
+        if (trimmed.Equals("en", StringComparison.OrdinalIgnoreCase) ||
+            trimmed.StartsWith("en-", StringComparison.OrdinalIgnoreCase) ||
+            trimmed.StartsWith("en_", StringComparison.OrdinalIgnoreCase))
+        {
+            return EnUs;
+        }
+
+        return System;
+    }
+
+    public static string ResolveEffectiveLanguage(string? configuredMode, CultureInfo? systemCulture = null)
+    {
+        var normalized = Normalize(configuredMode);
+        if (string.Equals(normalized, ZhCn, StringComparison.OrdinalIgnoreCase))
+        {
+            return ZhCn;
+        }
+
+        if (string.Equals(normalized, EnUs, StringComparison.OrdinalIgnoreCase))
+        {
+            return EnUs;
+        }
+
+        var culture = systemCulture ?? CultureInfo.CurrentUICulture;
+        return string.Equals(culture.TwoLetterISOLanguageName, "zh", StringComparison.OrdinalIgnoreCase)
+            ? ZhCn
+            : EnUs;
+    }
+
+    public static bool IsChinese(string? languageOrMode, CultureInfo? systemCulture = null) =>
+        string.Equals(ResolveEffectiveLanguage(languageOrMode, systemCulture), ZhCn, StringComparison.OrdinalIgnoreCase);
 }

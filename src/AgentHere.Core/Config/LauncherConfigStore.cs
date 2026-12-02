@@ -67,14 +67,14 @@ public sealed class LauncherConfigStore
         Directory.CreateDirectory(ConfigDirectory);
         TryMigrateLegacyConfigFiles();
 
-        if (!File.Exists(TemplatesPath))
-        {
-            WriteJsonAtomic(TemplatesPath, DefaultConfigFactory.CreateDefaultTemplates());
-        }
-
         if (!File.Exists(SettingsPath))
         {
             WriteJsonAtomic(SettingsPath, DefaultConfigFactory.CreateDefaultSettings());
+        }
+
+        if (!File.Exists(TemplatesPath))
+        {
+            WriteJsonAtomic(TemplatesPath, DefaultConfigFactory.CreateDefaultTemplates());
         }
     }
 
@@ -117,9 +117,10 @@ public sealed class LauncherConfigStore
         var warnings = new List<string>();
 
         var settings = ReadSettingsOrFallback(warnings);
+        var effectiveLanguage = AppLanguageModes.ResolveEffectiveLanguage(settings.Language);
         var templates = ReadTemplatesOrFallback(warnings);
         var customTargets = ReadOptionalCustomTargets(warnings);
-        var resolvedPresets = ResolveBuiltInPresets(settings);
+        var resolvedPresets = ResolveBuiltInPresets(settings, effectiveLanguage);
 
         var activeTargets = BuildActiveTargets(resolvedPresets, customTargets);
 
@@ -166,9 +167,9 @@ public sealed class LauncherConfigStore
         return Load();
     }
 
-    private List<ResolvedPresetTarget> ResolveBuiltInPresets(AppSettings settings)
+    private List<ResolvedPresetTarget> ResolveBuiltInPresets(AppSettings settings, string effectiveLanguage)
     {
-        var builtIns = DefaultConfigFactory.CreateBuiltInPresets();
+        var builtIns = DefaultConfigFactory.CreateBuiltInPresets(effectiveLanguage);
         var savedMap = settings.Presets is not null
             ? new Dictionary<string, PresetTargetConfig>(settings.Presets, StringComparer.OrdinalIgnoreCase)
             : new Dictionary<string, PresetTargetConfig>(StringComparer.OrdinalIgnoreCase);
@@ -324,6 +325,7 @@ public sealed class LauncherConfigStore
             return parsed with
             {
                 ThemeMode = AppThemeModes.Normalize(parsed.ThemeMode),
+                Language = AppLanguageModes.Normalize(parsed.Language),
                 NonInteractiveExitBehavior = NonInteractiveExitBehaviors.Normalize(parsed.NonInteractiveExitBehavior),
                 Presets = parsed.Presets is not null
                     ? new Dictionary<string, PresetTargetConfig>(parsed.Presets, StringComparer.OrdinalIgnoreCase)

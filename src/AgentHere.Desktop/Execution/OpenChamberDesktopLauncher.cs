@@ -7,6 +7,7 @@ using System.Text;
 using System.Text.Json;
 using AgentHere.Core.Config;
 using AgentHere.Core.Execution;
+using AgentHere.Desktop.Localization;
 
 namespace AgentHere.Desktop.Execution;
 
@@ -74,7 +75,7 @@ internal sealed class OpenChamberDesktopLauncher : IDisposable
             if (string.IsNullOrWhiteSpace(launchTarget.ExecutablePath))
             {
                 throw new InvalidOperationException(
-                    "无法启动 OpenChamber，请先手动打开它后重试。");
+                    Loc.Get("Str_OpenChamber_Err_CannotStartManual"));
             }
 
             StartDesktopExecutableOnly(launchTarget.ExecutablePath, workingDirectory);
@@ -111,7 +112,7 @@ internal sealed class OpenChamberDesktopLauncher : IDisposable
 
         WriteErrorLog($"OpenChamber engine not ready before timeout. lastError={lastError}");
         throw new TimeoutException(
-            "OpenChamber 正在启动中，请稍等几秒后重试。");
+            Loc.Get("Str_OpenChamber_Err_StartingTimeout"));
     }
 
     private async Task<OpenChamberHealthStatus?> ProbeHealthAsync(
@@ -167,7 +168,7 @@ internal sealed class OpenChamberDesktopLauncher : IDisposable
             if (response.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden)
             {
                 throw new InvalidOperationException(
-                    "OpenChamber 拒绝了请求，请检查是否设置了访问密码。");
+                    Loc.Get("Str_OpenChamber_Err_AuthRejected"));
             }
 
             if (response.IsSuccessStatusCode)
@@ -175,7 +176,7 @@ internal sealed class OpenChamberDesktopLauncher : IDisposable
                 var parsed = OpenChamberLaunchHelper.TryParseCreateSessionResponse(responseText);
                 if (parsed is null)
                 {
-                    throw new InvalidOperationException("OpenChamber 返回了异常结果，请稍后重试。");
+                    throw new InvalidOperationException(Loc.Get("Str_OpenChamber_Err_UnexpectedResponse"));
                 }
 
                 return parsed;
@@ -196,13 +197,13 @@ internal sealed class OpenChamberDesktopLauncher : IDisposable
             WriteErrorLog($"create session failed: {detail}");
             if (response.StatusCode == HttpStatusCode.BadRequest && !string.IsNullOrWhiteSpace(sessionRequest.ModelId))
             {
-                throw new InvalidOperationException($"OpenChamber 创建会话失败（所选模型可能不可用）：{detail}");
+                throw new InvalidOperationException(Loc.Format("Str_OpenChamber_Err_CreateSessionModel", detail));
             }
 
-            throw new InvalidOperationException("OpenChamber 创建会话失败，请稍后重试。");
+            throw new InvalidOperationException(Loc.Get("Str_OpenChamber_Err_CreateSession"));
         }
 
-        throw new InvalidOperationException("OpenChamber 创建会话失败，请稍后重试。");
+        throw new InvalidOperationException(Loc.Get("Str_OpenChamber_Err_CreateSession"));
     }
 
     private DesktopLaunchTarget ResolveLaunchTarget(TargetProfile target)
@@ -213,7 +214,7 @@ internal sealed class OpenChamberDesktopLauncher : IDisposable
             if (!probe.Found || string.IsNullOrWhiteSpace(probe.LocatedPath))
             {
                 throw new FileNotFoundException(
-                    $"找不到指定的 OpenChamber 程序：{target.Executable}",
+                    Loc.Format("Str_OpenChamber_Err_OverrideNotFound", target.Executable),
                     target.Executable);
             }
 
@@ -227,7 +228,7 @@ internal sealed class OpenChamberDesktopLauncher : IDisposable
         if (!hasProtocol && (!detectedProbe.Found || string.IsNullOrWhiteSpace(detectedProbe.LocatedPath)))
         {
             throw new FileNotFoundException(
-                "未检测到 OpenChamber，请先安装，或在设置中指定程序路径。");
+                Loc.Get("Str_OpenChamber_Err_NotDetected"));
         }
 
         return new DesktopLaunchTarget(
@@ -297,7 +298,7 @@ internal sealed class OpenChamberDesktopLauncher : IDisposable
 
         if (string.IsNullOrWhiteSpace(target.ExecutablePath))
         {
-            throw new InvalidOperationException("未检测到 OpenChamber，请先安装，或在设置中指定程序路径。");
+            throw new InvalidOperationException(Loc.Get("Str_OpenChamber_Err_NotDetected"));
         }
 
         var exeStartInfo = new ProcessStartInfo
@@ -314,7 +315,7 @@ internal sealed class OpenChamberDesktopLauncher : IDisposable
         using var started = Process.Start(exeStartInfo);
         if (started is null)
         {
-            throw new InvalidOperationException("无法启动 OpenChamber。");
+            throw new InvalidOperationException(Loc.Get("Str_OpenChamber_Err_CannotStart"));
         }
     }
 

@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Text;
 using System.Text.Json;
+using AgentHere.Core.Config;
 using AgentHere.Core.Execution;
 
 namespace AgentHere.Shim;
@@ -90,16 +91,18 @@ internal static class Program
             child.WaitForExit();
             if (payload.HoldOnExit && (!payload.HoldOnlyOnError || child.ExitCode != 0))
             {
-                WriteCompletionAndPause(child.ExitCode);
+                WriteCompletionAndPause(child.ExitCode, payload.Language);
             }
 
             return child.ExitCode;
         }
         catch (Exception exception)
         {
-            WriteErrorAndPause(
-                $"Failed to launch {payload.TargetDisplayName} ({payload.FileName}):\n{exception.Message}\n\n" +
-                "Please verify the CLI is installed and available on PATH, or edit targets.json.");
+            var isChinese = AppLanguageModes.IsChinese(payload.Language);
+            var hint = isChinese
+                ? $"启动 {payload.TargetDisplayName} ({payload.FileName}) 失败：\n{exception.Message}\n\n请确认该 CLI 已安装并位于 PATH 中，或在设置中指定路径。"
+                : $"Failed to launch {payload.TargetDisplayName} ({payload.FileName}):\n{exception.Message}\n\nPlease verify the CLI is installed and available on PATH, or configure its path in Settings.";
+            WriteErrorAndPause(hint, payload.Language);
             return 5;
         }
     }
@@ -128,13 +131,16 @@ internal static class Program
         }
     }
 
-    private static void WriteCompletionAndPause(int exitCode)
+    private static void WriteCompletionAndPause(int exitCode, string? language)
     {
         try
         {
+            var isChinese = AppLanguageModes.IsChinese(language);
             Console.WriteLine();
             Console.ForegroundColor = exitCode == 0 ? ConsoleColor.DarkGray : ConsoleColor.Yellow;
-            Console.Write($"[AgentHere] 执行完成（退出码 {exitCode}），按任意键关闭…");
+            Console.Write(isChinese
+                ? $"[AgentHere] 执行完成（退出码 {exitCode}），按任意键关闭…"
+                : $"[AgentHere] Completed (exit code {exitCode}). Press any key to close...");
             Console.ResetColor();
             _ = Console.ReadKey(intercept: true);
         }
@@ -143,15 +149,16 @@ internal static class Program
         }
     }
 
-    private static void WriteErrorAndPause(string message)
+    private static void WriteErrorAndPause(string message, string? language = null)
     {
         try
         {
+            var isChinese = AppLanguageModes.IsChinese(language);
             Console.ForegroundColor = ConsoleColor.Red;
             Console.Error.WriteLine("[AgentHere] " + message);
             Console.ResetColor();
             Console.Error.WriteLine();
-            Console.Error.Write("Press any key to close...");
+            Console.Error.Write(isChinese ? "按任意键关闭…" : "Press any key to close...");
             _ = Console.ReadKey(intercept: true);
         }
         catch

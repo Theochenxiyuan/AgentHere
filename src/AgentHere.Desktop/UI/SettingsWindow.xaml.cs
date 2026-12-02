@@ -10,6 +10,7 @@ using System.Windows.Threading;
 using AgentHere.Core.Config;
 using AgentHere.Core.Execution;
 using AgentHere.Desktop.Execution;
+using AgentHere.Desktop.Localization;
 using AgentHere.Desktop.Shell;
 
 namespace AgentHere.Desktop.UI;
@@ -25,6 +26,7 @@ public partial class SettingsWindow : Window
 
     private readonly string _configDirectory;
     private readonly ThemeManager _themeManager;
+    private readonly LanguageManager _languageManager;
     private readonly TargetProber _targetProber;
     private readonly Action<AppSettings> _onSaveSettings;
     private readonly Action<IReadOnlyList<PromptTemplate>> _onSaveTemplates;
@@ -42,6 +44,7 @@ public partial class SettingsWindow : Window
 
     private string? _lastTargetId;
     private string _selectedThemeMode = AppThemeModes.System;
+    private string _selectedLanguageMode = AppLanguageModes.System;
     private string _selectedNonInteractiveExitBehavior = NonInteractiveExitBehaviors.AlwaysHold;
     private PresetFilterMode _presetFilter = PresetFilterMode.All;
     private int _customTargetCount;
@@ -55,6 +58,7 @@ public partial class SettingsWindow : Window
         LauncherConfigSnapshot initialConfig,
         string configDirectory,
         ThemeManager themeManager,
+        LanguageManager languageManager,
         TargetProber targetProber,
         Action<AppSettings> onSaveSettings,
         Action<IReadOnlyList<PromptTemplate>> onSaveTemplates,
@@ -64,6 +68,7 @@ public partial class SettingsWindow : Window
     {
         _configDirectory = configDirectory;
         _themeManager = themeManager;
+        _languageManager = languageManager;
         _targetProber = targetProber;
         _onSaveSettings = onSaveSettings;
         _onSaveTemplates = onSaveTemplates;
@@ -91,6 +96,7 @@ public partial class SettingsWindow : Window
         OpenConfigDirButton.ToolTip = _configDirectory;
 
         _themeManager.ThemeChanged += OnThemeChanged;
+        _languageManager.LanguageChanged += OnLanguageChanged;
         Closed += OnWindowClosed;
 
         LoadSnapshotIntoUi(initialConfig);
@@ -108,11 +114,57 @@ public partial class SettingsWindow : Window
         _ = Dispatcher.BeginInvoke(DispatcherPriority.Render, () => ApplyDwmTitleBarTheme(isDark));
     }
 
+    private void OnLanguageChanged(string effectiveLanguage)
+    {
+        var localizedById = DefaultConfigFactory.CreateBuiltInPresets(effectiveLanguage)
+            .ToDictionary(p => p.Id, p => p, StringComparer.OrdinalIgnoreCase);
+
+        foreach (var preset in _presets)
+        {
+            if (localizedById.TryGetValue(preset.Id, out var localizedPreset))
+            {
+                preset.ApplyLocalizedMetadata(localizedPreset);
+            }
+            else
+            {
+                preset.RefreshLocalizedStrings();
+            }
+        }
+
+        foreach (var tpl in _templates)
+        {
+            tpl.RefreshLocalizedStrings();
+        }
+
+        foreach (var group in _filteredDiscoveredGroups)
+        {
+            group.NotifySelectionChanged();
+        }
+
+        if (_customTargetCount > 0)
+        {
+            CustomTargetsNoticeText.Text = Loc.Format("Str_Settings_Agents_CustomTargetsNotice", _customTargetCount);
+        }
+
+        SyncModelsButton.Content = _isSyncingModels
+            ? Loc.Get("Str_Settings_Agents_Models_Syncing")
+            : Loc.Get("Str_Settings_Agents_Models_Sync");
+
+        if (ModelSyncPickerPanel.Visibility == Visibility.Visible)
+        {
+            UpdateApplySyncedModelsButtonLabel();
+        }
+
+        UpdatePresetDetail();
+        UpdateTemplateEditor();
+    }
+
     private void OnWindowClosed(object? sender, EventArgs e)
     {
         CancelModelSync();
         _sidebarStatusClearTimer.Stop();
         _themeManager.ThemeChanged -= OnThemeChanged;
+        _languageManager.LanguageChanged -= OnLanguageChanged;
     }
 
     private void ApplyDwmTitleBarTheme(bool isDark)
@@ -138,11 +190,16 @@ public partial class SettingsWindow : Window
             _lastTargetId = snapshot.Settings.LastTargetId;
             _customTargetCount = snapshot.CustomTargets.Count;
             _selectedThemeMode = AppThemeModes.Normalize(snapshot.Settings.ThemeMode);
+            _selectedLanguageMode = AppLanguageModes.Normalize(snapshot.Settings.Language);
             _selectedNonInteractiveExitBehavior = NonInteractiveExitBehaviors.Normalize(snapshot.Settings.NonInteractiveExitBehavior);
 
             ThemeSystemRadio.IsChecked = _selectedThemeMode == AppThemeModes.System;
             ThemeDarkRadio.IsChecked = _selectedThemeMode == AppThemeModes.Dark;
             ThemeLightRadio.IsChecked = _selectedThemeMode == AppThemeModes.Light;
+
+            LanguageSystemRadio.IsChecked = _selectedLanguageMode == AppLanguageModes.System;
+            LanguageZhRadio.IsChecked = _selectedLanguageMode == AppLanguageModes.ZhCn;
+            LanguageEnRadio.IsChecked = _selectedLanguageMode == AppLanguageModes.EnUs;
 
             ExitAlwaysHoldRadio.IsChecked = _selectedNonInteractiveExitBehavior == NonInteractiveExitBehaviors.AlwaysHold;
             ExitHoldOnErrorRadio.IsChecked = _selectedNonInteractiveExitBehavior == NonInteractiveExitBehaviors.HoldOnError;
@@ -169,7 +226,7 @@ public partial class SettingsWindow : Window
 
             if (_customTargetCount > 0)
             {
-                CustomTargetsNoticeText.Text = $"已额外加载 {_customTargetCount} 个自定义 Agent，显示在发射框列表末尾。";
+                CustomTargetsNoticeText.Text = Loc.Format("Str_Settings_Agents_CustomTargetsNotice", _customTargetCount);
                 CustomTargetsNoticeBanner.Visibility = Visibility.Visible;
             }
             else
@@ -238,6 +295,7 @@ public partial class SettingsWindow : Window
             AutoStart = AutoStartToggle.IsChecked == true,
             HideOnDeactivate = HideOnDeactivateToggle.IsChecked == true,
             ThemeMode = _selectedThemeMode,
+            Language = _selectedLanguageMode,
             NonInteractiveExitBehavior = _selectedNonInteractiveExitBehavior,
             Presets = presetMap,
         };
@@ -255,7 +313,7 @@ public partial class SettingsWindow : Window
         }
         catch (Exception exception)
         {
-            ShowSidebarStatus($"保存失败：{exception.Message}", isError: true);
+            ShowSidebarStatus(Loc.Format("Str_Settings_Status_SaveFailed", exception.Message), isError: true);
             return false;
         }
     }
@@ -275,7 +333,7 @@ public partial class SettingsWindow : Window
         }
         catch (Exception exception)
         {
-            ShowSidebarStatus($"保存模板失败：{exception.Message}", isError: true);
+            ShowSidebarStatus(Loc.Format("Str_Settings_Templates_Status_SaveFailed", exception.Message), isError: true);
             return false;
         }
     }
@@ -362,8 +420,8 @@ public partial class SettingsWindow : Window
         MovePresetUpButton.IsEnabled = isAllView && PresetsListBox.SelectedIndex > 0;
         MovePresetDownButton.IsEnabled = isAllView && PresetsListBox.SelectedIndex >= 0 && PresetsListBox.SelectedIndex < _visiblePresets.Count - 1;
         var sortTooltip = isAllView
-            ? "调整在发射框列表中的显示顺序"
-            : "切换到「全部」视图以调整全局排序";
+            ? Loc.Get("Str_Settings_Agents_SortToolTip_All")
+            : Loc.Get("Str_Settings_Agents_SortToolTip_Filtered");
         MovePresetUpButton.ToolTip = sortTooltip;
         MovePresetDownButton.ToolTip = sortTooltip;
 
@@ -404,7 +462,7 @@ public partial class SettingsWindow : Window
                 SelectedPresetKindBadge.SetResourceReference(Border.BackgroundProperty, "DesktopBadgeBg");
                 SelectedPresetKindBadge.SetResourceReference(Border.BorderBrushProperty, "DesktopBadgeBorder");
                 SelectedPresetKindText.SetResourceReference(TextBlock.ForegroundProperty, "DesktopBadgeFg");
-                OverrideExecutableLabel.Text = "自定义程序路径（留空自动检测）";
+                OverrideExecutableLabel.Text = Loc.Get("Str_Settings_Agents_ExeLabel_Desktop");
                 PresetExtraArgsSection.Visibility = Visibility.Collapsed;
             }
             else
@@ -412,7 +470,7 @@ public partial class SettingsWindow : Window
                 SelectedPresetKindBadge.SetResourceReference(Border.BackgroundProperty, "NeutralBadgeBg");
                 SelectedPresetKindBadge.SetResourceReference(Border.BorderBrushProperty, "NeutralBadgeBorder");
                 SelectedPresetKindText.SetResourceReference(TextBlock.ForegroundProperty, "NeutralBadgeFg");
-                OverrideExecutableLabel.Text = "自定义命令或程序路径（留空使用默认）";
+                OverrideExecutableLabel.Text = Loc.Get("Str_Settings_Agents_ExeLabel_Cli");
                 PresetExtraArgsSection.Visibility = Visibility.Visible;
             }
 
@@ -450,8 +508,8 @@ public partial class SettingsWindow : Window
             SelectedPresetProbeBanner.SetResourceReference(Border.BorderBrushProperty, "SuccessBorder");
             SelectedPresetProbeText.SetResourceReference(TextBlock.ForegroundProperty, "SuccessFg");
             SelectedPresetProbeText.Text = string.IsNullOrWhiteSpace(item.LocatedPath)
-                ? "✓ 已检测到"
-                : $"✓ 已检测到：{item.LocatedPath}";
+                ? Loc.Get("Str_Settings_Agents_Probe_Detected")
+                : Loc.Format("Str_Settings_Agents_Probe_DetectedPath", item.LocatedPath);
         }
         else
         {
@@ -461,12 +519,12 @@ public partial class SettingsWindow : Window
             if (item.IsDesktopApp)
             {
                 SelectedPresetProbeText.Text = !string.IsNullOrWhiteSpace(item.DraftExecutableOverride)
-                    ? "找不到指定的程序路径，请检查后重试"
-                    : "未检测到本机安装；如已安装在其他位置，可在下方指定程序路径";
+                    ? Loc.Get("Str_Settings_Agents_Probe_DesktopOverrideNotFound")
+                    : Loc.Get("Str_Settings_Agents_Probe_DesktopNotFound");
             }
             else
             {
-                SelectedPresetProbeText.Text = $"未检测到 \"{item.DraftEffectiveExecutable}\"；如已安装，可在下方指定完整路径";
+                SelectedPresetProbeText.Text = Loc.Format("Str_Settings_Agents_Probe_CliNotFound", item.DraftEffectiveExecutable);
             }
         }
     }
@@ -531,7 +589,9 @@ public partial class SettingsWindow : Window
         }
 
         var canSubmit = selected.IsNewDraft || selected.IsDirty;
-        DiscardTemplateButton.Content = selected.IsNewDraft ? "取消新建" : "还原";
+        DiscardTemplateButton.Content = selected.IsNewDraft
+            ? Loc.Get("Str_Settings_Templates_Btn_DiscardDraft")
+            : Loc.Get("Str_Settings_Btn_Revert");
         DiscardTemplateButton.IsEnabled = canSubmit;
         SaveTemplateButton.IsEnabled = canSubmit;
     }
@@ -549,7 +609,19 @@ public partial class SettingsWindow : Window
 
         _selectedThemeMode = AppThemeModes.Normalize(mode);
         _themeManager.ApplyMode(_selectedThemeMode);
-        _ = PersistSettings("✓ 已切换外观主题");
+        _ = PersistSettings(Loc.Get("Str_Settings_Status_ThemeChanged"));
+    }
+
+    private void OnLanguageRadioChecked(object sender, RoutedEventArgs e)
+    {
+        if (_suppressFormEvents || sender is not System.Windows.Controls.RadioButton { Tag: string mode })
+        {
+            return;
+        }
+
+        _selectedLanguageMode = AppLanguageModes.Normalize(mode);
+        _languageManager.ApplyMode(_selectedLanguageMode);
+        _ = PersistSettings(Loc.Get("Str_Settings_Status_LanguageChanged"));
     }
 
     private void OnNonInteractiveExitRadioChecked(object sender, RoutedEventArgs e)
@@ -562,11 +634,11 @@ public partial class SettingsWindow : Window
         _selectedNonInteractiveExitBehavior = NonInteractiveExitBehaviors.Normalize(behavior);
         var label = _selectedNonInteractiveExitBehavior switch
         {
-            NonInteractiveExitBehaviors.HoldOnError => "仅出错时保留",
-            NonInteractiveExitBehaviors.AutoClose => "自动关闭",
-            _ => "始终保留",
+            NonInteractiveExitBehaviors.HoldOnError => Loc.Get("Str_Settings_General_Exit_HoldOnError"),
+            NonInteractiveExitBehaviors.AutoClose => Loc.Get("Str_Settings_General_Exit_AutoClose"),
+            _ => Loc.Get("Str_Settings_General_Exit_AlwaysHold"),
         };
-        _ = PersistSettings($"✓ 非交互结束后已设为「{label}」");
+        _ = PersistSettings(Loc.Format("Str_Settings_Status_ExitChanged", label));
     }
 
     private void OnGeneralToggleClick(object sender, RoutedEventArgs e)
@@ -576,7 +648,7 @@ public partial class SettingsWindow : Window
             return;
         }
 
-        _ = PersistSettings("✓ 已保存");
+        _ = PersistSettings(Loc.Get("Str_Settings_Status_Saved"));
     }
 
     private void OnPresetFilterChecked(object sender, RoutedEventArgs e)
@@ -615,13 +687,15 @@ public partial class SettingsWindow : Window
         if (!desired && _customTargetCount == 0 && _presets.Count(p => p.Enabled) <= 1)
         {
             checkbox.IsChecked = true;
-            ShowSidebarStatus("请至少保留一个启用的 Agent。", isError: true);
+            ShowSidebarStatus(Loc.Get("Str_Settings_Agents_Status_KeepOne"), isError: true);
             return;
         }
 
         item.Enabled = desired;
         checkbox.IsChecked = desired;
-        _ = PersistSettings(desired ? $"✓ 已启用 {item.DisplayName}" : $"✓ 已禁用 {item.DisplayName}");
+        _ = PersistSettings(desired
+            ? Loc.Format("Str_Settings_Agents_Status_Enabled", item.DisplayName)
+            : Loc.Format("Str_Settings_Agents_Status_Disabled", item.DisplayName));
     }
 
     private void OnPresetOverrideChanged(object sender, TextChangedEventArgs e)
@@ -646,7 +720,7 @@ public partial class SettingsWindow : Window
         ProbePresetItem(selected, useDraftExecutable: false);
         RenderProbeBanner(selected);
 
-        if (PersistSettings($"✓ 已保存 {selected.DisplayName} 配置"))
+        if (PersistSettings(Loc.Format("Str_Settings_Agents_Status_SavedConfig", selected.DisplayName)))
         {
             UpdatePresetDetail();
         }
@@ -692,7 +766,9 @@ public partial class SettingsWindow : Window
             RenderProbeBanner(selected);
         }
 
-        ShowSidebarStatus($"已检测到 {detectedCount} / {_presets.Count} 个 Agent", isError: false);
+        ShowSidebarStatus(
+            Loc.Format("Str_Settings_Agents_Status_DetectedCount", detectedCount, _presets.Count),
+            isError: false);
     }
 
     private void OnMovePresetUpClick(object sender, RoutedEventArgs e)
@@ -712,7 +788,7 @@ public partial class SettingsWindow : Window
         _visiblePresets.Move(idx, idx - 1);
         PresetsListBox.SelectedIndex = idx - 1;
         UpdatePresetDetail();
-        _ = PersistSettings("✓ 已保存排序");
+        _ = PersistSettings(Loc.Get("Str_Settings_Agents_Status_OrderSaved"));
     }
 
     private void OnMovePresetDownClick(object sender, RoutedEventArgs e)
@@ -732,7 +808,7 @@ public partial class SettingsWindow : Window
         _visiblePresets.Move(idx, idx + 1);
         PresetsListBox.SelectedIndex = idx + 1;
         UpdatePresetDetail();
-        _ = PersistSettings("✓ 已保存排序");
+        _ = PersistSettings(Loc.Get("Str_Settings_Agents_Status_OrderSaved"));
     }
 
     private void UpdatePresetModelsDescription(EditablePresetItem selected)
@@ -744,7 +820,7 @@ public partial class SettingsWindow : Window
 
         if (selected.IsDesktopApp)
         {
-            PresetModelsDescText.Text = "配置后可在发射框底部快速切换；未选择时跟随应用默认模型。";
+            PresetModelsDescText.Text = Loc.Get("Str_Settings_Agents_Models_DescDesktop");
             return;
         }
 
@@ -755,11 +831,11 @@ public partial class SettingsWindow : Window
         if (supportedModeLabels.Length > 0)
         {
             var modesText = string.Join(" / ", supportedModeLabels);
-            PresetModelsDescText.Text = $"配置后可在发射框选择模型（适用于 {modesText} 模式）；未选择时跟随默认模型。";
+            PresetModelsDescText.Text = Loc.Format("Str_Settings_Agents_Models_DescCliModes", modesText);
         }
         else
         {
-            PresetModelsDescText.Text = "配置后可在发射框底部快速切换；未选择时跟随默认模型。";
+            PresetModelsDescText.Text = Loc.Get("Str_Settings_Agents_Models_DescCliDefault");
         }
     }
 
@@ -806,7 +882,7 @@ public partial class SettingsWindow : Window
 
         _isSyncingModels = false;
         SyncModelsButton.IsEnabled = true;
-        SyncModelsButton.Content = "从本地同步";
+        SyncModelsButton.Content = Loc.Get("Str_Settings_Agents_Models_Sync");
     }
 
     private void CloseModelSyncPicker()
@@ -855,7 +931,7 @@ public partial class SettingsWindow : Window
     private void UpdateApplySyncedModelsButtonLabel()
     {
         var checkedCount = _allDiscoveredModels.Count(m => m.IsChecked);
-        ApplySyncedModelsButton.Content = $"应用选中 ({checkedCount})";
+        ApplySyncedModelsButton.Content = Loc.Format("Str_Settings_Agents_Models_ApplyCount", checkedCount);
         foreach (var group in _filteredDiscoveredGroups)
         {
             group.NotifySelectionChanged();
@@ -872,7 +948,7 @@ public partial class SettingsWindow : Window
         CancelModelSync();
         _isSyncingModels = true;
         SyncModelsButton.IsEnabled = false;
-        SyncModelsButton.Content = "同步中…";
+        SyncModelsButton.Content = Loc.Get("Str_Settings_Agents_Models_Syncing");
 
         var targetId = selected.Id;
         var cts = new CancellationTokenSource();
@@ -889,7 +965,11 @@ public partial class SettingsWindow : Window
         }
         catch (Exception exception)
         {
-            result = new ModelDiscoveryResult(false, [], string.Empty, $"同步失败：{exception.Message}");
+            result = new ModelDiscoveryResult(
+                false,
+                [],
+                string.Empty,
+                Loc.Format("Str_Settings_Agents_Models_SyncFailed", exception.Message));
         }
         finally
         {
@@ -899,7 +979,7 @@ public partial class SettingsWindow : Window
                 _modelSyncCts = null;
                 _isSyncingModels = false;
                 SyncModelsButton.IsEnabled = true;
-                SyncModelsButton.Content = "从本地同步";
+                SyncModelsButton.Content = Loc.Get("Str_Settings_Agents_Models_Sync");
             }
         }
 
@@ -911,7 +991,9 @@ public partial class SettingsWindow : Window
 
         if (!result.Succeeded || result.Models.Count == 0)
         {
-            ShowSidebarStatus(result.ErrorMessage ?? "未获取到本机可用模型。", isError: true);
+            ShowSidebarStatus(
+                result.ErrorMessage ?? Loc.Get("Str_Settings_Agents_Models_SyncEmpty"),
+                isError: true);
             return;
         }
 
@@ -930,13 +1012,18 @@ public partial class SettingsWindow : Window
             var provider = ModelSelectionHelper.FormatProviderHint(model.Id);
             _allDiscoveredModels.Add(new SyncModelChoice(
                 Option: model,
-                ProviderName: string.IsNullOrEmpty(provider) ? "其他" : provider,
+                ProviderName: string.IsNullOrEmpty(provider)
+                    ? Loc.Get("Str_Settings_Agents_Models_OtherProvider")
+                    : provider,
                 DisplayName: shortName,
                 SubHint: subHint,
                 IsChecked: existingIds.Contains(model.Id)));
         }
 
-        ModelSyncSummaryText.Text = $"已从{result.SourceLabel}获取到 {result.Models.Count} 个可用模型，按 Provider 分组显示：";
+        ModelSyncSummaryText.Text = Loc.Format(
+            "Str_Settings_Agents_Models_SyncSummary",
+            result.SourceLabel,
+            result.Models.Count);
         ModelSyncSearchBox.Text = string.Empty;
         ModelSyncSearchPlaceholder.Visibility = Visibility.Visible;
         RefreshFilteredDiscoveredModels();
@@ -1047,7 +1134,7 @@ public partial class SettingsWindow : Window
         selected.SetCommittedModels(nextModels);
         CloseModelSyncPicker();
         RebuildConfiguredModelsList(selected);
-        _ = PersistSettings($"✓ 已更新 {selected.DisplayName} 常用模型（{nextModels.Count} 个）");
+        _ = PersistSettings(Loc.Format("Str_Settings_Agents_Models_StatusUpdated", selected.DisplayName, nextModels.Count));
     }
 
     private void OnManualModelIdTextChanged(object sender, TextChangedEventArgs e)
@@ -1078,14 +1165,14 @@ public partial class SettingsWindow : Window
         var normalized = ModelSelectionHelper.NormalizeProviderModel(ManualModelIdBox.Text);
         if (string.IsNullOrEmpty(normalized))
         {
-            ShowSidebarStatus("模型格式需为 provider/model（例如 deepseek/deepseek-flash）。", isError: true);
+            ShowSidebarStatus(Loc.Get("Str_Settings_Agents_Models_InvalidFormat"), isError: true);
             ManualModelIdBox.Focus();
             return;
         }
 
         if (selected.CommittedModels.Any(m => string.Equals(m.Id, normalized, StringComparison.OrdinalIgnoreCase)))
         {
-            ShowSidebarStatus($"模型 \"{normalized}\" 已在列表中。", isError: true);
+            ShowSidebarStatus(Loc.Format("Str_Settings_Agents_Models_Duplicate", normalized), isError: true);
             return;
         }
 
@@ -1097,7 +1184,7 @@ public partial class SettingsWindow : Window
         ManualModelIdBox.Text = string.Empty;
         ManualModelIdPlaceholder.Visibility = Visibility.Visible;
         RebuildConfiguredModelsList(selected);
-        _ = PersistSettings($"✓ 已添加模型 {ModelSelectionHelper.FormatShortDisplayName(normalized)}");
+        _ = PersistSettings(Loc.Format("Str_Settings_Agents_Models_StatusAdded", ModelSelectionHelper.FormatShortDisplayName(normalized)));
     }
 
     private void OnMoveModelUpClick(object sender, RoutedEventArgs e)
@@ -1118,7 +1205,7 @@ public partial class SettingsWindow : Window
         (list[idx - 1], list[idx]) = (list[idx], list[idx - 1]);
         selected.SetCommittedModels(list);
         RebuildConfiguredModelsList(selected);
-        _ = PersistSettings("✓ 已保存模型排序");
+        _ = PersistSettings(Loc.Get("Str_Settings_Agents_Models_StatusOrderSaved"));
     }
 
     private void OnMoveModelDownClick(object sender, RoutedEventArgs e)
@@ -1139,7 +1226,7 @@ public partial class SettingsWindow : Window
         (list[idx], list[idx + 1]) = (list[idx + 1], list[idx]);
         selected.SetCommittedModels(list);
         RebuildConfiguredModelsList(selected);
-        _ = PersistSettings("✓ 已保存模型排序");
+        _ = PersistSettings(Loc.Get("Str_Settings_Agents_Models_StatusOrderSaved"));
     }
 
     private void OnRemoveModelClick(object sender, RoutedEventArgs e)
@@ -1160,7 +1247,7 @@ public partial class SettingsWindow : Window
 
         selected.SetCommittedModels(list);
         RebuildConfiguredModelsList(selected);
-        _ = PersistSettings("✓ 已移除模型");
+        _ = PersistSettings(Loc.Get("Str_Settings_Agents_Models_StatusRemoved"));
     }
 
     private void OnClearModelsClick(object sender, RoutedEventArgs e)
@@ -1173,7 +1260,7 @@ public partial class SettingsWindow : Window
         selected.SetCommittedModels([]);
         CloseModelSyncPicker();
         RebuildConfiguredModelsList(selected);
-        _ = PersistSettings($"✓ 已清空 {selected.DisplayName} 常用模型");
+        _ = PersistSettings(Loc.Format("Str_Settings_Agents_Models_StatusCleared", selected.DisplayName));
     }
 
     private void OnTemplateSelectionChanged(object sender, SelectionChangedEventArgs e) => UpdateTemplateEditor();
@@ -1226,7 +1313,7 @@ public partial class SettingsWindow : Window
 
         if (string.IsNullOrWhiteSpace(trigger) || trigger.Length < 2 || trigger.Any(char.IsWhiteSpace))
         {
-            SetTemplateValidationError("触发词无效：需以 / 开头且不含空格。");
+            SetTemplateValidationError(Loc.Get("Str_Settings_Templates_Err_InvalidTrigger"));
             TemplateTriggerBox.Focus();
             return;
         }
@@ -1237,7 +1324,7 @@ public partial class SettingsWindow : Window
             string.Equals(other.CommittedTrigger, trigger, StringComparison.OrdinalIgnoreCase));
         if (duplicateExists)
         {
-            SetTemplateValidationError($"触发词 \"{trigger}\" 与已有模板重复。");
+            SetTemplateValidationError(Loc.Format("Str_Settings_Templates_Err_DuplicateTrigger", trigger));
             TemplateTriggerBox.Focus();
             return;
         }
@@ -1245,7 +1332,7 @@ public partial class SettingsWindow : Window
         var body = selected.DraftBody.Replace("\r\n", "\n", StringComparison.Ordinal).Trim();
         if (string.IsNullOrWhiteSpace(body))
         {
-            SetTemplateValidationError("模板正文不能为空。");
+            SetTemplateValidationError(Loc.Get("Str_Settings_Templates_Err_EmptyBody"));
             TemplateBodyBox.Focus();
             return;
         }
@@ -1257,7 +1344,7 @@ public partial class SettingsWindow : Window
 
         selected.CommitDraft(trigger, title, description, body);
 
-        if (PersistCommittedTemplates($"✓ 已保存 {trigger}"))
+        if (PersistCommittedTemplates(Loc.Format("Str_Settings_Templates_Status_Saved", trigger)))
         {
             UpdateTemplateEditor();
         }
@@ -1294,7 +1381,7 @@ public partial class SettingsWindow : Window
         _templates.Move(idx, idx - 1);
         TemplatesListBox.SelectedIndex = idx - 1;
         UpdateTemplateEditor();
-        _ = PersistCommittedTemplates("✓ 已保存模板顺序");
+        _ = PersistCommittedTemplates(Loc.Get("Str_Settings_Templates_Status_OrderSaved"));
     }
 
     private void OnMoveTemplateDownClick(object sender, RoutedEventArgs e)
@@ -1308,7 +1395,7 @@ public partial class SettingsWindow : Window
         _templates.Move(idx, idx + 1);
         TemplatesListBox.SelectedIndex = idx + 1;
         UpdateTemplateEditor();
-        _ = PersistCommittedTemplates("✓ 已保存模板顺序");
+        _ = PersistCommittedTemplates(Loc.Get("Str_Settings_Templates_Status_OrderSaved"));
     }
 
     private void OnDeleteTemplateClick(object sender, RoutedEventArgs e)
@@ -1326,7 +1413,7 @@ public partial class SettingsWindow : Window
 
         if (!target.IsNewDraft)
         {
-            _ = PersistCommittedTemplates($"✓ 已删除 {target.CommittedTrigger}");
+            _ = PersistCommittedTemplates(Loc.Format("Str_Settings_Templates_Status_Deleted", target.CommittedTrigger));
         }
     }
 
@@ -1350,7 +1437,7 @@ public partial class SettingsWindow : Window
     {
         var reloaded = _onReloadFromDisk();
         LoadSnapshotIntoUi(reloaded);
-        ShowSidebarStatus("✓ 已从磁盘重读配置", isError: false);
+        ShowSidebarStatus(Loc.Get("Str_Settings_Status_Reloaded"), isError: false);
     }
 
     private void OnWindowPreviewKeyDown(object sender, System.Windows.Input.KeyEventArgs e)
@@ -1400,7 +1487,7 @@ public partial class SettingsWindow : Window
 
         public event PropertyChangedEventHandler? PropertyChanged;
 
-        public TargetProfile Preset { get; init; } = new();
+        public TargetProfile Preset { get; private set; } = new();
         public string Id => Preset.Id;
         public string DisplayName => Preset.DisplayName;
         public string Description => Preset.Description;
@@ -1408,11 +1495,29 @@ public partial class SettingsWindow : Window
         public string? ProtocolScheme => Preset.ProtocolScheme;
         public bool IsDesktopApp => Preset.IsDesktopApp;
         public bool SupportsModelSelection => Preset.SupportsAnyModelSelection;
-        public string KindBadgeText => IsDesktopApp ? "桌面" : "CLI";
-        public string DetailKindBadgeText => IsDesktopApp ? "桌面应用" : "终端 CLI";
+        public string KindBadgeText => IsDesktopApp
+            ? Loc.Get("Str_Settings_Agents_Badge_DesktopShort")
+            : Loc.Get("Str_Settings_Agents_Badge_CliShort");
+        public string DetailKindBadgeText => IsDesktopApp
+            ? Loc.Get("Str_Settings_Agents_Badge_DesktopDetail")
+            : Loc.Get("Str_Settings_Agents_Badge_CliDetail");
         public IReadOnlyList<ModelOption> CommittedModels => _committedModels;
         public string? LastModelId => _lastModelId;
         public string? LastLaunchModeId => _lastLaunchModeId;
+
+        public void ApplyLocalizedMetadata(TargetProfile localizedPreset)
+        {
+            Preset = localizedPreset;
+            RefreshLocalizedStrings();
+        }
+
+        public void RefreshLocalizedStrings()
+        {
+            OnPropertyChanged(nameof(Description));
+            OnPropertyChanged(nameof(KindBadgeText));
+            OnPropertyChanged(nameof(DetailKindBadgeText));
+            OnPropertyChanged(nameof(StatusBadgeText));
+        }
 
         public void SetCommittedModels(IReadOnlyList<ModelOption> models)
         {
@@ -1461,7 +1566,9 @@ public partial class SettingsWindow : Window
 
         public Visibility DirtyBadgeVisibility => IsDirty ? Visibility.Visible : Visibility.Collapsed;
 
-        public string StatusBadgeText => _isDetected ? "已安装" : "未检测到";
+        public string StatusBadgeText => _isDetected
+            ? Loc.Get("Str_Settings_Agents_Badge_Installed")
+            : Loc.Get("Str_Settings_Agents_Badge_NotFound");
 
         public void UpdateDraft(string executableOverride, string extraArgsText)
         {
@@ -1562,10 +1669,23 @@ public partial class SettingsWindow : Window
              !string.Equals(_draftDescription, _committedDescription, StringComparison.Ordinal) ||
              !string.Equals(NormalizeNewLines(_draftBody), NormalizeNewLines(_committedBody), StringComparison.Ordinal));
 
-        public string DisplayTrigger => string.IsNullOrWhiteSpace(_draftTrigger) ? "/新模板" : _draftTrigger;
-        public string DisplayTitle => string.IsNullOrWhiteSpace(_draftTitle) ? "未命名模板" : _draftTitle;
-        public string DraftBadgeText => _isNewDraft ? "草稿" : "未保存";
+        public string DisplayTrigger => string.IsNullOrWhiteSpace(_draftTrigger)
+            ? Loc.Get("Str_Settings_Templates_DefaultTrigger")
+            : _draftTrigger;
+        public string DisplayTitle => string.IsNullOrWhiteSpace(_draftTitle)
+            ? Loc.Get("Str_Settings_Templates_Untitled")
+            : _draftTitle;
+        public string DraftBadgeText => _isNewDraft
+            ? Loc.Get("Str_Settings_Templates_Badge_Draft")
+            : Loc.Get("Str_Settings_Templates_Badge_Unsaved");
         public Visibility DraftBadgeVisibility => (_isNewDraft || IsDirty) ? Visibility.Visible : Visibility.Collapsed;
+
+        public void RefreshLocalizedStrings()
+        {
+            OnPropertyChanged(nameof(DisplayTrigger));
+            OnPropertyChanged(nameof(DisplayTitle));
+            OnPropertyChanged(nameof(DraftBadgeText));
+        }
 
         public void UpdateDraft(string trigger, string title, string description, string body)
         {
@@ -1629,11 +1749,12 @@ public partial class SettingsWindow : Window
 
         public static EditableTemplate CreateNewDraft()
         {
-            var defaultBody = "请处理以下内容：\n{{files}}\n{{input}}".Replace("\n", Environment.NewLine, StringComparison.Ordinal);
+            var defaultBody = (Loc.Get("Str_Settings_Templates_DefaultBody") + "\n{{files}}\n{{input}}")
+                .Replace("\n", Environment.NewLine, StringComparison.Ordinal);
             return new EditableTemplate
             {
-                _draftTrigger = "/新模板",
-                _draftTitle = "自定义模板",
+                _draftTrigger = Loc.Get("Str_Settings_Templates_DefaultTrigger"),
+                _draftTitle = Loc.Get("Str_Settings_Templates_DefaultTitle"),
                 _draftDescription = string.Empty,
                 _draftBody = defaultBody,
                 _isNewDraft = true,
@@ -1678,7 +1799,9 @@ public partial class SettingsWindow : Window
         public IReadOnlyList<SyncModelChoice> Items { get; }
         public string CountText => Items.Count.ToString();
         public bool AreAllChecked => Items.Count > 0 && Items.All(i => i.IsChecked);
-        public string ToggleGroupLabel => AreAllChecked ? "取消本组" : "全选本组";
+        public string ToggleGroupLabel => AreAllChecked
+            ? Loc.Get("Str_Settings_Agents_Models_GroupUnselect")
+            : Loc.Get("Str_Settings_Agents_Models_GroupSelect");
 
         public void NotifySelectionChanged()
         {

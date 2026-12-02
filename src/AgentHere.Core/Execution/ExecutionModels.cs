@@ -21,7 +21,8 @@ public sealed record ExecutionPayload(
     IReadOnlyList<string> Arguments,
     string TargetDisplayName,
     bool HoldOnExit = false,
-    bool HoldOnlyOnError = false);
+    bool HoldOnlyOnError = false,
+    string? Language = null);
 
 public sealed record TerminalLaunchPlan(
     string FileName,
