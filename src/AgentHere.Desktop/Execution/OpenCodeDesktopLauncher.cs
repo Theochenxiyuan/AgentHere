@@ -37,6 +37,12 @@ internal sealed class OpenCodeDesktopLauncher : IDisposable
         var plan = OpenCodeDesktopDeepLinkBuilder.Build(target, invocation, templates);
         var resolvedTarget = ResolveLaunchTarget(target);
 
+        if (invocation.Mode == LaunchMode.OpenAgent)
+        {
+            OpenDeepLink(resolvedTarget, plan.DeepLinkUri, plan.NormalizedDirectory);
+            return;
+        }
+
         try
         {
             var sessionId = await TryCreateAndPromptViaLocalApiAsync(resolvedTarget, plan, cancellationToken)

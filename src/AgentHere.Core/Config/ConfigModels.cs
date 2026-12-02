@@ -13,6 +13,49 @@ public static class TargetTransports
         !string.Equals(transport, TerminalCli, StringComparison.OrdinalIgnoreCase);
 }
 
+public sealed record TargetLaunchCapabilities(
+    bool SupportsAutoSend,
+    bool SupportsPrefillOnOpen)
+{
+    public static TargetLaunchCapabilities For(TargetProfile target)
+    {
+        ArgumentNullException.ThrowIfNull(target);
+
+        if (string.Equals(target.Transport, TargetTransports.OpenCodeDesktop, StringComparison.OrdinalIgnoreCase))
+        {
+            return new TargetLaunchCapabilities(
+                SupportsAutoSend: true,
+                SupportsPrefillOnOpen: true);
+        }
+
+        if (string.Equals(target.Transport, TargetTransports.OpenChamberDesktop, StringComparison.OrdinalIgnoreCase))
+        {
+            return new TargetLaunchCapabilities(
+                SupportsAutoSend: true,
+                SupportsPrefillOnOpen: false);
+        }
+
+        if (string.Equals(target.PromptMode, "deeplink-prefill", StringComparison.OrdinalIgnoreCase))
+        {
+            return new TargetLaunchCapabilities(
+                SupportsAutoSend: false,
+                SupportsPrefillOnOpen: true);
+        }
+
+        if (string.Equals(target.PromptMode, "clipboard", StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(target.PromptMode, "none", StringComparison.OrdinalIgnoreCase))
+        {
+            return new TargetLaunchCapabilities(
+                SupportsAutoSend: false,
+                SupportsPrefillOnOpen: false);
+        }
+
+        return new TargetLaunchCapabilities(
+            SupportsAutoSend: true,
+            SupportsPrefillOnOpen: false);
+    }
+}
+
 public sealed record TargetProfile
 {
     public string Id { get; init; } = string.Empty;
@@ -32,6 +75,9 @@ public sealed record TargetProfile
 
     [JsonIgnore]
     public bool HasExecutableOverride { get; init; }
+
+    [JsonIgnore]
+    public TargetLaunchCapabilities LaunchCapabilities => TargetLaunchCapabilities.For(this);
 }
 
 public sealed record PresetTargetConfig

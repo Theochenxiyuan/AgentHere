@@ -484,12 +484,30 @@
                                            Margin="4,0,0,0" />
                             </StackPanel>
 
-                            <Button Style="{StaticResource PrimaryButtonStyle}"
+                            <Button x:Name="OpenAgentButton"
+                                    Style="{StaticResource SecondaryButtonStyle}"
+                                    Focusable="False"
+                                    Padding="10,4.5"
+                                    Margin="0,0,7,0"
+                                    ToolTip="在当前目录直接打开目标 (Ctrl+Enter)"
+                                    Click="OnOpenAgentButtonClick">
+                                <TextBlock x:Name="OpenAgentButtonText"
+                                           Text="打开 Agent"
+                                           FontFamily="Segoe UI, Microsoft YaHei UI"
+                                           FontSize="12"
+                                           FontWeight="Medium"
+                                           VerticalAlignment="Center" />
+                            </Button>
+
+                            <Button x:Name="SendTaskButton"
+                                    Style="{StaticResource PrimaryButtonStyle}"
                                     Focusable="False"
                                     Padding="12,5.5"
-                                    Click="OnLaunchButtonClick">
+                                    ToolTip="立即发送当前内容并开始执行 (Enter)"
+                                    Click="OnSendTaskButtonClick">
                                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                    <TextBlock Text="发射"
+                                    <TextBlock x:Name="SendTaskButtonText"
+                                               Text="发送任务"
                                                FontFamily="Segoe UI, Microsoft YaHei UI"
                                                FontSize="12"
                                                FontWeight="SemiBold"

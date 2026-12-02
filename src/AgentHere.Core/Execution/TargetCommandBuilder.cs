@@ -24,11 +24,18 @@ public sealed class TargetCommandBuilder
             throw new NotSupportedException($"Unsupported target transport '{target.Transport}'.");
         }
 
-        var composedPrompt = PromptComposer.Compose(
-            invocation.Cwd,
-            invocation.SelectedPaths,
-            invocation.Prompt,
-            templates);
+        var shouldPassPrompt =
+            invocation.Mode == LaunchMode.SendTask &&
+            !string.Equals(target.PromptMode, "clipboard", StringComparison.OrdinalIgnoreCase) &&
+            !string.Equals(target.PromptMode, "none", StringComparison.OrdinalIgnoreCase);
+
+        var composedPrompt = shouldPassPrompt
+            ? PromptComposer.Compose(
+                invocation.Cwd,
+                invocation.SelectedPaths,
+                invocation.Prompt,
+                templates)
+            : string.Empty;
 
         var resolved = _shimResolver.Resolve(target.Executable);
         var args = new List<string>(resolved.PrefixArguments.Count + target.ExtraArgs.Count + 2);

@@ -38,16 +38,19 @@ internal sealed class OpenChamberDesktopLauncher : IDisposable
         CancellationToken cancellationToken = default)
     {
         var sessionRequest = OpenChamberLaunchHelper.BuildSessionRequest(invocation, templates);
+        var effectiveRequest = invocation.Mode == LaunchMode.OpenAgent
+            ? sessionRequest with { ComposedPrompt = string.Empty }
+            : sessionRequest;
         var launchTarget = ResolveLaunchTarget(target);
 
-        var config = await EnsureLocalServerReadyAsync(launchTarget, sessionRequest.NormalizedDirectory, cancellationToken)
+        var config = await EnsureLocalServerReadyAsync(launchTarget, effectiveRequest.NormalizedDirectory, cancellationToken)
             .ConfigureAwait(false);
 
-        var created = await CreateSessionAsync(config, sessionRequest, cancellationToken)
+        var created = await CreateSessionAsync(config, effectiveRequest, cancellationToken)
             .ConfigureAwait(false);
 
         var sessionUri = OpenChamberLaunchHelper.BuildSessionDeepLink(target, created.SessionId);
-        OpenDeepLink(launchTarget, sessionUri, sessionRequest.NormalizedDirectory);
+        OpenDeepLink(launchTarget, sessionUri, effectiveRequest.NormalizedDirectory);
     }
 
     private async Task<OpenChamberLocalConfig> EnsureLocalServerReadyAsync(

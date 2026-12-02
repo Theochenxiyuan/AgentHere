@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.IO;
 using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
 using System.Windows;
 using AgentHere.Core.Activation;
 using AgentHere.Core.Config;
@@ -157,11 +158,29 @@ public partial class App : System.Windows.Application
             return;
         }
 
+        var capabilities = target.LaunchCapabilities;
+        var effectivePayload = capabilities.SupportsAutoSend
+            ? payload
+            : payload with { Mode = LaunchMode.OpenAgent };
+
+        if (effectivePayload.Mode == LaunchMode.OpenAgent && !capabilities.SupportsPrefillOnOpen)
+        {
+            var composedPrompt = PromptComposer.Compose(
+                effectivePayload.Cwd,
+                effectivePayload.SelectedPaths,
+                effectivePayload.Prompt,
+                _config.Templates);
+            if (!string.IsNullOrWhiteSpace(composedPrompt))
+            {
+                TryCopyTextToClipboard(composedPrompt);
+            }
+        }
+
         if (string.Equals(target.Transport, TargetTransports.OpenCodeDesktop, StringComparison.OrdinalIgnoreCase))
         {
             if (_openCodeDesktopLauncher is not null)
             {
-                await _openCodeDesktopLauncher.LaunchAsync(target, payload, _config.Templates);
+                await _openCodeDesktopLauncher.LaunchAsync(target, effectivePayload, _config.Templates);
             }
 
             return;
@@ -171,13 +190,33 @@ public partial class App : System.Windows.Application
         {
             if (_openChamberDesktopLauncher is not null)
             {
-                await _openChamberDesktopLauncher.LaunchAsync(target, payload, _config.Templates);
+                await _openChamberDesktopLauncher.LaunchAsync(target, effectivePayload, _config.Templates);
             }
 
             return;
         }
 
-        _terminalLauncher?.Launch(target, payload, _config.Templates);
+        _terminalLauncher?.Launch(target, effectivePayload, _config.Templates);
+    }
+
+    private static void TryCopyTextToClipboard(string text)
+    {
+        for (var attempt = 0; attempt < 3; attempt++)
+        {
+            try
+            {
+                System.Windows.Clipboard.SetText(text);
+                return;
+            }
+            catch (ExternalException) when (attempt < 2)
+            {
+                Thread.Sleep(20);
+            }
+            catch (ExternalException)
+            {
+                return;
+            }
+        }
     }
 
     private void HandleTargetChanged(string targetId)

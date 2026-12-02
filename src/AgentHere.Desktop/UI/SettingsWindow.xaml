@@ -29,7 +29,6 @@
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="*" />
                     <RowDefinition Height="Auto" />
-                    <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
 
                 <StackPanel Grid.Row="0" Margin="8,0,0,16">
@@ -60,22 +59,13 @@
                         Grid.Row="2"
                         CornerRadius="6"
                         Padding="8,6"
-                        Margin="0,0,0,8"
+                        Margin="0"
                         BorderThickness="1"
                         Visibility="Collapsed">
                     <TextBlock x:Name="SidebarStatusText"
                                FontSize="11"
                                TextWrapping="Wrap" />
                 </Border>
-
-                <Button Grid.Row="3"
-                        Style="{StaticResource NavButtonStyle}"
-                        Foreground="{DynamicResource TextMuted}"
-                        FontSize="11.5"
-                        Padding="8,6"
-                        Margin="0"
-                        Content="打开配置目录 ↗"
-                        Click="OnOpenConfigDirectoryClick" />
             </Grid>
         </Border>
 

@@ -187,6 +187,7 @@ public partial class PromptLauncherWindow : Window
         CloseAllPopups();
         CloseTemplatePanel();
         HideStatusBanner();
+        UpdateActionButtons();
         UpdateLayout();
     }
 
@@ -244,23 +245,31 @@ public partial class PromptLauncherWindow : Window
         TargetDropdownPopup.IsOpen = false;
     }
 
-    private void SubmitPrompt()
+    private TargetProfile? GetSelectedTarget() =>
+        _targets.FirstOrDefault(t =>
+            string.Equals(t.Id, _selectedTargetId, StringComparison.OrdinalIgnoreCase))
+        ?? _targets.FirstOrDefault();
+
+    private void SubmitPrompt(LaunchMode requestedMode)
     {
-        var target = _targets.FirstOrDefault(t =>
-                         string.Equals(t.Id, _selectedTargetId, StringComparison.OrdinalIgnoreCase))
-                     ?? _targets.FirstOrDefault();
+        var target = GetSelectedTarget();
         if (target is null)
         {
             ShowStatusBanner("没有可用的 Agent，请在设置中启用至少一个。");
             return;
         }
 
+        var effectiveMode = target.LaunchCapabilities.SupportsAutoSend
+            ? requestedMode
+            : LaunchMode.OpenAgent;
+
         var selectedPaths = _capsules.Select(c => c.FullPath).ToArray();
         var payload = new InvocationPayload(
             Cwd: _workingDirectory,
             SelectedPaths: selectedPaths,
             Prompt: PromptTextBox.Text,
-            TargetId: target.Id);
+            TargetId: target.Id,
+            Mode: effectiveMode);
 
         HideLauncher();
         _ = ExecuteLaunchAsync(target, payload);
@@ -341,6 +350,43 @@ public partial class PromptLauncherWindow : Window
         SelectedTargetIconPath.Data = active?.IsDesktopApp == true
             ? DesktopTargetIconGeometry
             : TerminalTargetIconGeometry;
+        UpdateActionButtons();
+    }
+
+    private void UpdateActionButtons()
+    {
+        var target = GetSelectedTarget();
+        var capabilities = target?.LaunchCapabilities
+            ?? new TargetLaunchCapabilities(SupportsAutoSend: true, SupportsPrefillOnOpen: false);
+        var hasContent = !string.IsNullOrWhiteSpace(PromptTextBox.Text) || _capsules.Count > 0;
+
+        if (capabilities.SupportsAutoSend)
+        {
+            OpenAgentButton.Visibility = Visibility.Visible;
+            OpenAgentButtonText.Text = "打开 Agent";
+            OpenAgentButton.ToolTip = hasContent
+                ? (capabilities.SupportsPrefillOnOpen
+                    ? "打开目标并预填当前内容，不自动发送 (Ctrl+Enter)"
+                    : "打开目标并将当前内容复制到剪贴板，不自动发送 (Ctrl+Enter)")
+                : "在当前目录直接打开目标 (Ctrl+Enter)";
+
+            SendTaskButtonText.Text = "发送任务";
+            SendTaskButton.ToolTip = hasContent
+                ? "立即发送当前内容并开始执行 (Enter)"
+                : "在当前目录打开目标 (Enter)";
+        }
+        else
+        {
+            OpenAgentButton.Visibility = Visibility.Collapsed;
+            SendTaskButtonText.Text = hasContent
+                ? (capabilities.SupportsPrefillOnOpen ? "打开并预填" : "复制并打开")
+                : "打开 Agent";
+            SendTaskButton.ToolTip = hasContent
+                ? (capabilities.SupportsPrefillOnOpen
+                    ? "打开目标并预填当前内容，不自动发送 (Enter)"
+                    : "打开目标并将当前内容复制到剪贴板，不自动发送 (Enter)")
+                : "在当前目录直接打开目标 (Enter)";
+        }
     }
 
     private void UpdateTemplateSuggestions()
@@ -436,6 +482,7 @@ public partial class PromptLauncherWindow : Window
             ? Visibility.Visible
             : Visibility.Collapsed;
         UpdateTemplateSuggestions();
+        UpdateActionButtons();
     }
 
     private void OnPromptPreviewKeyDown(object sender, System.Windows.Input.KeyEventArgs e)
@@ -483,7 +530,10 @@ public partial class PromptLauncherWindow : Window
             }
 
             e.Handled = true;
-            SubmitPrompt();
+            var mode = Keyboard.Modifiers.HasFlag(ModifierKeys.Control)
+                ? LaunchMode.OpenAgent
+                : LaunchMode.SendTask;
+            SubmitPrompt(mode);
             return;
         }
 
@@ -563,6 +613,7 @@ public partial class PromptLauncherWindow : Window
                 CapsulesScrollViewer.Visibility = _capsules.Count > 0
                     ? Visibility.Visible
                     : Visibility.Collapsed;
+                UpdateActionButtons();
             }
         }
 
@@ -601,9 +652,14 @@ public partial class PromptLauncherWindow : Window
         ApplySelectedTemplate();
     }
 
-    private void OnLaunchButtonClick(object sender, RoutedEventArgs e)
+    private void OnOpenAgentButtonClick(object sender, RoutedEventArgs e)
     {
-        SubmitPrompt();
+        SubmitPrompt(LaunchMode.OpenAgent);
+    }
+
+    private void OnSendTaskButtonClick(object sender, RoutedEventArgs e)
+    {
+        SubmitPrompt(LaunchMode.SendTask);
     }
 
     private void OnCloseButtonClick(object sender, RoutedEventArgs e)

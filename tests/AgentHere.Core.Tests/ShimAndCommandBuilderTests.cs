@@ -195,4 +195,56 @@ public sealed class ShimAndCommandBuilderTests
         Assert.Equal(@"C:\App\AgentHere.Desktop.exe", fallbackPlan.FileName);
         Assert.Equal(["--exec-payload", @"C:\Temp\payload.json"], fallbackPlan.Arguments);
     }
+
+    [Fact]
+    public void TargetCommandBuilder_OpenAgentMode_OmitsPromptArgumentsButKeepsExtraArgs()
+    {
+        var env = new FakeCommandEnvironment();
+        env.SetEnv("PATH", @"C:\Tools");
+        env.AddFile(@"C:\Tools\opencode.exe");
+
+        var builder = new TargetCommandBuilder(new WindowsCommandShimResolver(env));
+        var target = DefaultConfigFactory.CreateBuiltInPresets().Single(t => t.Id == "opencode") with
+        {
+            ExtraArgs = ["--model", "gpt-5"],
+        };
+
+        var payload = builder.Build(
+            target,
+            new InvocationPayload(
+                @"D:\Work\demo",
+                [@"D:\Work\demo\app.ts"],
+                "解释 app.ts",
+                "opencode",
+                LaunchMode.OpenAgent));
+
+        Assert.Equal(@"C:\Tools\opencode.exe", payload.FileName);
+        Assert.Equal(["--model", "gpt-5"], payload.Arguments);
+    }
+
+    [Fact]
+    public void TargetLaunchCapabilities_ReflectsTransportAndPromptMode()
+    {
+        var presets = DefaultConfigFactory.CreateBuiltInPresets();
+        var pi = presets.Single(t => t.Id == "pi");
+        var openCodeDesktop = presets.Single(t => t.Id == "opencode-desktop");
+        var openChamber = presets.Single(t => t.Id == "openchamber");
+
+        Assert.True(pi.LaunchCapabilities.SupportsAutoSend);
+        Assert.False(pi.LaunchCapabilities.SupportsPrefillOnOpen);
+
+        Assert.True(openCodeDesktop.LaunchCapabilities.SupportsAutoSend);
+        Assert.True(openCodeDesktop.LaunchCapabilities.SupportsPrefillOnOpen);
+
+        Assert.True(openChamber.LaunchCapabilities.SupportsAutoSend);
+        Assert.False(openChamber.LaunchCapabilities.SupportsPrefillOnOpen);
+
+        var clipboardOnly = pi with { PromptMode = "clipboard" };
+        Assert.False(clipboardOnly.LaunchCapabilities.SupportsAutoSend);
+        Assert.False(clipboardOnly.LaunchCapabilities.SupportsPrefillOnOpen);
+
+        var prefillOnly = openCodeDesktop with { Transport = "desktop-deeplink", PromptMode = "deeplink-prefill" };
+        Assert.False(prefillOnly.LaunchCapabilities.SupportsAutoSend);
+        Assert.True(prefillOnly.LaunchCapabilities.SupportsPrefillOnOpen);
+    }
 }

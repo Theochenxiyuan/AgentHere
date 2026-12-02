@@ -1,10 +1,17 @@
 namespace AgentHere.Core.Execution;
 
+public enum LaunchMode
+{
+    SendTask = 0,
+    OpenAgent = 1,
+}
+
 public sealed record InvocationPayload(
     string Cwd,
     IReadOnlyList<string> SelectedPaths,
     string Prompt,
-    string TargetId);
+    string TargetId,
+    LaunchMode Mode = LaunchMode.SendTask);
 
 public sealed record ExecutionPayload(
     string Cwd,
