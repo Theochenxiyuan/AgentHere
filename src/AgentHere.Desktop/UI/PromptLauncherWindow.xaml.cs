@@ -19,12 +19,15 @@ public partial class PromptLauncherWindow : Window
     private readonly ThemeManager _themeManager;
     private readonly Func<TargetProfile, InvocationPayload, Task> _onLaunch;
     private readonly Action<string> _onTargetChanged;
+    private readonly Action<string, string?> _onModelChanged;
     private readonly Action _onOpenSettings;
     private readonly Action _onExitApp;
 
     private readonly ObservableCollection<ContextCapsuleItem> _capsules = [];
     private readonly ObservableCollection<TargetOptionItem> _targetOptions = [];
+    private readonly ObservableCollection<ModelOptionItem> _modelOptions = [];
     private readonly ObservableCollection<PromptTemplate> _filteredTemplates = [];
+    private readonly Dictionary<string, string?> _selectedModelsByTarget = new(StringComparer.OrdinalIgnoreCase);
 
     private IReadOnlyList<TargetProfile> _targets = [];
     private IReadOnlyList<PromptTemplate> _templates = [];
@@ -35,17 +38,20 @@ public partial class PromptLauncherWindow : Window
     private bool _suppressDeactivateHide;
     private long _settingsPopupClosedTick;
     private long _targetPopupClosedTick;
+    private long _modelPopupClosedTick;
 
     internal PromptLauncherWindow(
         ThemeManager themeManager,
         Func<TargetProfile, InvocationPayload, Task> onLaunch,
         Action<string> onTargetChanged,
+        Action<string, string?> onModelChanged,
         Action onOpenSettings,
         Action onExitApp)
     {
         _themeManager = themeManager;
         _onLaunch = onLaunch;
         _onTargetChanged = onTargetChanged;
+        _onModelChanged = onModelChanged;
         _onOpenSettings = onOpenSettings;
         _onExitApp = onExitApp;
 
@@ -53,6 +59,7 @@ public partial class PromptLauncherWindow : Window
         Icon = AppIconFactory.CreateWpfIcon(32);
         SelectedCapsulesItems.ItemsSource = _capsules;
         TargetDropdownItems.ItemsSource = _targetOptions;
+        ModelDropdownItems.ItemsSource = _modelOptions;
         TemplateListBox.ItemsSource = _filteredTemplates;
         SettingsDropdownPopup.CustomPopupPlacementCallback = PlaceSettingsPopupRightAligned;
 
@@ -72,6 +79,7 @@ public partial class PromptLauncherWindow : Window
         LauncherShadowEffect.Opacity = isDark ? 0.54 : 0.20;
         SettingsPopupShadowEffect.Opacity = isDark ? 0.46 : 0.16;
         TargetPopupShadowEffect.Opacity = isDark ? 0.46 : 0.16;
+        ModelPopupShadowEffect.Opacity = isDark ? 0.46 : 0.16;
     }
 
     public void PrewarmHidden()
@@ -101,6 +109,16 @@ public partial class PromptLauncherWindow : Window
     {
         _targets = config.Targets;
         _templates = config.Templates;
+
+        _selectedModelsByTarget.Clear();
+        foreach (var target in _targets)
+        {
+            var validLastModel = !string.IsNullOrWhiteSpace(target.LastModelId) &&
+                target.Models.Any(m => string.Equals(m.Id, target.LastModelId, StringComparison.OrdinalIgnoreCase))
+                ? target.Models.First(m => string.Equals(m.Id, target.LastModelId, StringComparison.OrdinalIgnoreCase)).Id
+                : null;
+            _selectedModelsByTarget[target.Id] = validLastModel;
+        }
 
         var preferredId = config.Settings.LastTargetId;
         if (string.IsNullOrWhiteSpace(preferredId) ||
@@ -243,12 +261,31 @@ public partial class PromptLauncherWindow : Window
     {
         SettingsDropdownPopup.IsOpen = false;
         TargetDropdownPopup.IsOpen = false;
+        ModelDropdownPopup.IsOpen = false;
     }
 
     private TargetProfile? GetSelectedTarget() =>
         _targets.FirstOrDefault(t =>
             string.Equals(t.Id, _selectedTargetId, StringComparison.OrdinalIgnoreCase))
         ?? _targets.FirstOrDefault();
+
+    private string? GetEffectiveSelectedModelId(TargetProfile? target)
+    {
+        if (target is null || !target.LaunchCapabilities.SupportsModelSelection || target.Models.Count == 0)
+        {
+            return null;
+        }
+
+        if (!_selectedModelsByTarget.TryGetValue(target.Id, out var selectedId) ||
+            string.IsNullOrWhiteSpace(selectedId))
+        {
+            return null;
+        }
+
+        var matched = target.Models.FirstOrDefault(m =>
+            string.Equals(m.Id, selectedId, StringComparison.OrdinalIgnoreCase));
+        return matched?.Id;
+    }
 
     private void SubmitPrompt(LaunchMode requestedMode)
     {
@@ -263,13 +300,19 @@ public partial class PromptLauncherWindow : Window
             ? requestedMode
             : LaunchMode.OpenAgent;
 
+        if (effectiveMode == LaunchMode.SendTask && !HasPromptContent())
+        {
+            return;
+        }
+
         var selectedPaths = _capsules.Select(c => c.FullPath).ToArray();
         var payload = new InvocationPayload(
             Cwd: _workingDirectory,
             SelectedPaths: selectedPaths,
             Prompt: PromptTextBox.Text,
             TargetId: target.Id,
-            Mode: effectiveMode);
+            Mode: effectiveMode,
+            ModelId: GetEffectiveSelectedModelId(target));
 
         HideLauncher();
         _ = ExecuteLaunchAsync(target, payload);
@@ -350,15 +393,136 @@ public partial class PromptLauncherWindow : Window
         SelectedTargetIconPath.Data = active?.IsDesktopApp == true
             ? DesktopTargetIconGeometry
             : TerminalTargetIconGeometry;
+        RebuildModelOptions();
         UpdateActionButtons();
     }
+
+    private void RebuildModelOptions()
+    {
+        _modelOptions.Clear();
+        var target = GetSelectedTarget();
+        var showModelPicker = target is not null &&
+            target.LaunchCapabilities.SupportsModelSelection &&
+            target.Models.Count > 0;
+
+        ModelDropdownButton.Visibility = showModelPicker ? Visibility.Visible : Visibility.Collapsed;
+        EscHintPanel.Visibility = showModelPicker ? Visibility.Collapsed : Visibility.Visible;
+
+        if (!showModelPicker || target is null)
+        {
+            ModelDropdownPopup.IsOpen = false;
+            return;
+        }
+
+        var activeModelId = GetEffectiveSelectedModelId(target);
+        var isDefaultSelected = string.IsNullOrEmpty(activeModelId);
+
+        _modelOptions.Add(new ModelOptionItem(
+            Id: string.Empty,
+            DisplayName: "默认模型",
+            ProviderHint: "跟随应用默认",
+            ToolTipText: "使用目标应用当前默认模型",
+            IsSelected: isDefaultSelected,
+            CheckVisibility: isDefaultSelected ? Visibility.Visible : Visibility.Collapsed));
+
+        ModelOption? selectedModelOption = null;
+        foreach (var model in target.Models)
+        {
+            var isSelected = !isDefaultSelected &&
+                string.Equals(model.Id, activeModelId, StringComparison.OrdinalIgnoreCase);
+            if (isSelected)
+            {
+                selectedModelOption = model;
+            }
+
+            _modelOptions.Add(new ModelOptionItem(
+                Id: model.Id,
+                DisplayName: ModelSelectionHelper.FormatShortDisplayName(model),
+                ProviderHint: ModelSelectionHelper.FormatProviderHint(model.Id),
+                ToolTipText: model.Id,
+                IsSelected: isSelected,
+                CheckVisibility: isSelected ? Visibility.Visible : Visibility.Collapsed));
+        }
+
+        if (selectedModelOption is null)
+        {
+            SelectedModelNameText.Text = "默认模型";
+            SelectedModelNameText.SetResourceReference(TextBlock.ForegroundProperty, "TextSecondary");
+            ModelDropdownButton.ToolTip = "当前：默认模型（点击或按 Alt+M 切换）";
+        }
+        else
+        {
+            SelectedModelNameText.Text = ModelSelectionHelper.FormatShortDisplayName(selectedModelOption);
+            SelectedModelNameText.SetResourceReference(TextBlock.ForegroundProperty, "TextPrimary");
+            ModelDropdownButton.ToolTip = $"当前模型：{selectedModelOption.Id}（点击或按 Alt+M 切换）";
+        }
+    }
+
+    private void SelectModel(string? modelId)
+    {
+        var target = GetSelectedTarget();
+        if (target is null || !target.LaunchCapabilities.SupportsModelSelection)
+        {
+            return;
+        }
+
+        string? normalized = null;
+        if (!string.IsNullOrWhiteSpace(modelId))
+        {
+            normalized = target.Models
+                .FirstOrDefault(m => string.Equals(m.Id, modelId, StringComparison.OrdinalIgnoreCase))
+                ?.Id;
+        }
+
+        var current = GetEffectiveSelectedModelId(target);
+        if (string.Equals(current, normalized, StringComparison.OrdinalIgnoreCase))
+        {
+            return;
+        }
+
+        _selectedModelsByTarget[target.Id] = normalized;
+        RebuildModelOptions();
+        UpdateActionButtons();
+        _onModelChanged(target.Id, normalized);
+    }
+
+    private void CycleModel(int delta)
+    {
+        var target = GetSelectedTarget();
+        if (target is null || !target.LaunchCapabilities.SupportsModelSelection || target.Models.Count == 0)
+        {
+            return;
+        }
+
+        var totalChoices = target.Models.Count + 1; // index 0 = default (null)
+        var current = GetEffectiveSelectedModelId(target);
+        var currentIndex = 0;
+        if (!string.IsNullOrEmpty(current))
+        {
+            for (var i = 0; i < target.Models.Count; i++)
+            {
+                if (string.Equals(target.Models[i].Id, current, StringComparison.OrdinalIgnoreCase))
+                {
+                    currentIndex = i + 1;
+                    break;
+                }
+            }
+        }
+
+        var nextIndex = (currentIndex + delta + totalChoices) % totalChoices;
+        var nextModelId = nextIndex == 0 ? null : target.Models[nextIndex - 1].Id;
+        SelectModel(nextModelId);
+    }
+
+    private bool HasPromptContent() =>
+        !string.IsNullOrWhiteSpace(PromptTextBox.Text) || _capsules.Count > 0;
 
     private void UpdateActionButtons()
     {
         var target = GetSelectedTarget();
         var capabilities = target?.LaunchCapabilities
             ?? new TargetLaunchCapabilities(SupportsAutoSend: true, SupportsPrefillOnOpen: false);
-        var hasContent = !string.IsNullOrWhiteSpace(PromptTextBox.Text) || _capsules.Count > 0;
+        var hasContent = HasPromptContent();
 
         if (capabilities.SupportsAutoSend)
         {
@@ -370,14 +534,16 @@ public partial class PromptLauncherWindow : Window
                     : "打开目标并将当前内容复制到剪贴板，不自动发送 (Ctrl+Enter)")
                 : "在当前目录直接打开目标 (Ctrl+Enter)";
 
+            SendTaskButton.IsEnabled = hasContent;
             SendTaskButtonText.Text = "发送任务";
             SendTaskButton.ToolTip = hasContent
                 ? "立即发送当前内容并开始执行 (Enter)"
-                : "在当前目录打开目标 (Enter)";
+                : "请先输入指令或选中文件后再发送";
         }
         else
         {
             OpenAgentButton.Visibility = Visibility.Collapsed;
+            SendTaskButton.IsEnabled = true;
             SendTaskButtonText.Text = hasContent
                 ? (capabilities.SupportsPrefillOnOpen ? "打开并预填" : "复制并打开")
                 : "打开 Agent";
@@ -543,6 +709,14 @@ public partial class PromptLauncherWindow : Window
             var delta = Keyboard.Modifiers.HasFlag(ModifierKeys.Shift) ? -1 : 1;
             CycleTarget(delta);
             e.Handled = true;
+            return;
+        }
+
+        if (e.Key == Key.System && e.SystemKey == Key.M && Keyboard.Modifiers == ModifierKeys.Alt)
+        {
+            CloseAllPopups();
+            CycleModel(1);
+            e.Handled = true;
         }
     }
 
@@ -551,7 +725,7 @@ public partial class PromptLauncherWindow : Window
         if (e.Key == Key.Escape)
         {
             e.Handled = true;
-            if (SettingsDropdownPopup.IsOpen || TargetDropdownPopup.IsOpen)
+            if (SettingsDropdownPopup.IsOpen || TargetDropdownPopup.IsOpen || ModelDropdownPopup.IsOpen)
             {
                 CloseAllPopups();
                 FocusPromptInput();
@@ -569,7 +743,8 @@ public partial class PromptLauncherWindow : Window
 
     private void OnWindowDeactivated(object? sender, EventArgs e)
     {
-        if (_isPrewarming || _suppressDeactivateHide || SettingsDropdownPopup.IsOpen || TargetDropdownPopup.IsOpen)
+        if (_isPrewarming || _suppressDeactivateHide ||
+            SettingsDropdownPopup.IsOpen || TargetDropdownPopup.IsOpen || ModelDropdownPopup.IsOpen)
         {
             return;
         }
@@ -628,6 +803,7 @@ public partial class PromptLauncherWindow : Window
         }
 
         SettingsDropdownPopup.IsOpen = false;
+        ModelDropdownPopup.IsOpen = false;
         TargetDropdownPopup.IsOpen = !TargetDropdownPopup.IsOpen;
     }
 
@@ -642,6 +818,34 @@ public partial class PromptLauncherWindow : Window
         if (sender is System.Windows.Controls.Button { Tag: string targetId })
         {
             SelectTarget(targetId);
+        }
+
+        FocusPromptInput();
+    }
+
+    private void OnModelDropdownButtonClick(object sender, RoutedEventArgs e)
+    {
+        if (Environment.TickCount64 - _modelPopupClosedTick < 180)
+        {
+            return;
+        }
+
+        SettingsDropdownPopup.IsOpen = false;
+        TargetDropdownPopup.IsOpen = false;
+        ModelDropdownPopup.IsOpen = !ModelDropdownPopup.IsOpen;
+    }
+
+    private void OnModelDropdownClosed(object? sender, EventArgs e)
+    {
+        _modelPopupClosedTick = Environment.TickCount64;
+    }
+
+    private void OnModelOptionClick(object sender, RoutedEventArgs e)
+    {
+        ModelDropdownPopup.IsOpen = false;
+        if (sender is System.Windows.Controls.Button { Tag: string modelId })
+        {
+            SelectModel(string.IsNullOrWhiteSpace(modelId) ? null : modelId);
         }
 
         FocusPromptInput();
@@ -675,6 +879,7 @@ public partial class PromptLauncherWindow : Window
         }
 
         TargetDropdownPopup.IsOpen = false;
+        ModelDropdownPopup.IsOpen = false;
         SettingsDropdownPopup.IsOpen = !SettingsDropdownPopup.IsOpen;
     }
 
@@ -705,6 +910,14 @@ public partial class PromptLauncherWindow : Window
         string Id,
         string DisplayName,
         string ExecutableHint,
+        bool IsSelected,
+        Visibility CheckVisibility);
+
+    private sealed record ModelOptionItem(
+        string Id,
+        string DisplayName,
+        string ProviderHint,
+        string ToolTipText,
         bool IsSelected,
         Visibility CheckVisibility);
 }

@@ -15,24 +15,20 @@ public static class TargetTransports
 
 public sealed record TargetLaunchCapabilities(
     bool SupportsAutoSend,
-    bool SupportsPrefillOnOpen)
+    bool SupportsPrefillOnOpen,
+    bool SupportsModelSelection = false)
 {
     public static TargetLaunchCapabilities For(TargetProfile target)
     {
         ArgumentNullException.ThrowIfNull(target);
 
-        if (string.Equals(target.Transport, TargetTransports.OpenCodeDesktop, StringComparison.OrdinalIgnoreCase))
+        if (string.Equals(target.Transport, TargetTransports.OpenCodeDesktop, StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(target.Transport, TargetTransports.OpenChamberDesktop, StringComparison.OrdinalIgnoreCase))
         {
             return new TargetLaunchCapabilities(
                 SupportsAutoSend: true,
-                SupportsPrefillOnOpen: true);
-        }
-
-        if (string.Equals(target.Transport, TargetTransports.OpenChamberDesktop, StringComparison.OrdinalIgnoreCase))
-        {
-            return new TargetLaunchCapabilities(
-                SupportsAutoSend: true,
-                SupportsPrefillOnOpen: false);
+                SupportsPrefillOnOpen: false,
+                SupportsModelSelection: true);
         }
 
         if (string.Equals(target.PromptMode, "deeplink-prefill", StringComparison.OrdinalIgnoreCase))
@@ -56,6 +52,15 @@ public sealed record TargetLaunchCapabilities(
     }
 }
 
+public sealed record ModelOption
+{
+    public string Id { get; init; } = string.Empty;
+    public string? Label { get; init; }
+
+    [JsonIgnore]
+    public string DisplayLabel => string.IsNullOrWhiteSpace(Label) ? Id : Label.Trim();
+}
+
 public sealed record TargetProfile
 {
     public string Id { get; init; } = string.Empty;
@@ -68,6 +73,7 @@ public sealed record TargetProfile
     public string? PromptFlag { get; init; }
     public string? EndOfOptionsSeparator { get; init; }
     public IReadOnlyList<string> ExtraArgs { get; init; } = [];
+    public IReadOnlyList<ModelOption> Models { get; init; } = [];
     public bool IsCustom { get; init; }
 
     [JsonIgnore]
@@ -75,6 +81,9 @@ public sealed record TargetProfile
 
     [JsonIgnore]
     public bool HasExecutableOverride { get; init; }
+
+    [JsonIgnore]
+    public string? LastModelId { get; init; }
 
     [JsonIgnore]
     public TargetLaunchCapabilities LaunchCapabilities => TargetLaunchCapabilities.For(this);
@@ -86,6 +95,8 @@ public sealed record PresetTargetConfig
     public int Order { get; init; }
     public string? ExecutableOverride { get; init; }
     public IReadOnlyList<string> ExtraArgs { get; init; } = [];
+    public IReadOnlyList<ModelOption> Models { get; init; } = [];
+    public string? LastModelId { get; init; }
 }
 
 public sealed record ResolvedPresetTarget(
@@ -95,7 +106,9 @@ public sealed record ResolvedPresetTarget(
     bool IsDetected,
     string? LocatedPath,
     string? ExecutableOverride,
-    IReadOnlyList<string> ExtraArgs)
+    IReadOnlyList<string> ExtraArgs,
+    IReadOnlyList<ModelOption>? Models = null,
+    string? LastModelId = null)
 {
     public TargetProfile ToEffectiveProfile()
     {
@@ -110,6 +123,8 @@ public sealed record ResolvedPresetTarget(
         {
             Executable = effectiveExe,
             ExtraArgs = mergedArgs,
+            Models = Models ?? [],
+            LastModelId = string.IsNullOrWhiteSpace(LastModelId) ? null : LastModelId.Trim(),
             HasExecutableOverride = !string.IsNullOrWhiteSpace(ExecutableOverride),
         };
     }

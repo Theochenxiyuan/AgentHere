@@ -392,6 +392,330 @@
                                     </StackPanel>
                                 </Border>
 
+                                <!-- Desktop Model Selection Configuration (only shown when target supports model selection) -->
+                                <StackPanel x:Name="PresetModelsSection"
+                                            Visibility="Collapsed"
+                                            Margin="0,0,0,16">
+                                    <Grid Margin="0,0,0,4">
+                                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                            <TextBlock Text="常用模型"
+                                                       Foreground="{DynamicResource TextPrimary}"
+                                                       FontSize="12.5"
+                                                       FontWeight="SemiBold"
+                                                       VerticalAlignment="Center" />
+                                            <Border Background="{DynamicResource BgCodeBadge}"
+                                                    BorderBrush="{DynamicResource BorderSubtle}"
+                                                    BorderThickness="1"
+                                                    CornerRadius="7"
+                                                    Padding="6,0.5"
+                                                    Margin="7,1,0,0"
+                                                    VerticalAlignment="Center">
+                                                <TextBlock x:Name="PresetModelsCountText"
+                                                           Text="0"
+                                                           FontFamily="Cascadia Mono, Consolas"
+                                                           FontSize="10.5"
+                                                           Foreground="{DynamicResource TextSecondary}" />
+                                            </Border>
+                                        </StackPanel>
+                                        <StackPanel Orientation="Horizontal"
+                                                    HorizontalAlignment="Right"
+                                                    VerticalAlignment="Center">
+                                            <Button x:Name="SyncModelsButton"
+                                                    Style="{StaticResource SecondaryButtonStyle}"
+                                                    Content="从本地同步"
+                                                    Padding="10,4.5"
+                                                    FontSize="11.5"
+                                                    ToolTip="只读获取本机 OpenCode 可用模型列表"
+                                                    Click="OnSyncModelsClick" />
+                                            <Button x:Name="ClearModelsButton"
+                                                    Style="{StaticResource DangerSmallButtonStyle}"
+                                                    Content="清空"
+                                                    Padding="9,4.5"
+                                                    FontSize="11.5"
+                                                    Margin="6,0,0,0"
+                                                    Visibility="Collapsed"
+                                                    Click="OnClearModelsClick" />
+                                        </StackPanel>
+                                    </Grid>
+
+                                    <TextBlock Text="配置后可在发射框底部快速切换；未选择时跟随应用默认模型。"
+                                               Foreground="{DynamicResource TextSecondary}"
+                                               FontSize="11.5"
+                                               Margin="0,0,0,8"
+                                               TextWrapping="Wrap" />
+
+                                    <!-- Inline Sync Picker Panel -->
+                                    <Border x:Name="ModelSyncPickerPanel"
+                                            Background="{DynamicResource BgElevated}"
+                                            BorderBrush="{DynamicResource BorderStrong}"
+                                            BorderThickness="1"
+                                            CornerRadius="8"
+                                            Padding="10"
+                                            Margin="0,0,0,10"
+                                            Visibility="Collapsed">
+                                        <StackPanel>
+                                            <TextBlock x:Name="ModelSyncSummaryText"
+                                                       Foreground="{DynamicResource TextSecondary}"
+                                                       FontSize="11.5"
+                                                       Margin="0,0,0,8"
+                                                       TextWrapping="Wrap" />
+
+                                            <Grid Margin="0,0,0,8">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="*" />
+                                                    <ColumnDefinition Width="6" />
+                                                    <ColumnDefinition Width="Auto" />
+                                                    <ColumnDefinition Width="4" />
+                                                    <ColumnDefinition Width="Auto" />
+                                                </Grid.ColumnDefinitions>
+
+                                                <Grid Grid.Column="0">
+                                                    <TextBox x:Name="ModelSyncSearchBox"
+                                                             Style="{StaticResource InputTextBoxStyle}"
+                                                             Padding="8,5"
+                                                             FontSize="12"
+                                                             TextChanged="OnModelSyncSearchChanged" />
+                                                    <TextBlock x:Name="ModelSyncSearchPlaceholder"
+                                                               Text="筛选模型（如 deepseek、gemini…）"
+                                                               Foreground="{DynamicResource TextMuted}"
+                                                               FontSize="11.5"
+                                                               Margin="10,0,0,0"
+                                                               VerticalAlignment="Center"
+                                                               IsHitTestVisible="False" />
+                                                </Grid>
+
+                                                <Button Grid.Column="2"
+                                                        Style="{StaticResource SecondaryButtonStyle}"
+                                                        Content="全选"
+                                                        Padding="8,4.5"
+                                                        FontSize="11"
+                                                        Click="OnModelSyncSelectAllClick" />
+                                                <Button Grid.Column="4"
+                                                        Style="{StaticResource SecondaryButtonStyle}"
+                                                        Content="全不选"
+                                                        Padding="8,4.5"
+                                                        FontSize="11"
+                                                        Click="OnModelSyncSelectNoneClick" />
+                                            </Grid>
+
+                                            <Border Background="{DynamicResource BgSidebar}"
+                                                    BorderBrush="{DynamicResource BorderSubtle}"
+                                                    BorderThickness="1"
+                                                    CornerRadius="6"
+                                                    Padding="5">
+                                                <ScrollViewer MaxHeight="196"
+                                                              VerticalScrollBarVisibility="Auto"
+                                                              HorizontalScrollBarVisibility="Disabled">
+                                                    <ItemsControl x:Name="DiscoveredModelGroupsItems">
+                                                        <ItemsControl.ItemTemplate>
+                                                            <DataTemplate>
+                                                                <StackPanel Margin="0,0,0,6">
+                                                                    <Grid Margin="4,2,2,3">
+                                                                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                                                            <TextBlock Text="{Binding ProviderName}"
+                                                                                       Foreground="{DynamicResource TextSecondary}"
+                                                                                       FontFamily="Cascadia Mono, Consolas, Microsoft YaHei UI"
+                                                                                       FontSize="11"
+                                                                                       FontWeight="SemiBold"
+                                                                                       VerticalAlignment="Center" />
+                                                                            <Border Background="{DynamicResource BgCodeBadge}"
+                                                                                    CornerRadius="6"
+                                                                                    Padding="5,0.5"
+                                                                                    Margin="6,0,0,0"
+                                                                                    VerticalAlignment="Center">
+                                                                                <TextBlock Text="{Binding CountText}"
+                                                                                           Foreground="{DynamicResource TextMuted}"
+                                                                                           FontFamily="Cascadia Mono, Consolas"
+                                                                                           FontSize="10" />
+                                                                            </Border>
+                                                                        </StackPanel>
+                                                                        <Button HorizontalAlignment="Right"
+                                                                                Style="{StaticResource SecondaryButtonStyle}"
+                                                                                Content="{Binding ToggleGroupLabel}"
+                                                                                Padding="7,2"
+                                                                                FontSize="10.5"
+                                                                                Tag="{Binding ProviderName}"
+                                                                                Click="OnToggleSyncGroupClick" />
+                                                                    </Grid>
+                                                                    <ItemsControl ItemsSource="{Binding Items}">
+                                                                        <ItemsControl.ItemTemplate>
+                                                                            <DataTemplate>
+                                                                                <CheckBox Style="{StaticResource CompactCheckBoxStyle}"
+                                                                                          IsChecked="{Binding IsChecked, Mode=TwoWay}"
+                                                                                          ToolTip="{Binding Id}"
+                                                                                          Click="OnDiscoveredModelCheckChanged">
+                                                                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                                                                        <TextBlock Text="{Binding DisplayName}"
+                                                                                                   Foreground="{DynamicResource TextPrimary}"
+                                                                                                   FontSize="12"
+                                                                                                   FontWeight="Medium"
+                                                                                                   VerticalAlignment="Center" />
+                                                                                        <TextBlock Text="{Binding SubHint}"
+                                                                                                   Foreground="{DynamicResource TextMuted}"
+                                                                                                   FontFamily="Cascadia Mono, Consolas"
+                                                                                                   FontSize="10.5"
+                                                                                                   Margin="7,1,0,0"
+                                                                                                   TextTrimming="CharacterEllipsis"
+                                                                                                   VerticalAlignment="Center" />
+                                                                                    </StackPanel>
+                                                                                </CheckBox>
+                                                                            </DataTemplate>
+                                                                        </ItemsControl.ItemTemplate>
+                                                                    </ItemsControl>
+                                                                </StackPanel>
+                                                            </DataTemplate>
+                                                        </ItemsControl.ItemTemplate>
+                                                    </ItemsControl>
+                                                </ScrollViewer>
+                                            </Border>
+
+                                            <StackPanel Orientation="Horizontal"
+                                                        HorizontalAlignment="Right"
+                                                        Margin="0,9,0,0">
+                                                <Button Style="{StaticResource SecondaryButtonStyle}"
+                                                        Content="取消"
+                                                        Padding="10,4.5"
+                                                        FontSize="11.5"
+                                                        Margin="0,0,6,0"
+                                                        Click="OnCancelSyncModelsClick" />
+                                                <Button x:Name="ApplySyncedModelsButton"
+                                                        Style="{StaticResource PrimaryButtonStyle}"
+                                                        Content="应用选中"
+                                                        Padding="12,4.5"
+                                                        FontSize="11.5"
+                                                        Click="OnApplySyncedModelsClick" />
+                                            </StackPanel>
+                                        </StackPanel>
+                                    </Border>
+
+                                    <!-- Configured Models List -->
+                                    <Border Background="{DynamicResource BgSidebar}"
+                                            BorderBrush="{DynamicResource BorderSubtle}"
+                                            BorderThickness="1"
+                                            CornerRadius="8"
+                                            Padding="5">
+                                        <Grid>
+                                            <TextBlock x:Name="PresetModelsEmptyText"
+                                                       Text="暂未配置常用模型。点击「从本地同步」自动获取，或在下方手动添加。"
+                                                       Foreground="{DynamicResource TextMuted}"
+                                                       FontSize="11.5"
+                                                       Padding="7,9"
+                                                       TextWrapping="Wrap" />
+                                            <ScrollViewer x:Name="PresetModelsScrollViewer"
+                                                          MaxHeight="164"
+                                                          VerticalScrollBarVisibility="Auto"
+                                                          HorizontalScrollBarVisibility="Disabled"
+                                                          Visibility="Collapsed">
+                                                <ItemsControl x:Name="PresetModelsItems">
+                                                    <ItemsControl.ItemTemplate>
+                                                        <DataTemplate>
+                                                            <Border Background="{DynamicResource BgElevated}"
+                                                                    BorderBrush="{DynamicResource BorderSubtle}"
+                                                                    BorderThickness="1"
+                                                                    CornerRadius="6"
+                                                                    Padding="9,5"
+                                                                    Margin="0,0,0,4"
+                                                                    ToolTip="{Binding Id}">
+                                                                <Grid>
+                                                                    <Grid.ColumnDefinitions>
+                                                                        <ColumnDefinition Width="*" />
+                                                                        <ColumnDefinition Width="Auto" />
+                                                                    </Grid.ColumnDefinitions>
+                                                                    <StackPanel Grid.Column="0"
+                                                                                Orientation="Horizontal"
+                                                                                VerticalAlignment="Center"
+                                                                                Margin="0,0,8,0">
+                                                                        <TextBlock Text="{Binding DisplayName}"
+                                                                                   Foreground="{DynamicResource TextPrimary}"
+                                                                                   FontSize="12"
+                                                                                   FontWeight="Medium"
+                                                                                   VerticalAlignment="Center" />
+                                                                        <TextBlock Text="{Binding IdHint}"
+                                                                                   Foreground="{DynamicResource TextMuted}"
+                                                                                   FontFamily="Cascadia Mono, Consolas"
+                                                                                   FontSize="10.5"
+                                                                                   Margin="7,1,0,0"
+                                                                                   TextTrimming="CharacterEllipsis"
+                                                                                   VerticalAlignment="Center" />
+                                                                    </StackPanel>
+                                                                    <StackPanel Grid.Column="1"
+                                                                                Orientation="Horizontal"
+                                                                                VerticalAlignment="Center">
+                                                                        <Button Style="{StaticResource CornerIconButtonStyle}"
+                                                                                Width="22"
+                                                                                Height="22"
+                                                                                Tag="{Binding Id}"
+                                                                                IsEnabled="{Binding CanMoveUp}"
+                                                                                ToolTip="上移"
+                                                                                Click="OnMoveModelUpClick">
+                                                                            <TextBlock Text="↑" FontSize="11" />
+                                                                        </Button>
+                                                                        <Button Style="{StaticResource CornerIconButtonStyle}"
+                                                                                Width="22"
+                                                                                Height="22"
+                                                                                Tag="{Binding Id}"
+                                                                                IsEnabled="{Binding CanMoveDown}"
+                                                                                ToolTip="下移"
+                                                                                Click="OnMoveModelDownClick">
+                                                                            <TextBlock Text="↓" FontSize="11" />
+                                                                        </Button>
+                                                                        <Button Style="{StaticResource CapsuleCloseButtonStyle}"
+                                                                                Width="20"
+                                                                                Height="20"
+                                                                                Margin="3,0,0,0"
+                                                                                Tag="{Binding Id}"
+                                                                                ToolTip="移除此模型"
+                                                                                Click="OnRemoveModelClick">
+                                                                            <Path Data="M2.5,2.5 L7.5,7.5 M7.5,2.5 L2.5,7.5"
+                                                                                  Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                                                                                  StrokeThickness="1.25"
+                                                                                  StrokeStartLineCap="Round"
+                                                                                  StrokeEndLineCap="Round"
+                                                                                  Width="7.5"
+                                                                                  Height="7.5"
+                                                                                  Stretch="Uniform" />
+                                                                        </Button>
+                                                                    </StackPanel>
+                                                                </Grid>
+                                                            </Border>
+                                                        </DataTemplate>
+                                                    </ItemsControl.ItemTemplate>
+                                                </ItemsControl>
+                                            </ScrollViewer>
+                                        </Grid>
+                                    </Border>
+
+                                    <!-- Manual Model Quick-Add -->
+                                    <Grid Margin="0,8,0,0">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="8" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <Grid Grid.Column="0">
+                                            <TextBox x:Name="ManualModelIdBox"
+                                                     Style="{StaticResource InputTextBoxStyle}"
+                                                     FontFamily="Cascadia Mono, Consolas"
+                                                     FontSize="12"
+                                                     Padding="9,6"
+                                                     TextChanged="OnManualModelIdTextChanged"
+                                                     PreviewKeyDown="OnManualModelIdPreviewKeyDown" />
+                                            <TextBlock x:Name="ManualModelIdPlaceholder"
+                                                       Text="手动输入 provider/model，如 deepseek/deepseek-flash"
+                                                       Foreground="{DynamicResource TextMuted}"
+                                                       FontSize="11.5"
+                                                       Margin="10,0,0,0"
+                                                       VerticalAlignment="Center"
+                                                       IsHitTestVisible="False" />
+                                        </Grid>
+                                        <Button Grid.Column="2"
+                                                Style="{StaticResource SecondaryButtonStyle}"
+                                                Content="添加"
+                                                Padding="12,6"
+                                                Click="OnAddManualModelClick" />
+                                    </Grid>
+                                </StackPanel>
+
                                 <TextBlock Text="高级设置（通常无需修改）"
                                            Foreground="{DynamicResource TextMuted}"
                                            FontSize="11.5"

@@ -7,7 +7,8 @@ public sealed record OpenCodeDesktopLaunchPlan(
     string DeepLinkUri,
     string NormalizedDirectory,
     string ComposedPrompt,
-    bool UsesNewSessionRoute);
+    bool UsesNewSessionRoute,
+    string? ModelId = null);
 
 public sealed record OpenCodeServiceEndpoint(
     string BaseUrl,
@@ -64,7 +65,29 @@ public static class OpenCodeDesktopDeepLinkBuilder
             DeepLinkUri: deepLinkUri,
             NormalizedDirectory: normalizedDir,
             ComposedPrompt: composedPrompt,
-            UsesNewSessionRoute: usesNewSession);
+            UsesNewSessionRoute: usesNewSession,
+            ModelId: ModelSelectionHelper.NormalizeProviderModel(invocation.ModelId));
+    }
+
+    public static string BuildCreateSessionRequestBody(string directory, string? modelId = null)
+    {
+        if (ModelSelectionHelper.TrySplitProviderModel(modelId, out var providerId, out var id))
+        {
+            return JsonSerializer.Serialize(new
+            {
+                location = new { directory },
+                model = new
+                {
+                    providerID = providerId,
+                    id,
+                },
+            });
+        }
+
+        return JsonSerializer.Serialize(new
+        {
+            location = new { directory },
+        });
     }
 
     public static string BuildSessionDeepLink(TargetProfile target, string sessionId)

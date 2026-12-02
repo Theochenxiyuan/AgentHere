@@ -11,7 +11,8 @@ public sealed record InvocationPayload(
     IReadOnlyList<string> SelectedPaths,
     string Prompt,
     string TargetId,
-    LaunchMode Mode = LaunchMode.SendTask);
+    LaunchMode Mode = LaunchMode.SendTask,
+    string? ModelId = null);
 
 public sealed record ExecutionPayload(
     string Cwd,

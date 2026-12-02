@@ -146,11 +146,7 @@ internal sealed class OpenChamberDesktopLauncher : IDisposable
         OpenChamberSessionRequest sessionRequest,
         CancellationToken cancellationToken)
     {
-        var payloadObject = string.IsNullOrWhiteSpace(sessionRequest.ComposedPrompt)
-            ? (object)new { directory = sessionRequest.NormalizedDirectory }
-            : new { directory = sessionRequest.NormalizedDirectory, prompt = sessionRequest.ComposedPrompt };
-
-        var body = JsonSerializer.Serialize(payloadObject);
+        var body = OpenChamberLaunchHelper.BuildCreateSessionRequestBody(sessionRequest);
 
         for (var attempt = 0; attempt <= MaxTransientRetries; attempt++)
         {
@@ -198,6 +194,11 @@ internal sealed class OpenChamberDesktopLauncher : IDisposable
             }
 
             WriteErrorLog($"create session failed: {detail}");
+            if (response.StatusCode == HttpStatusCode.BadRequest && !string.IsNullOrWhiteSpace(sessionRequest.ModelId))
+            {
+                throw new InvalidOperationException($"OpenChamber 创建会话失败（所选模型可能不可用）：{detail}");
+            }
+
             throw new InvalidOperationException("OpenChamber 创建会话失败，请稍后重试。");
         }
 

@@ -189,6 +189,16 @@ public sealed class LauncherConfigStore
             var enabled = hasSaved ? saved!.Enabled : probe.Found;
             var order = hasSaved ? saved!.Order : i;
             var extraArgs = hasSaved && saved!.ExtraArgs is not null ? saved.ExtraArgs : [];
+            var models = hasSaved && saved!.Models is not null
+                ? ModelSelectionHelper.SanitizeModelOptions(saved.Models, requireProviderPrefix: preset.IsDesktopApp)
+                : [];
+            var rawLastModel = hasSaved && !string.IsNullOrWhiteSpace(saved!.LastModelId)
+                ? saved.LastModelId!.Trim()
+                : null;
+            var lastModelId = rawLastModel is not null &&
+                models.Any(m => string.Equals(m.Id, rawLastModel, StringComparison.OrdinalIgnoreCase))
+                ? models.First(m => string.Equals(m.Id, rawLastModel, StringComparison.OrdinalIgnoreCase)).Id
+                : null;
 
             resolved.Add(new ResolvedPresetTarget(
                 Preset: preset,
@@ -197,7 +207,9 @@ public sealed class LauncherConfigStore
                 IsDetected: probe.Found,
                 LocatedPath: probe.LocatedPath,
                 ExecutableOverride: exeOverride,
-                ExtraArgs: extraArgs));
+                ExtraArgs: extraArgs,
+                Models: models,
+                LastModelId: lastModelId));
         }
 
         // If nothing was saved yet and nothing was detected on PATH, default-enable Pi and OpenCode

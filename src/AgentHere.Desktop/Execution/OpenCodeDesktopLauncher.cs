@@ -37,20 +37,18 @@ internal sealed class OpenCodeDesktopLauncher : IDisposable
         var plan = OpenCodeDesktopDeepLinkBuilder.Build(target, invocation, templates);
         var resolvedTarget = ResolveLaunchTarget(target);
 
-        if (invocation.Mode == LaunchMode.OpenAgent)
-        {
-            OpenDeepLink(resolvedTarget, plan.DeepLinkUri, plan.NormalizedDirectory);
-            return;
-        }
+        var effectivePlan = invocation.Mode == LaunchMode.OpenAgent
+            ? plan with { ComposedPrompt = string.Empty }
+            : plan;
 
         try
         {
-            var sessionId = await TryCreateAndPromptViaLocalApiAsync(resolvedTarget, plan, cancellationToken)
+            var sessionId = await TryCreateAndPromptViaLocalApiAsync(resolvedTarget, effectivePlan, cancellationToken)
                 .ConfigureAwait(false);
             if (!string.IsNullOrWhiteSpace(sessionId))
             {
                 var sessionUri = OpenCodeDesktopDeepLinkBuilder.BuildSessionDeepLink(target, sessionId);
-                OpenDeepLink(resolvedTarget, sessionUri, plan.NormalizedDirectory);
+                OpenDeepLink(resolvedTarget, sessionUri, effectivePlan.NormalizedDirectory);
                 return;
             }
         }
@@ -75,7 +73,7 @@ internal sealed class OpenCodeDesktopLauncher : IDisposable
             return null;
         }
 
-        var sessionId = await CreateSessionAsync(endpoint, plan.NormalizedDirectory, cancellationToken)
+        var sessionId = await CreateSessionAsync(endpoint, plan.NormalizedDirectory, plan.ModelId, cancellationToken)
             .ConfigureAwait(false);
         if (string.IsNullOrWhiteSpace(sessionId))
         {
@@ -151,12 +149,10 @@ internal sealed class OpenCodeDesktopLauncher : IDisposable
     private async Task<string?> CreateSessionAsync(
         OpenCodeServiceEndpoint endpoint,
         string directory,
+        string? modelId,
         CancellationToken cancellationToken)
     {
-        var body = JsonSerializer.Serialize(new
-        {
-            location = new { directory },
-        });
+        var body = OpenCodeDesktopDeepLinkBuilder.BuildCreateSessionRequestBody(directory, modelId);
 
         using var request = new HttpRequestMessage(HttpMethod.Post, $"{endpoint.BaseUrl}/api/session")
         {
@@ -167,6 +163,8 @@ internal sealed class OpenCodeDesktopLauncher : IDisposable
         using var response = await _httpClient.SendAsync(request, cancellationToken).ConfigureAwait(false);
         if (!response.IsSuccessStatusCode)
         {
+            var errorBody = await response.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
+            WriteFallbackLog($"OpenCode Desktop POST /api/session failed: HTTP {(int)response.StatusCode} {errorBody}");
             return null;
         }
 

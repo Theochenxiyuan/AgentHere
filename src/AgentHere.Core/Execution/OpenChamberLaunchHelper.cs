@@ -13,7 +13,8 @@ public sealed record OpenChamberLocalConfig(
 
 public sealed record OpenChamberSessionRequest(
     string NormalizedDirectory,
-    string ComposedPrompt);
+    string ComposedPrompt,
+    string? ModelId = null);
 
 public sealed record OpenChamberCreateSessionResult(
     string SessionId,
@@ -49,7 +50,45 @@ public static class OpenChamberLaunchHelper
             invocation.Prompt,
             templates);
 
-        return new OpenChamberSessionRequest(normalizedDir, composedPrompt);
+        return new OpenChamberSessionRequest(
+            NormalizedDirectory: normalizedDir,
+            ComposedPrompt: composedPrompt,
+            ModelId: ModelSelectionHelper.NormalizeProviderModel(invocation.ModelId));
+    }
+
+    public static string BuildCreateSessionRequestBody(OpenChamberSessionRequest sessionRequest)
+    {
+        ArgumentNullException.ThrowIfNull(sessionRequest);
+
+        var hasPrompt = !string.IsNullOrWhiteSpace(sessionRequest.ComposedPrompt);
+        var normalizedModel = ModelSelectionHelper.NormalizeProviderModel(sessionRequest.ModelId);
+        var hasModel = !string.IsNullOrEmpty(normalizedModel);
+
+        object payloadObject = (hasPrompt, hasModel) switch
+        {
+            (true, true) => new
+            {
+                directory = sessionRequest.NormalizedDirectory,
+                prompt = sessionRequest.ComposedPrompt,
+                model = normalizedModel,
+            },
+            (true, false) => new
+            {
+                directory = sessionRequest.NormalizedDirectory,
+                prompt = sessionRequest.ComposedPrompt,
+            },
+            (false, true) => new
+            {
+                directory = sessionRequest.NormalizedDirectory,
+                model = normalizedModel,
+            },
+            (false, false) => new
+            {
+                directory = sessionRequest.NormalizedDirectory,
+            },
+        };
+
+        return JsonSerializer.Serialize(payloadObject);
     }
 
     public static string BuildSessionDeepLink(TargetProfile target, string sessionId)

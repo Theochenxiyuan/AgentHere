@@ -234,10 +234,12 @@ public sealed class ShimAndCommandBuilderTests
         Assert.False(pi.LaunchCapabilities.SupportsPrefillOnOpen);
 
         Assert.True(openCodeDesktop.LaunchCapabilities.SupportsAutoSend);
-        Assert.True(openCodeDesktop.LaunchCapabilities.SupportsPrefillOnOpen);
+        Assert.False(openCodeDesktop.LaunchCapabilities.SupportsPrefillOnOpen);
+        Assert.True(openCodeDesktop.LaunchCapabilities.SupportsModelSelection);
 
         Assert.True(openChamber.LaunchCapabilities.SupportsAutoSend);
         Assert.False(openChamber.LaunchCapabilities.SupportsPrefillOnOpen);
+        Assert.True(openChamber.LaunchCapabilities.SupportsModelSelection);
 
         var clipboardOnly = pi with { PromptMode = "clipboard" };
         Assert.False(clipboardOnly.LaunchCapabilities.SupportsAutoSend);

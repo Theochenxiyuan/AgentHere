@@ -9,6 +9,7 @@ using System.Windows.Interop;
 using System.Windows.Threading;
 using AgentHere.Core.Config;
 using AgentHere.Core.Execution;
+using AgentHere.Desktop.Execution;
 using AgentHere.Desktop.Shell;
 
 namespace AgentHere.Desktop.UI;
@@ -29,10 +30,14 @@ public partial class SettingsWindow : Window
     private readonly Action<IReadOnlyList<PromptTemplate>> _onSaveTemplates;
     private readonly Func<LauncherConfigSnapshot> _onReloadFromDisk;
     private readonly Action _onOpenConfigDirectory;
+    private readonly Func<CancellationToken, Task<ModelDiscoveryResult>> _onDiscoverOpenCodeModels;
 
     private readonly ObservableCollection<EditablePresetItem> _presets = [];
     private readonly ObservableCollection<EditablePresetItem> _visiblePresets = [];
     private readonly ObservableCollection<EditableTemplate> _templates = [];
+    private readonly ObservableCollection<ConfiguredModelRow> _configuredModels = [];
+    private readonly ObservableCollection<SyncModelGroup> _filteredDiscoveredGroups = [];
+    private readonly List<SyncModelChoice> _allDiscoveredModels = [];
     private readonly DispatcherTimer _sidebarStatusClearTimer;
 
     private string? _lastTargetId;
@@ -41,6 +46,9 @@ public partial class SettingsWindow : Window
     private int _customTargetCount;
     private int _activeTabIndex;
     private bool _suppressFormEvents;
+    private bool _isSyncingModels;
+    private string? _activeModelSectionPresetId;
+    private CancellationTokenSource? _modelSyncCts;
 
     internal SettingsWindow(
         LauncherConfigSnapshot initialConfig,
@@ -50,7 +58,8 @@ public partial class SettingsWindow : Window
         Action<AppSettings> onSaveSettings,
         Action<IReadOnlyList<PromptTemplate>> onSaveTemplates,
         Func<LauncherConfigSnapshot> onReloadFromDisk,
-        Action onOpenConfigDirectory)
+        Action onOpenConfigDirectory,
+        Func<CancellationToken, Task<ModelDiscoveryResult>> onDiscoverOpenCodeModels)
     {
         _configDirectory = configDirectory;
         _themeManager = themeManager;
@@ -59,6 +68,7 @@ public partial class SettingsWindow : Window
         _onSaveTemplates = onSaveTemplates;
         _onReloadFromDisk = onReloadFromDisk;
         _onOpenConfigDirectory = onOpenConfigDirectory;
+        _onDiscoverOpenCodeModels = onDiscoverOpenCodeModels;
 
         _sidebarStatusClearTimer = new DispatcherTimer
         {
@@ -75,6 +85,8 @@ public partial class SettingsWindow : Window
 
         PresetsListBox.ItemsSource = _visiblePresets;
         TemplatesListBox.ItemsSource = _templates;
+        PresetModelsItems.ItemsSource = _configuredModels;
+        DiscoveredModelGroupsItems.ItemsSource = _filteredDiscoveredGroups;
         OpenConfigDirButton.ToolTip = _configDirectory;
 
         _themeManager.ThemeChanged += OnThemeChanged;
@@ -97,6 +109,7 @@ public partial class SettingsWindow : Window
 
     private void OnWindowClosed(object? sender, EventArgs e)
     {
+        CancelModelSync();
         _sidebarStatusClearTimer.Stop();
         _themeManager.ThemeChanged -= OnThemeChanged;
     }
@@ -200,6 +213,8 @@ public partial class SettingsWindow : Window
                 Order = i,
                 ExecutableOverride = exeOverride,
                 ExtraArgs = extraArgs,
+                Models = item.CommittedModels.ToArray(),
+                LastModelId = item.LastModelId,
             };
         }
 
@@ -355,10 +370,20 @@ public partial class SettingsWindow : Window
                 PresetExeOverrideBox.Text = string.Empty;
                 PresetExtraArgsBox.Text = string.Empty;
                 PresetExtraArgsSection.Visibility = Visibility.Visible;
+                PresetModelsSection.Visibility = Visibility.Collapsed;
+                CloseModelSyncPicker();
                 SelectedPresetProbeBanner.Visibility = Visibility.Collapsed;
                 DiscardPresetButton.IsEnabled = false;
                 SavePresetButton.IsEnabled = false;
                 return;
+            }
+
+            if (!string.Equals(_activeModelSectionPresetId, selected.Id, StringComparison.OrdinalIgnoreCase))
+            {
+                _activeModelSectionPresetId = selected.Id;
+                CloseModelSyncPicker();
+                ManualModelIdBox.Text = string.Empty;
+                ManualModelIdPlaceholder.Visibility = Visibility.Visible;
             }
 
             SelectedPresetTitleText.Text = selected.DisplayName;
@@ -382,6 +407,11 @@ public partial class SettingsWindow : Window
                 OverrideExecutableLabel.Text = "自定义命令或程序路径（留空使用默认）";
                 PresetExtraArgsSection.Visibility = Visibility.Visible;
             }
+
+            PresetModelsSection.Visibility = selected.SupportsModelSelection
+                ? Visibility.Visible
+                : Visibility.Collapsed;
+            RebuildConfiguredModelsList(selected);
 
             PresetExeOverrideBox.Text = selected.DraftExecutableOverride;
             PresetExtraArgsBox.Text = selected.DraftExtraArgsText;
@@ -679,6 +709,419 @@ public partial class SettingsWindow : Window
         _ = PersistSettings("✓ 已保存排序");
     }
 
+    private void RebuildConfiguredModelsList(EditablePresetItem selected)
+    {
+        _configuredModels.Clear();
+        var models = selected.CommittedModels;
+        for (var i = 0; i < models.Count; i++)
+        {
+            var model = models[i];
+            var shortName = ModelSelectionHelper.FormatShortDisplayName(model);
+            var idHint = string.Equals(shortName, model.Id, StringComparison.Ordinal)
+                ? string.Empty
+                : model.Id;
+            _configuredModels.Add(new ConfiguredModelRow(
+                Id: model.Id,
+                DisplayName: shortName,
+                IdHint: idHint,
+                CanMoveUp: i > 0,
+                CanMoveDown: i < models.Count - 1));
+        }
+
+        PresetModelsCountText.Text = models.Count.ToString();
+        PresetModelsEmptyText.Visibility = models.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+        PresetModelsScrollViewer.Visibility = models.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+        ClearModelsButton.Visibility = models.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    private void CancelModelSync()
+    {
+        if (_modelSyncCts is not null)
+        {
+            try
+            {
+                _modelSyncCts.Cancel();
+            }
+            catch (ObjectDisposedException)
+            {
+            }
+
+            _modelSyncCts.Dispose();
+            _modelSyncCts = null;
+        }
+
+        _isSyncingModels = false;
+        SyncModelsButton.IsEnabled = true;
+        SyncModelsButton.Content = "从本地同步";
+    }
+
+    private void CloseModelSyncPicker()
+    {
+        CancelModelSync();
+        ModelSyncPickerPanel.Visibility = Visibility.Collapsed;
+        _allDiscoveredModels.Clear();
+        _filteredDiscoveredGroups.Clear();
+        ModelSyncSearchBox.Text = string.Empty;
+        ModelSyncSearchPlaceholder.Visibility = Visibility.Visible;
+    }
+
+    private void RefreshFilteredDiscoveredModels()
+    {
+        var query = ModelSyncSearchBox.Text.Trim();
+        _filteredDiscoveredGroups.Clear();
+
+        var matchingChoices = new List<SyncModelChoice>();
+        foreach (var item in _allDiscoveredModels)
+        {
+            if (string.IsNullOrEmpty(query) ||
+                item.Id.Contains(query, StringComparison.OrdinalIgnoreCase) ||
+                item.DisplayName.Contains(query, StringComparison.OrdinalIgnoreCase) ||
+                item.ProviderName.Contains(query, StringComparison.OrdinalIgnoreCase))
+            {
+                matchingChoices.Add(item);
+            }
+        }
+
+        var choiceById = matchingChoices.ToDictionary(c => c.Id, c => c, StringComparer.OrdinalIgnoreCase);
+        var groups = ModelSelectionHelper.GroupByProvider(
+            matchingChoices.Select(c => c.Option),
+            sortProvidersAlphabetically: true);
+
+        foreach (var group in groups)
+        {
+            var groupChoices = group.Models
+                .Select(m => choiceById[m.Id])
+                .ToArray();
+            _filteredDiscoveredGroups.Add(new SyncModelGroup(group.Provider, groupChoices));
+        }
+
+        UpdateApplySyncedModelsButtonLabel();
+    }
+
+    private void UpdateApplySyncedModelsButtonLabel()
+    {
+        var checkedCount = _allDiscoveredModels.Count(m => m.IsChecked);
+        ApplySyncedModelsButton.Content = $"应用选中 ({checkedCount})";
+        foreach (var group in _filteredDiscoveredGroups)
+        {
+            group.NotifySelectionChanged();
+        }
+    }
+
+    private async void OnSyncModelsClick(object sender, RoutedEventArgs e)
+    {
+        if (_isSyncingModels || PresetsListBox.SelectedItem is not EditablePresetItem selected || !selected.SupportsModelSelection)
+        {
+            return;
+        }
+
+        CancelModelSync();
+        _isSyncingModels = true;
+        SyncModelsButton.IsEnabled = false;
+        SyncModelsButton.Content = "同步中…";
+
+        var targetId = selected.Id;
+        var cts = new CancellationTokenSource();
+        _modelSyncCts = cts;
+
+        ModelDiscoveryResult result;
+        try
+        {
+            result = await _onDiscoverOpenCodeModels(cts.Token);
+        }
+        catch (OperationCanceledException)
+        {
+            return;
+        }
+        catch (Exception exception)
+        {
+            result = new ModelDiscoveryResult(false, [], string.Empty, $"同步失败：{exception.Message}");
+        }
+        finally
+        {
+            if (ReferenceEquals(_modelSyncCts, cts))
+            {
+                _modelSyncCts.Dispose();
+                _modelSyncCts = null;
+                _isSyncingModels = false;
+                SyncModelsButton.IsEnabled = true;
+                SyncModelsButton.Content = "从本地同步";
+            }
+        }
+
+        if (!IsLoaded || PresetsListBox.SelectedItem is not EditablePresetItem current ||
+            !string.Equals(current.Id, targetId, StringComparison.OrdinalIgnoreCase))
+        {
+            return;
+        }
+
+        if (!result.Succeeded || result.Models.Count == 0)
+        {
+            ShowSidebarStatus(result.ErrorMessage ?? "未获取到本机可用模型。", isError: true);
+            return;
+        }
+
+        var existingIds = current.CommittedModels
+            .Select(m => m.Id)
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+        _allDiscoveredModels.Clear();
+        foreach (var model in result.Models)
+        {
+            var shortName = ModelSelectionHelper.FormatShortDisplayName(model);
+            var innerId = ModelSelectionHelper.FormatModelIdWithoutProvider(model.Id);
+            var subHint = string.Equals(shortName, innerId, StringComparison.OrdinalIgnoreCase)
+                ? string.Empty
+                : innerId;
+            var provider = ModelSelectionHelper.FormatProviderHint(model.Id);
+            _allDiscoveredModels.Add(new SyncModelChoice(
+                Option: model,
+                ProviderName: string.IsNullOrEmpty(provider) ? "其他" : provider,
+                DisplayName: shortName,
+                SubHint: subHint,
+                IsChecked: existingIds.Contains(model.Id)));
+        }
+
+        ModelSyncSummaryText.Text = $"已从{result.SourceLabel}获取到 {result.Models.Count} 个可用模型，按 Provider 分组显示：";
+        ModelSyncSearchBox.Text = string.Empty;
+        ModelSyncSearchPlaceholder.Visibility = Visibility.Visible;
+        RefreshFilteredDiscoveredModels();
+        ModelSyncPickerPanel.Visibility = Visibility.Visible;
+    }
+
+    private void OnModelSyncSearchChanged(object sender, TextChangedEventArgs e)
+    {
+        ModelSyncSearchPlaceholder.Visibility = string.IsNullOrEmpty(ModelSyncSearchBox.Text)
+            ? Visibility.Visible
+            : Visibility.Collapsed;
+        RefreshFilteredDiscoveredModels();
+    }
+
+    private void OnModelSyncSelectAllClick(object sender, RoutedEventArgs e)
+    {
+        foreach (var group in _filteredDiscoveredGroups)
+        {
+            foreach (var item in group.Items)
+            {
+                item.IsChecked = true;
+            }
+        }
+
+        UpdateApplySyncedModelsButtonLabel();
+    }
+
+    private void OnModelSyncSelectNoneClick(object sender, RoutedEventArgs e)
+    {
+        foreach (var group in _filteredDiscoveredGroups)
+        {
+            foreach (var item in group.Items)
+            {
+                item.IsChecked = false;
+            }
+        }
+
+        UpdateApplySyncedModelsButtonLabel();
+    }
+
+    private void OnToggleSyncGroupClick(object sender, RoutedEventArgs e)
+    {
+        if (sender is not System.Windows.Controls.Button { Tag: string providerName })
+        {
+            return;
+        }
+
+        var group = _filteredDiscoveredGroups.FirstOrDefault(g =>
+            string.Equals(g.ProviderName, providerName, StringComparison.OrdinalIgnoreCase));
+        if (group is null)
+        {
+            return;
+        }
+
+        var targetState = !group.AreAllChecked;
+        foreach (var item in group.Items)
+        {
+            item.IsChecked = targetState;
+        }
+
+        UpdateApplySyncedModelsButtonLabel();
+    }
+
+    private void OnDiscoveredModelCheckChanged(object sender, RoutedEventArgs e) =>
+        UpdateApplySyncedModelsButtonLabel();
+
+    private void OnCancelSyncModelsClick(object sender, RoutedEventArgs e) =>
+        CloseModelSyncPicker();
+
+    private void OnApplySyncedModelsClick(object sender, RoutedEventArgs e)
+    {
+        if (PresetsListBox.SelectedItem is not EditablePresetItem selected || !selected.SupportsModelSelection)
+        {
+            return;
+        }
+
+        var discoveredById = _allDiscoveredModels
+            .ToDictionary(c => c.Id, c => c, StringComparer.OrdinalIgnoreCase);
+
+        var nextModels = new List<ModelOption>();
+        var added = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+        // Preserve existing order for models that remain checked or were manually added outside discovery
+        foreach (var existing in selected.CommittedModels)
+        {
+            if (discoveredById.TryGetValue(existing.Id, out var choice))
+            {
+                if (choice.IsChecked && added.Add(choice.Option.Id))
+                {
+                    nextModels.Add(choice.Option);
+                }
+            }
+            else if (added.Add(existing.Id))
+            {
+                nextModels.Add(existing);
+            }
+        }
+
+        // Append newly checked models from discovery
+        foreach (var choice in _allDiscoveredModels)
+        {
+            if (choice.IsChecked && added.Add(choice.Option.Id))
+            {
+                nextModels.Add(choice.Option);
+            }
+        }
+
+        selected.SetCommittedModels(nextModels);
+        CloseModelSyncPicker();
+        RebuildConfiguredModelsList(selected);
+        _ = PersistSettings($"✓ 已更新 {selected.DisplayName} 常用模型（{nextModels.Count} 个）");
+    }
+
+    private void OnManualModelIdTextChanged(object sender, TextChangedEventArgs e)
+    {
+        ManualModelIdPlaceholder.Visibility = string.IsNullOrEmpty(ManualModelIdBox.Text)
+            ? Visibility.Visible
+            : Visibility.Collapsed;
+    }
+
+    private void OnManualModelIdPreviewKeyDown(object sender, System.Windows.Input.KeyEventArgs e)
+    {
+        if (e.Key == Key.Enter)
+        {
+            e.Handled = true;
+            TryAddManualModel();
+        }
+    }
+
+    private void OnAddManualModelClick(object sender, RoutedEventArgs e) => TryAddManualModel();
+
+    private void TryAddManualModel()
+    {
+        if (PresetsListBox.SelectedItem is not EditablePresetItem selected || !selected.SupportsModelSelection)
+        {
+            return;
+        }
+
+        var normalized = ModelSelectionHelper.NormalizeProviderModel(ManualModelIdBox.Text);
+        if (string.IsNullOrEmpty(normalized))
+        {
+            ShowSidebarStatus("模型格式需为 provider/model（例如 deepseek/deepseek-flash）。", isError: true);
+            ManualModelIdBox.Focus();
+            return;
+        }
+
+        if (selected.CommittedModels.Any(m => string.Equals(m.Id, normalized, StringComparison.OrdinalIgnoreCase)))
+        {
+            ShowSidebarStatus($"模型 \"{normalized}\" 已在列表中。", isError: true);
+            return;
+        }
+
+        var updated = new List<ModelOption>(selected.CommittedModels)
+        {
+            new() { Id = normalized },
+        };
+        selected.SetCommittedModels(updated);
+        ManualModelIdBox.Text = string.Empty;
+        ManualModelIdPlaceholder.Visibility = Visibility.Visible;
+        RebuildConfiguredModelsList(selected);
+        _ = PersistSettings($"✓ 已添加模型 {ModelSelectionHelper.FormatShortDisplayName(normalized)}");
+    }
+
+    private void OnMoveModelUpClick(object sender, RoutedEventArgs e)
+    {
+        if (PresetsListBox.SelectedItem is not EditablePresetItem selected ||
+            sender is not System.Windows.Controls.Button { Tag: string modelId })
+        {
+            return;
+        }
+
+        var list = selected.CommittedModels.ToList();
+        var idx = list.FindIndex(m => string.Equals(m.Id, modelId, StringComparison.OrdinalIgnoreCase));
+        if (idx <= 0)
+        {
+            return;
+        }
+
+        (list[idx - 1], list[idx]) = (list[idx], list[idx - 1]);
+        selected.SetCommittedModels(list);
+        RebuildConfiguredModelsList(selected);
+        _ = PersistSettings("✓ 已保存模型排序");
+    }
+
+    private void OnMoveModelDownClick(object sender, RoutedEventArgs e)
+    {
+        if (PresetsListBox.SelectedItem is not EditablePresetItem selected ||
+            sender is not System.Windows.Controls.Button { Tag: string modelId })
+        {
+            return;
+        }
+
+        var list = selected.CommittedModels.ToList();
+        var idx = list.FindIndex(m => string.Equals(m.Id, modelId, StringComparison.OrdinalIgnoreCase));
+        if (idx < 0 || idx >= list.Count - 1)
+        {
+            return;
+        }
+
+        (list[idx], list[idx + 1]) = (list[idx + 1], list[idx]);
+        selected.SetCommittedModels(list);
+        RebuildConfiguredModelsList(selected);
+        _ = PersistSettings("✓ 已保存模型排序");
+    }
+
+    private void OnRemoveModelClick(object sender, RoutedEventArgs e)
+    {
+        if (PresetsListBox.SelectedItem is not EditablePresetItem selected ||
+            sender is not System.Windows.Controls.Button { Tag: string modelId })
+        {
+            return;
+        }
+
+        var list = selected.CommittedModels
+            .Where(m => !string.Equals(m.Id, modelId, StringComparison.OrdinalIgnoreCase))
+            .ToList();
+        if (list.Count == selected.CommittedModels.Count)
+        {
+            return;
+        }
+
+        selected.SetCommittedModels(list);
+        RebuildConfiguredModelsList(selected);
+        _ = PersistSettings("✓ 已移除模型");
+    }
+
+    private void OnClearModelsClick(object sender, RoutedEventArgs e)
+    {
+        if (PresetsListBox.SelectedItem is not EditablePresetItem selected || selected.CommittedModels.Count == 0)
+        {
+            return;
+        }
+
+        selected.SetCommittedModels([]);
+        CloseModelSyncPicker();
+        RebuildConfiguredModelsList(selected);
+        _ = PersistSettings($"✓ 已清空 {selected.DisplayName} 常用模型");
+    }
+
     private void OnTemplateSelectionChanged(object sender, SelectionChangedEventArgs e) => UpdateTemplateEditor();
 
     private void OnTemplateFieldChanged(object sender, TextChangedEventArgs e)
@@ -897,6 +1340,8 @@ public partial class SettingsWindow : Window
         private string _committedExtraArgsText = string.Empty;
         private string _draftExecutableOverride = string.Empty;
         private string _draftExtraArgsText = string.Empty;
+        private List<ModelOption> _committedModels = [];
+        private string? _lastModelId;
 
         public event PropertyChangedEventHandler? PropertyChanged;
 
@@ -907,8 +1352,21 @@ public partial class SettingsWindow : Window
         public string DefaultExecutable => Preset.Executable;
         public string? ProtocolScheme => Preset.ProtocolScheme;
         public bool IsDesktopApp => Preset.IsDesktopApp;
+        public bool SupportsModelSelection => Preset.LaunchCapabilities.SupportsModelSelection;
         public string KindBadgeText => IsDesktopApp ? "桌面" : "CLI";
         public string DetailKindBadgeText => IsDesktopApp ? "桌面应用" : "终端 CLI";
+        public IReadOnlyList<ModelOption> CommittedModels => _committedModels;
+        public string? LastModelId => _lastModelId;
+
+        public void SetCommittedModels(IReadOnlyList<ModelOption> models)
+        {
+            _committedModels = models.ToList();
+            if (!string.IsNullOrWhiteSpace(_lastModelId) &&
+                !_committedModels.Any(m => string.Equals(m.Id, _lastModelId, StringComparison.OrdinalIgnoreCase)))
+            {
+                _lastModelId = null;
+            }
+        }
 
         public bool Enabled
         {
@@ -1000,6 +1458,8 @@ public partial class SettingsWindow : Window
                 _committedExtraArgsText = args,
                 _draftExecutableOverride = exe,
                 _draftExtraArgsText = args,
+                _committedModels = (resolved.Models ?? []).ToList(),
+                _lastModelId = resolved.LastModelId,
             };
         }
 
@@ -1138,5 +1598,72 @@ public partial class SettingsWindow : Window
 
         private void OnPropertyChanged([CallerMemberName] string? name = null) =>
             PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(name));
+    }
+
+    private sealed record ConfiguredModelRow(
+        string Id,
+        string DisplayName,
+        string IdHint,
+        bool CanMoveUp,
+        bool CanMoveDown);
+
+    private sealed class SyncModelGroup : INotifyPropertyChanged
+    {
+        public SyncModelGroup(string providerName, IReadOnlyList<SyncModelChoice> items)
+        {
+            ProviderName = providerName;
+            Items = items;
+        }
+
+        public event PropertyChangedEventHandler? PropertyChanged;
+
+        public string ProviderName { get; }
+        public IReadOnlyList<SyncModelChoice> Items { get; }
+        public string CountText => Items.Count.ToString();
+        public bool AreAllChecked => Items.Count > 0 && Items.All(i => i.IsChecked);
+        public string ToggleGroupLabel => AreAllChecked ? "取消本组" : "全选本组";
+
+        public void NotifySelectionChanged()
+        {
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(AreAllChecked)));
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(ToggleGroupLabel)));
+        }
+    }
+
+    private sealed class SyncModelChoice : INotifyPropertyChanged
+    {
+        private bool _isChecked;
+
+        public SyncModelChoice(ModelOption Option, string ProviderName, string DisplayName, string SubHint, bool IsChecked)
+        {
+            this.Option = Option;
+            this.ProviderName = ProviderName;
+            this.DisplayName = DisplayName;
+            this.SubHint = SubHint;
+            _isChecked = IsChecked;
+        }
+
+        public event PropertyChangedEventHandler? PropertyChanged;
+
+        public ModelOption Option { get; }
+        public string Id => Option.Id;
+        public string ProviderName { get; }
+        public string DisplayName { get; }
+        public string SubHint { get; }
+
+        public bool IsChecked
+        {
+            get => _isChecked;
+            set
+            {
+                if (_isChecked == value)
+                {
+                    return;
+                }
+
+                _isChecked = value;
+                PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(IsChecked)));
+            }
+        }
     }
 }

@@ -1,3 +1,4 @@
+using System.Text.Json;
 using AgentHere.Core.Config;
 using AgentHere.Core.Execution;
 using Xunit;
@@ -292,6 +293,182 @@ public sealed class OpenCodeDesktopTests : IDisposable
 
         Assert.Equal(["opencode-desktop", "openchamber"], snapshot.Targets.Select(t => t.Id).ToArray());
         Assert.All(snapshot.Targets, target => Assert.True(target.IsDesktopApp));
+        Assert.All(snapshot.Targets, target => Assert.True(target.LaunchCapabilities.SupportsModelSelection));
+    }
+
+    [Theory]
+    [InlineData("deepseek/deepseek-flash", true, "deepseek", "deepseek-flash")]
+    [InlineData("magpie/google/models/gemini-4-neon", true, "magpie", "google/models/gemini-4-neon")]
+    [InlineData("  neuralwatt/kimi-k3.1-pro  ", true, "neuralwatt", "kimi-k3.1-pro")]
+    [InlineData("", false, "", "")]
+    [InlineData("no-slash-model", false, "", "")]
+    [InlineData("/leading-slash", false, "", "")]
+    [InlineData("trailing-slash/", false, "", "")]
+    [InlineData("provider//double", false, "", "")]
+    [InlineData("-flag/model", false, "", "")]
+    [InlineData("provider/model with space", false, "", "")]
+    public void ModelSelectionHelper_SplitsAndValidatesProviderModel(
+        string input,
+        bool expectedValid,
+        string expectedProvider,
+        string expectedModel)
+    {
+        var ok = ModelSelectionHelper.TrySplitProviderModel(input, out var providerId, out var modelId);
+
+        Assert.Equal(expectedValid, ok);
+        Assert.Equal(expectedProvider, providerId);
+        Assert.Equal(expectedModel, modelId);
+    }
+
+    [Fact]
+    public void ModelSelectionHelper_ParsesOpenCodeApiAndCliModels()
+    {
+        var apiJson = """
+        {
+          "data": [
+            { "providerID": "neuralwatt", "id": "kimi-k3.1-pro", "name": "Kimi K3.1 Pro", "type": "chat", "enabled": true },
+            { "providerID": "magpie", "id": "google/models/gemini-4-neon", "name": "Gemini 4 Neon", "type": "chat", "enabled": true },
+            { "providerID": "deepseek", "id": "disabled-model", "name": "Disabled", "type": "chat", "enabled": false },
+            { "providerID": "openai", "id": "text-embedding-3", "name": "Embed", "type": "embedding", "enabled": true }
+          ]
+        }
+        """;
+
+        var apiModels = ModelSelectionHelper.ParseOpenCodeApiModelsJson(apiJson);
+        Assert.Equal(2, apiModels.Count);
+        Assert.Equal("neuralwatt/kimi-k3.1-pro", apiModels[0].Id);
+        Assert.Equal("Kimi K3.1 Pro", apiModels[0].Label);
+        Assert.Equal("magpie/google/models/gemini-4-neon", apiModels[1].Id);
+        Assert.Equal("Gemini 4 Neon", apiModels[1].Label);
+
+        var cliOutput = """
+            deepseek/deepseek-flash
+            magpie/google/models/gemini-4-neon
+            not-a-model
+            deepseek/deepseek-flash
+            """;
+
+        var cliModels = ModelSelectionHelper.ParseOpenCodeModelsCliOutput(cliOutput);
+        Assert.Equal(["deepseek/deepseek-flash", "magpie/google/models/gemini-4-neon"], cliModels.Select(m => m.Id).ToArray());
+        Assert.Equal("gemini-4-neon", ModelSelectionHelper.FormatShortDisplayName(cliModels[1]));
+    }
+
+    [Fact]
+    public void OpenCodeDesktop_BuildCreateSessionRequestBody_EmitsModelRefOnlyWhenValid()
+    {
+        var withModelJson = OpenCodeDesktopDeepLinkBuilder.BuildCreateSessionRequestBody(
+            @"D:\Projects\demo",
+            "magpie/google/models/gemini-4-neon");
+        using (var doc = JsonDocument.Parse(withModelJson))
+        {
+            var root = doc.RootElement;
+            Assert.Equal(@"D:\Projects\demo", root.GetProperty("location").GetProperty("directory").GetString());
+            var model = root.GetProperty("model");
+            Assert.Equal("magpie", model.GetProperty("providerID").GetString());
+            Assert.Equal("google/models/gemini-4-neon", model.GetProperty("id").GetString());
+        }
+
+        var withoutModelJson = OpenCodeDesktopDeepLinkBuilder.BuildCreateSessionRequestBody(@"D:\Projects\demo", null);
+        using (var doc = JsonDocument.Parse(withoutModelJson))
+        {
+            Assert.False(doc.RootElement.TryGetProperty("model", out _));
+        }
+    }
+
+    [Fact]
+    public void OpenChamber_BuildCreateSessionRequestBody_HandlesAllPromptAndModelCombinations()
+    {
+        var withBoth = OpenChamberLaunchHelper.BuildCreateSessionRequestBody(
+            new OpenChamberSessionRequest(@"D:\Projects\demo", "hello", "deepseek/deepseek-flash"));
+        using (var doc = JsonDocument.Parse(withBoth))
+        {
+            Assert.Equal(@"D:\Projects\demo", doc.RootElement.GetProperty("directory").GetString());
+            Assert.Equal("hello", doc.RootElement.GetProperty("prompt").GetString());
+            Assert.Equal("deepseek/deepseek-flash", doc.RootElement.GetProperty("model").GetString());
+        }
+
+        var emptyWithModel = OpenChamberLaunchHelper.BuildCreateSessionRequestBody(
+            new OpenChamberSessionRequest(@"D:\Projects\demo", string.Empty, "deepseek/deepseek-flash"));
+        using (var doc = JsonDocument.Parse(emptyWithModel))
+        {
+            Assert.False(doc.RootElement.TryGetProperty("prompt", out _));
+            Assert.Equal("deepseek/deepseek-flash", doc.RootElement.GetProperty("model").GetString());
+        }
+
+        var emptyDefault = OpenChamberLaunchHelper.BuildCreateSessionRequestBody(
+            new OpenChamberSessionRequest(@"D:\Projects\demo", string.Empty, null));
+        using (var doc = JsonDocument.Parse(emptyDefault))
+        {
+            Assert.False(doc.RootElement.TryGetProperty("prompt", out _));
+            Assert.False(doc.RootElement.TryGetProperty("model", out _));
+        }
+    }
+
+    [Fact]
+    public void ConfigStore_RoundTripsDesktopModelsAndSanitizesLastModel()
+    {
+        var openCodeExe = @"C:\Users\demo\AppData\Local\Programs\@opencode-aidesktop\OpenCode.exe";
+        var env = new FakeEnv();
+        env.AddFile(openCodeExe);
+        var locator = new FakeProtocolLocator();
+        locator.Register("opencode", $"\"{openCodeExe}\" \"%1\"");
+
+        var store = new LauncherConfigStore(_tempDir, new WindowsCommandShimResolver(env), locator);
+        var settings = DefaultConfigFactory.CreateDefaultSettings();
+        settings.Presets["opencode-desktop"] = new PresetTargetConfig
+        {
+            Enabled = true,
+            Order = 0,
+            Models =
+            [
+                new ModelOption { Id = "deepseek/deepseek-flash", Label = "DeepSeek Flash" },
+                new ModelOption { Id = "invalid-model-without-provider" },
+            ],
+            LastModelId = "deepseek/deepseek-flash",
+        };
+        store.SaveSettings(settings);
+
+        var loaded = store.Load();
+        var target = loaded.Targets.Single(t => t.Id == "opencode-desktop");
+        Assert.Single(target.Models);
+        Assert.Equal("deepseek/deepseek-flash", target.Models[0].Id);
+        Assert.Equal("DeepSeek Flash", target.Models[0].Label);
+        Assert.Equal("deepseek/deepseek-flash", target.LastModelId);
+
+        // Removing the remembered model clears LastModelId cleanly
+        settings.Presets["opencode-desktop"] = settings.Presets["opencode-desktop"] with { Models = [] };
+        store.SaveSettings(settings);
+        var reloaded = store.Load();
+        var updatedTarget = reloaded.Targets.Single(t => t.Id == "opencode-desktop");
+        Assert.Empty(updatedTarget.Models);
+        Assert.Null(updatedTarget.LastModelId);
+    }
+
+    [Fact]
+    public void TargetLaunchCapabilities_EnablesModelSelectionOnlyForDesktopApps()
+    {
+        var presets = DefaultConfigFactory.CreateBuiltInPresets();
+        Assert.True(presets.Single(p => p.Id == "opencode-desktop").LaunchCapabilities.SupportsModelSelection);
+        Assert.True(presets.Single(p => p.Id == "openchamber").LaunchCapabilities.SupportsModelSelection);
+        Assert.False(presets.Single(p => p.Id == "opencode").LaunchCapabilities.SupportsModelSelection);
+        Assert.False(presets.Single(p => p.Id == "pi").LaunchCapabilities.SupportsModelSelection);
+    }
+
+    [Fact]
+    public void ModelSelectionHelper_GroupByProvider_GroupsAndSortsCleanly()
+    {
+        var models = new[]
+        {
+            new ModelOption { Id = "neuralwatt/kimi-k3.1-pro", Label = "Kimi K3.1 Pro" },
+            new ModelOption { Id = "deepseek/deepseek-flash" },
+            new ModelOption { Id = "magpie/google/models/gemini-4-neon", Label = "Gemini 4 Neon" },
+            new ModelOption { Id = "neuralwatt/glm-5.3" },
+        };
+
+        var alphabetical = ModelSelectionHelper.GroupByProvider(models, sortProvidersAlphabetically: true);
+        Assert.Equal(["deepseek", "magpie", "neuralwatt"], alphabetical.Select(g => g.Provider).ToArray());
+        Assert.Equal(["neuralwatt/kimi-k3.1-pro", "neuralwatt/glm-5.3"], alphabetical[2].Models.Select(m => m.Id).ToArray());
+        Assert.Equal("google/models/gemini-4-neon", ModelSelectionHelper.FormatModelIdWithoutProvider(models[2].Id));
     }
 
     private static string? ExtractQueryParam(Uri uri, string key)

@@ -28,6 +28,7 @@ public partial class App : System.Windows.Application
     private TerminalLauncher? _terminalLauncher;
     private OpenCodeDesktopLauncher? _openCodeDesktopLauncher;
     private OpenChamberDesktopLauncher? _openChamberDesktopLauncher;
+    private OpenCodeModelDiscoveryService? _modelDiscoveryService;
     private ThemeManager? _themeManager;
 
     protected override void OnStartup(StartupEventArgs e)
@@ -84,6 +85,7 @@ public partial class App : System.Windows.Application
             _terminalLauncher = new TerminalLauncher(shimResolver);
             _openCodeDesktopLauncher = new OpenCodeDesktopLauncher(_targetProber);
             _openChamberDesktopLauncher = new OpenChamberDesktopLauncher(_targetProber);
+            _modelDiscoveryService = new OpenCodeModelDiscoveryService(shimResolver);
             _config = _configStore.Load();
 
             _themeManager = new ThemeManager();
@@ -95,6 +97,7 @@ public partial class App : System.Windows.Application
                 themeManager: _themeManager,
                 onLaunch: HandleLaunchAsync,
                 onTargetChanged: HandleTargetChanged,
+                onModelChanged: HandleModelChanged,
                 onOpenSettings: OpenSettingsWindow,
                 onExitApp: ExitApplication);
             _launcherWindow.ApplyConfig(_config);
@@ -147,6 +150,7 @@ public partial class App : System.Windows.Application
         _instanceMutex?.Dispose();
         _openCodeDesktopLauncher?.Dispose();
         _openChamberDesktopLauncher?.Dispose();
+        _modelDiscoveryService?.Dispose();
         _themeManager?.Dispose();
         base.OnExit(e);
     }
@@ -231,6 +235,61 @@ public partial class App : System.Windows.Application
         SaveSettingsSafe(updatedSettings);
     }
 
+    private void HandleModelChanged(string targetId, string? modelId)
+    {
+        if (_configStore is null || _config is null)
+        {
+            return;
+        }
+
+        var normalizedModel = string.IsNullOrWhiteSpace(modelId) ? null : modelId.Trim();
+        var updatedPresets = new Dictionary<string, PresetTargetConfig>(_config.Settings.Presets, StringComparer.OrdinalIgnoreCase);
+
+        if (updatedPresets.TryGetValue(targetId, out var existing))
+        {
+            updatedPresets[targetId] = existing with { LastModelId = normalizedModel };
+        }
+        else
+        {
+            var resolved = _config.BuiltInPresets.FirstOrDefault(p =>
+                string.Equals(p.Preset.Id, targetId, StringComparison.OrdinalIgnoreCase));
+            if (resolved is null)
+            {
+                return;
+            }
+
+            updatedPresets[targetId] = new PresetTargetConfig
+            {
+                Enabled = resolved.Enabled,
+                Order = resolved.Order,
+                ExecutableOverride = resolved.ExecutableOverride,
+                ExtraArgs = resolved.ExtraArgs,
+                Models = resolved.Models ?? [],
+                LastModelId = normalizedModel,
+            };
+        }
+
+        var updatedSettings = _config.Settings with { Presets = updatedPresets };
+        var updatedBuiltIns = _config.BuiltInPresets
+            .Select(p => string.Equals(p.Preset.Id, targetId, StringComparison.OrdinalIgnoreCase)
+                ? p with { LastModelId = normalizedModel }
+                : p)
+            .ToArray();
+        var updatedTargets = _config.Targets
+            .Select(t => string.Equals(t.Id, targetId, StringComparison.OrdinalIgnoreCase)
+                ? t with { LastModelId = normalizedModel }
+                : t)
+            .ToArray();
+
+        _config = _config with
+        {
+            Settings = updatedSettings,
+            BuiltInPresets = updatedBuiltIns,
+            Targets = updatedTargets,
+        };
+        SaveSettingsSafe(updatedSettings);
+    }
+
     private void OpenSettingsWindow()
     {
         if (_configStore is null || _config is null)
@@ -258,7 +317,8 @@ public partial class App : System.Windows.Application
             onSaveSettings: HandleSaveSettingsFromWindow,
             onSaveTemplates: HandleSaveTemplatesFromWindow,
             onReloadFromDisk: ReloadConfigurationFromDisk,
-            onOpenConfigDirectory: OpenConfigDirectory);
+            onOpenConfigDirectory: OpenConfigDirectory,
+            onDiscoverOpenCodeModels: ct => _modelDiscoveryService!.DiscoverAsync(ct));
         window.Closed += (_, _) => _settingsWindow = null;
 
         _settingsWindow = window;
@@ -305,7 +365,8 @@ public partial class App : System.Windows.Application
 
             if (leftValue.Enabled != rightValue.Enabled ||
                 leftValue.Order != rightValue.Order ||
-                !string.Equals(leftValue.ExecutableOverride, rightValue.ExecutableOverride, StringComparison.Ordinal))
+                !string.Equals(leftValue.ExecutableOverride, rightValue.ExecutableOverride, StringComparison.Ordinal) ||
+                !string.Equals(leftValue.LastModelId, rightValue.LastModelId, StringComparison.Ordinal))
             {
                 return false;
             }
@@ -313,6 +374,13 @@ public partial class App : System.Windows.Application
             var leftArgs = leftValue.ExtraArgs ?? [];
             var rightArgs = rightValue.ExtraArgs ?? [];
             if (!leftArgs.SequenceEqual(rightArgs, StringComparer.Ordinal))
+            {
+                return false;
+            }
+
+            var leftModels = leftValue.Models ?? [];
+            var rightModels = rightValue.Models ?? [];
+            if (!leftModels.SequenceEqual(rightModels))
             {
                 return false;
             }

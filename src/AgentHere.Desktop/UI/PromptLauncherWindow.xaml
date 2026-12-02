@@ -332,45 +332,91 @@
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
 
-                        <!-- Agent Selector Dropdown Trigger -->
-                        <Button x:Name="TargetDropdownButton"
-                                Grid.Column="0"
-                                Style="{StaticResource DropdownTriggerButtonStyle}"
-                                ToolTip="切换 Agent"
-                                Click="OnTargetDropdownButtonClick">
-                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                <Path x:Name="SelectedTargetIconPath"
-                                      Data="M2,3 L6,7 L2,11 M7.5,11 L12.5,11"
-                                      Stroke="{DynamicResource TextSecondary}"
-                                      StrokeThickness="1.35"
-                                      StrokeStartLineCap="Round"
-                                      StrokeEndLineCap="Round"
-                                      StrokeLineJoin="Round"
-                                      Width="12"
-                                      Height="12"
-                                      Stretch="Uniform"
-                                      VerticalAlignment="Center"
-                                      Margin="0,0,6,0" />
-                                <TextBlock x:Name="SelectedTargetNameText"
-                                           Text="Pi"
-                                           Foreground="{DynamicResource TextPrimary}"
-                                           FontFamily="Segoe UI, Microsoft YaHei UI"
-                                           FontSize="12"
-                                           FontWeight="Medium"
-                                           VerticalAlignment="Center" />
-                                <Path Data="M1,1.5 L4.5,5 L8,1.5"
-                                      Stroke="{DynamicResource TextMuted}"
-                                      StrokeThickness="1.3"
-                                      StrokeStartLineCap="Round"
-                                      StrokeEndLineCap="Round"
-                                      StrokeLineJoin="Round"
-                                      Width="8"
-                                      Height="5"
-                                      Stretch="Uniform"
-                                      Margin="7,1,0,0"
-                                      VerticalAlignment="Center" />
-                            </StackPanel>
-                        </Button>
+                        <!-- Left side: Agent Selector + Conditional Model Selector -->
+                        <StackPanel Grid.Column="0"
+                                    Orientation="Horizontal"
+                                    VerticalAlignment="Center">
+                            <!-- Agent Selector Dropdown Trigger -->
+                            <Button x:Name="TargetDropdownButton"
+                                    Style="{StaticResource DropdownTriggerButtonStyle}"
+                                    ToolTip="切换 Agent (Tab)"
+                                    Click="OnTargetDropdownButtonClick">
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                    <Path x:Name="SelectedTargetIconPath"
+                                          Data="M2,3 L6,7 L2,11 M7.5,11 L12.5,11"
+                                          Stroke="{DynamicResource TextSecondary}"
+                                          StrokeThickness="1.35"
+                                          StrokeStartLineCap="Round"
+                                          StrokeEndLineCap="Round"
+                                          StrokeLineJoin="Round"
+                                          Width="12"
+                                          Height="12"
+                                          Stretch="Uniform"
+                                          VerticalAlignment="Center"
+                                          Margin="0,0,6,0" />
+                                    <TextBlock x:Name="SelectedTargetNameText"
+                                               Text="Pi"
+                                               Foreground="{DynamicResource TextPrimary}"
+                                               FontFamily="Segoe UI, Microsoft YaHei UI"
+                                               FontSize="12"
+                                               FontWeight="Medium"
+                                               MaxWidth="136"
+                                               TextTrimming="CharacterEllipsis"
+                                               VerticalAlignment="Center" />
+                                    <Path Data="M1,1.5 L4.5,5 L8,1.5"
+                                          Stroke="{DynamicResource TextMuted}"
+                                          StrokeThickness="1.3"
+                                          StrokeStartLineCap="Round"
+                                          StrokeEndLineCap="Round"
+                                          StrokeLineJoin="Round"
+                                          Width="8"
+                                          Height="5"
+                                          Stretch="Uniform"
+                                          Margin="7,1,0,0"
+                                          VerticalAlignment="Center" />
+                                </StackPanel>
+                            </Button>
+
+                            <!-- Model Selector Dropdown Trigger (only shown when target supports models and has configured items) -->
+                            <Button x:Name="ModelDropdownButton"
+                                    Style="{StaticResource DropdownTriggerButtonStyle}"
+                                    Margin="6,0,0,0"
+                                    Visibility="Collapsed"
+                                    ToolTip="切换模型 (Alt+M)"
+                                    Click="OnModelDropdownButtonClick">
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                    <Path Data="M6,1 L7.4,4.6 L11,6 L7.4,7.4 L6,11 L4.6,7.4 L1,6 L4.6,4.6 Z"
+                                          Stroke="{DynamicResource TextSecondary}"
+                                          StrokeThickness="1.15"
+                                          StrokeLineJoin="Round"
+                                          Width="11.5"
+                                          Height="11.5"
+                                          Stretch="Uniform"
+                                          VerticalAlignment="Center"
+                                          Margin="0,0,5,0" />
+                                    <TextBlock x:Name="SelectedModelNameText"
+                                               Text="默认模型"
+                                               Foreground="{DynamicResource TextSecondary}"
+                                               FontFamily="Segoe UI, Microsoft YaHei UI"
+                                               FontSize="12"
+                                               FontWeight="Medium"
+                                               MaxWidth="124"
+                                               TextTrimming="CharacterEllipsis"
+                                               VerticalAlignment="Center" />
+                                    <Path Data="M1,1.5 L4.5,5 L8,1.5"
+                                          Stroke="{DynamicResource TextMuted}"
+                                          StrokeThickness="1.3"
+                                          StrokeStartLineCap="Round"
+                                          StrokeEndLineCap="Round"
+                                          StrokeLineJoin="Round"
+                                          Width="8"
+                                          Height="5"
+                                          Stretch="Uniform"
+                                          Margin="6,1,0,0"
+                                          VerticalAlignment="Center" />
+                                </StackPanel>
+                            </Button>
+                        </StackPanel>
 
                         <!-- Agent Dropdown Popup -->
                         <Popup x:Name="TargetDropdownPopup"
@@ -451,13 +497,102 @@
                             </Border>
                         </Popup>
 
+                        <!-- Model Dropdown Popup -->
+                        <Popup x:Name="ModelDropdownPopup"
+                               PlacementTarget="{Binding ElementName=ModelDropdownButton}"
+                               Placement="Bottom"
+                               VerticalOffset="4"
+                               HorizontalOffset="-8"
+                               StaysOpen="False"
+                               AllowsTransparency="True"
+                               PopupAnimation="Fade"
+                               Closed="OnModelDropdownClosed">
+                            <Border Margin="8"
+                                    MinWidth="228"
+                                    MaxWidth="352"
+                                    Background="{DynamicResource BgPopup}"
+                                    BorderBrush="{DynamicResource BorderOuter}"
+                                    BorderThickness="1"
+                                    CornerRadius="8"
+                                    Padding="4">
+                                <Border.Effect>
+                                    <DropShadowEffect x:Name="ModelPopupShadowEffect"
+                                                      BlurRadius="16"
+                                                      ShadowDepth="4"
+                                                      Opacity="0.44"
+                                                      Color="#000000" />
+                                </Border.Effect>
+                                <ScrollViewer MaxHeight="248"
+                                              VerticalScrollBarVisibility="Auto"
+                                              HorizontalScrollBarVisibility="Disabled">
+                                    <ItemsControl x:Name="ModelDropdownItems">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <Button Style="{StaticResource PopupMenuItemButtonStyle}"
+                                                        Tag="{Binding Id}"
+                                                        ToolTip="{Binding ToolTipText}"
+                                                        Click="OnModelOptionClick">
+                                                    <Grid>
+                                                        <Grid.ColumnDefinitions>
+                                                            <ColumnDefinition Width="*" />
+                                                            <ColumnDefinition Width="Auto" />
+                                                        </Grid.ColumnDefinitions>
+                                                        <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+                                                            <TextBlock Text="{Binding DisplayName}"
+                                                                       MaxWidth="208"
+                                                                       TextTrimming="CharacterEllipsis"
+                                                                       VerticalAlignment="Center">
+                                                                <TextBlock.Style>
+                                                                    <Style TargetType="TextBlock">
+                                                                        <Setter Property="Foreground" Value="{DynamicResource TextSecondary}" />
+                                                                        <Setter Property="FontWeight" Value="Normal" />
+                                                                        <Style.Triggers>
+                                                                            <DataTrigger Binding="{Binding IsSelected}" Value="True">
+                                                                                <Setter Property="Foreground" Value="{DynamicResource TextPrimary}" />
+                                                                                <Setter Property="FontWeight" Value="SemiBold" />
+                                                                            </DataTrigger>
+                                                                        </Style.Triggers>
+                                                                    </Style>
+                                                                </TextBlock.Style>
+                                                            </TextBlock>
+                                                            <TextBlock Text="{Binding ProviderHint}"
+                                                                       Foreground="{DynamicResource TextMuted}"
+                                                                       FontFamily="Cascadia Mono, Consolas, Microsoft YaHei UI"
+                                                                       FontSize="10.5"
+                                                                       Margin="8,1,0,0"
+                                                                       MaxWidth="92"
+                                                                       TextTrimming="CharacterEllipsis"
+                                                                       VerticalAlignment="Center" />
+                                                        </StackPanel>
+                                                        <Path Grid.Column="1"
+                                                              Data="M1.5,5.5 L4.5,8.5 L10.5,2"
+                                                              Stroke="{DynamicResource TextPrimary}"
+                                                              StrokeThickness="1.5"
+                                                              StrokeStartLineCap="Round"
+                                                              StrokeEndLineCap="Round"
+                                                              StrokeLineJoin="Round"
+                                                              Width="10"
+                                                              Height="10"
+                                                              Stretch="Uniform"
+                                                              Visibility="{Binding CheckVisibility}"
+                                                              Margin="12,0,2,0"
+                                                              VerticalAlignment="Center" />
+                                                    </Grid>
+                                                </Button>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </ScrollViewer>
+                            </Border>
+                        </Popup>
+
                         <!-- Right side: Kbd hints + Primary monochrome button -->
                         <StackPanel Grid.Column="2"
                                     Orientation="Horizontal"
                                     VerticalAlignment="Center">
                             <StackPanel Orientation="Horizontal"
                                         VerticalAlignment="Center"
-                                        Margin="0,0,12,0">
+                                        Margin="0,0,10,0">
                                 <Border Style="{StaticResource KbdCapStyle}">
                                     <TextBlock Text="Tab"
                                                Foreground="{DynamicResource TextSecondary}"
@@ -469,19 +604,24 @@
                                            FontFamily="Segoe UI, Microsoft YaHei UI"
                                            FontSize="11"
                                            VerticalAlignment="Center"
-                                           Margin="4,0,8,0" />
-                                <Border Style="{StaticResource KbdCapStyle}">
-                                    <TextBlock Text="Esc"
-                                               Foreground="{DynamicResource TextSecondary}"
-                                               FontFamily="Cascadia Mono, Consolas"
-                                               FontSize="10.5" />
-                                </Border>
-                                <TextBlock Text="关闭"
-                                           Foreground="{DynamicResource TextMuted}"
-                                           FontFamily="Segoe UI, Microsoft YaHei UI"
-                                           FontSize="11"
-                                           VerticalAlignment="Center"
                                            Margin="4,0,0,0" />
+                                <StackPanel x:Name="EscHintPanel"
+                                            Orientation="Horizontal"
+                                            VerticalAlignment="Center"
+                                            Margin="8,0,0,0">
+                                    <Border Style="{StaticResource KbdCapStyle}">
+                                        <TextBlock Text="Esc"
+                                                   Foreground="{DynamicResource TextSecondary}"
+                                                   FontFamily="Cascadia Mono, Consolas"
+                                                   FontSize="10.5" />
+                                    </Border>
+                                    <TextBlock Text="关闭"
+                                               Foreground="{DynamicResource TextMuted}"
+                                               FontFamily="Segoe UI, Microsoft YaHei UI"
+                                               FontSize="11"
+                                               VerticalAlignment="Center"
+                                               Margin="4,0,0,0" />
+                                </StackPanel>
                             </StackPanel>
 
                             <Button x:Name="OpenAgentButton"
@@ -503,6 +643,7 @@
                                     Style="{StaticResource PrimaryButtonStyle}"
                                     Focusable="False"
                                     Padding="12,5.5"
+                                    ToolTipService.ShowOnDisabled="True"
                                     ToolTip="立即发送当前内容并开始执行 (Enter)"
                                     Click="OnSendTaskButtonClick">
                                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
