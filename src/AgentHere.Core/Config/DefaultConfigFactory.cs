@@ -46,7 +46,7 @@ public static class DefaultConfigFactory
             new TargetProfile
             {
                 Id = "opencode",
-                DisplayName = "OpenCode",
+                DisplayName = "OpenCode CLI",
                 Description = zh ? "开源终端 AI 编程助手" : "Open-source terminal AI coding assistant",
                 Transport = TargetTransports.TerminalCli,
                 Executable = "opencode",
@@ -116,8 +116,8 @@ public static class DefaultConfigFactory
             new TargetProfile
             {
                 Id = "codex",
-                DisplayName = "Codex",
-                Description = "OpenAI Codex",
+                DisplayName = "Codex CLI",
+                Description = "OpenAI Codex CLI",
                 Transport = "terminal-cli",
                 Executable = "codex",
                 PromptMode = "positional",
@@ -178,8 +178,8 @@ public static class DefaultConfigFactory
             new TargetProfile
             {
                 Id = "antigravity",
-                DisplayName = "Antigravity",
-                Description = "Google Antigravity",
+                DisplayName = "Antigravity CLI",
+                Description = "Google Antigravity CLI",
                 Transport = "terminal-cli",
                 Executable = "agy",
                 PromptMode = "flag",
@@ -204,6 +204,109 @@ public static class DefaultConfigFactory
                         Description = zh ? "单次输出模式 (agy --print)" : "One-shot output (agy --print)",
                         PromptMode = "flag",
                         PromptFlag = "--print",
+                        SupportsOpenAgent = false,
+                        HoldOnExit = true,
+                    },
+                ],
+            },
+            new TargetProfile
+            {
+                Id = "copilot",
+                DisplayName = "Copilot CLI",
+                Description = "GitHub Copilot CLI",
+                Transport = TargetTransports.TerminalCli,
+                Executable = "copilot",
+                PromptMode = "flag",
+                PromptFlag = "-i",
+                ExtraArgs = [],
+                LaunchModes =
+                [
+                    new CliLaunchModeOption
+                    {
+                        Id = "interactive",
+                        Label = zh ? "交互" : "Interactive",
+                        Description = zh
+                            ? "交互式终端会话 (copilot -i)"
+                            : "Interactive (copilot -i)",
+                        SupportsOpenAgent = true,
+                        HoldOnExit = false,
+                    },
+                    new CliLaunchModeOption
+                    {
+                        Id = "print",
+                        Label = "Print",
+                        Description = zh
+                            ? "单次输出模式 (copilot -p)"
+                            : "One-shot output (copilot -p)",
+                        PromptMode = "flag",
+                        PromptFlag = "-p",
+                        SupportsOpenAgent = false,
+                        HoldOnExit = true,
+                    },
+                ],
+            },
+            new TargetProfile
+            {
+                Id = "gemini",
+                DisplayName = "Gemini CLI",
+                Description = "Google Gemini CLI",
+                Transport = TargetTransports.TerminalCli,
+                Executable = "gemini",
+                PromptMode = "flag",
+                PromptFlag = "--prompt-interactive",
+                ExtraArgs = [],
+                LaunchModes =
+                [
+                    new CliLaunchModeOption
+                    {
+                        Id = "interactive",
+                        Label = zh ? "交互" : "Interactive",
+                        Description = zh
+                            ? "交互式终端会话 (gemini --prompt-interactive)"
+                            : "Interactive (gemini --prompt-interactive)",
+                        SupportsOpenAgent = true,
+                        HoldOnExit = false,
+                    },
+                    new CliLaunchModeOption
+                    {
+                        Id = "print",
+                        Label = "Print",
+                        Description = zh
+                            ? "单次输出模式 (gemini --prompt)"
+                            : "One-shot output (gemini --prompt)",
+                        PromptMode = "flag",
+                        PromptFlag = "--prompt",
+                        SupportsOpenAgent = false,
+                        HoldOnExit = true,
+                    },
+                ],
+            },
+            new TargetProfile
+            {
+                Id = "omp",
+                DisplayName = "OMP",
+                Description = zh ? "Oh-My-Pi 终端编程代理" : "Oh-My-Pi terminal coding agent",
+                Transport = TargetTransports.TerminalCli,
+                Executable = "omp",
+                PromptMode = "positional",
+                EndOfOptionsSeparator = "--",
+                ExtraArgs = [],
+                LaunchModes =
+                [
+                    new CliLaunchModeOption
+                    {
+                        Id = "interactive",
+                        Label = zh ? "交互" : "Interactive",
+                        Description = zh ? "交互式终端会话 (omp)" : "Interactive session (omp)",
+                        SupportsOpenAgent = true,
+                        HoldOnExit = false,
+                    },
+                    new CliLaunchModeOption
+                    {
+                        Id = "print",
+                        Label = "Print",
+                        Description = zh ? "单次执行并输出 (omp --print)" : "One-shot output (omp --print)",
+                        PrefixArgs = ["--print"],
                         SupportsOpenAgent = false,
                         HoldOnExit = true,
                     },

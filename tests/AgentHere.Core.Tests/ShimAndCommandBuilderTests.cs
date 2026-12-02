@@ -276,7 +276,7 @@ public sealed class ShimAndCommandBuilderTests
 
         Assert.Equal(@"C:\Tools\opencode.exe", sendPayload.FileName);
         Assert.Equal(["mini", "--model", "deepseek/deepseek-chat", "--auto", "--prompt", "总结变更"], sendPayload.Arguments);
-        Assert.Equal("OpenCode (Mini)", sendPayload.TargetDisplayName);
+        Assert.Equal("OpenCode CLI (Mini)", sendPayload.TargetDisplayName);
         Assert.False(sendPayload.HoldOnExit);
 
         var openPayload = builder.Build(
@@ -316,7 +316,7 @@ public sealed class ShimAndCommandBuilderTests
                 CliLaunchModeId: "run"));
 
         Assert.Equal(["run", "--model", "openai/gpt-5", "--", "-check status"], payload.Arguments);
-        Assert.Equal("OpenCode (Run)", payload.TargetDisplayName);
+        Assert.Equal("OpenCode CLI (Run)", payload.TargetDisplayName);
         Assert.True(payload.HoldOnExit);
 
         // Default TUI mode ignores ModelId (top-level opencode has no --model flag)
@@ -332,7 +332,7 @@ public sealed class ShimAndCommandBuilderTests
                 CliLaunchModeId: "tui"));
 
         Assert.Equal(["--prompt", "hello"], tuiPayload.Arguments);
-        Assert.Equal("OpenCode", tuiPayload.TargetDisplayName);
+        Assert.Equal("OpenCode CLI", tuiPayload.TargetDisplayName);
         Assert.False(tuiPayload.HoldOnExit);
     }
 
@@ -345,6 +345,9 @@ public sealed class ShimAndCommandBuilderTests
         env.AddFile(@"C:\Tools\codex.exe");
         env.AddFile(@"C:\Tools\claude.exe");
         env.AddFile(@"C:\Tools\agy.exe");
+        env.AddFile(@"C:\Tools\copilot.exe");
+        env.AddFile(@"C:\Tools\gemini.exe");
+        env.AddFile(@"C:\Tools\omp.exe");
 
         var builder = new TargetCommandBuilder(new WindowsCommandShimResolver(env));
         var presets = DefaultConfigFactory.CreateBuiltInPresets();
@@ -372,6 +375,63 @@ public sealed class ShimAndCommandBuilderTests
             new InvocationPayload(@"D:\Work\demo", [], "explain", "antigravity", CliLaunchModeId: "print"));
         Assert.Equal(["--print", "explain"], agyPrint.Arguments);
         Assert.True(agyPrint.HoldOnExit);
+
+        var copilotInteractive = builder.Build(
+            presets.Single(t => t.Id == "copilot"),
+            new InvocationPayload(@"D:\Work\demo", [], "explain", "copilot", CliLaunchModeId: "interactive"));
+        Assert.Equal(["-i", "explain"], copilotInteractive.Arguments);
+        Assert.Equal("Copilot CLI", copilotInteractive.TargetDisplayName);
+        Assert.False(copilotInteractive.HoldOnExit);
+
+        var copilotOpenOnly = builder.Build(
+            presets.Single(t => t.Id == "copilot"),
+            new InvocationPayload(@"D:\Work\demo", [], "ignored", "copilot", LaunchMode.OpenAgent, CliLaunchModeId: "interactive"));
+        Assert.Empty(copilotOpenOnly.Arguments);
+
+        var copilotPrint = builder.Build(
+            presets.Single(t => t.Id == "copilot"),
+            new InvocationPayload(@"D:\Work\demo", [], "explain", "copilot", CliLaunchModeId: "print"));
+        Assert.Equal(["-p", "explain"], copilotPrint.Arguments);
+        Assert.Equal("Copilot CLI (Print)", copilotPrint.TargetDisplayName);
+        Assert.True(copilotPrint.HoldOnExit);
+
+        var geminiInteractive = builder.Build(
+            presets.Single(t => t.Id == "gemini"),
+            new InvocationPayload(@"D:\Work\demo", [], "explain", "gemini", CliLaunchModeId: "interactive"));
+        Assert.Equal(["--prompt-interactive", "explain"], geminiInteractive.Arguments);
+        Assert.Equal("Gemini CLI", geminiInteractive.TargetDisplayName);
+        Assert.False(geminiInteractive.HoldOnExit);
+
+        var geminiOpenOnly = builder.Build(
+            presets.Single(t => t.Id == "gemini"),
+            new InvocationPayload(@"D:\Work\demo", [], "ignored", "gemini", LaunchMode.OpenAgent, CliLaunchModeId: "interactive"));
+        Assert.Empty(geminiOpenOnly.Arguments);
+
+        var geminiPrint = builder.Build(
+            presets.Single(t => t.Id == "gemini"),
+            new InvocationPayload(@"D:\Work\demo", [], "explain", "gemini", CliLaunchModeId: "print"));
+        Assert.Equal(["--prompt", "explain"], geminiPrint.Arguments);
+        Assert.Equal("Gemini CLI (Print)", geminiPrint.TargetDisplayName);
+        Assert.True(geminiPrint.HoldOnExit);
+
+        var ompInteractive = builder.Build(
+            presets.Single(t => t.Id == "omp"),
+            new InvocationPayload(@"D:\Work\demo", [], "explain", "omp", CliLaunchModeId: "interactive"));
+        Assert.Equal(["--", "explain"], ompInteractive.Arguments);
+        Assert.Equal("OMP", ompInteractive.TargetDisplayName);
+        Assert.False(ompInteractive.HoldOnExit);
+
+        var ompOpenOnly = builder.Build(
+            presets.Single(t => t.Id == "omp"),
+            new InvocationPayload(@"D:\Work\demo", [], "ignored", "omp", LaunchMode.OpenAgent, CliLaunchModeId: "interactive"));
+        Assert.Empty(ompOpenOnly.Arguments);
+
+        var ompPrint = builder.Build(
+            presets.Single(t => t.Id == "omp"),
+            new InvocationPayload(@"D:\Work\demo", [], "explain", "omp", CliLaunchModeId: "print"));
+        Assert.Equal(["--print", "--", "explain"], ompPrint.Arguments);
+        Assert.Equal("OMP (Print)", ompPrint.TargetDisplayName);
+        Assert.True(ompPrint.HoldOnExit);
     }
 
     [Fact]
