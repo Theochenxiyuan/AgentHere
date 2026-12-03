@@ -62,4 +62,4 @@ Filename: "{app}\AgentHere.Desktop.exe"; Parameters: "--background"; Description
 
 [UninstallRun]
 Filename: "{sys}\taskkill.exe"; Parameters: "/F /IM AgentHere.Desktop.exe"; Flags: runhidden waituntilterminated; RunOnceId: "KillAgentHere"
-Filename: "{app}\AgentHere.Desktop.exe"; Parameters: "--unregister-explorer"; Flags: runhidden waituntilterminated runasoriginaluser; RunOnceId: "UnregisterAgentHere"
+Filename: "{app}\AgentHere.Desktop.exe"; Parameters: "--unregister-explorer"; Flags: runhidden waituntilterminated; RunOnceId: "UnregisterAgentHere"
