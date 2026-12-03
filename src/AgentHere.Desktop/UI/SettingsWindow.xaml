@@ -314,6 +314,19 @@
                                                             BorderBrush="{DynamicResource BorderSubtle}"
                                                             BorderThickness="1"
                                                             CornerRadius="4"
+                                                            Padding="5,1"
+                                                            Margin="5,0,0,0"
+                                                            ToolTip="{DynamicResource Str_Settings_Agents_Badge_PrefillOnlyToolTip}"
+                                                            Visibility="{Binding PrefillOnlyBadgeVisibility}">
+                                                        <TextBlock Text="{Binding PrefillOnlyBadgeText}"
+                                                                   Foreground="{DynamicResource TextCode}"
+                                                                   FontSize="10"
+                                                                   FontWeight="Medium" />
+                                                    </Border>
+                                                    <Border Background="{DynamicResource BgCodeBadge}"
+                                                            BorderBrush="{DynamicResource BorderSubtle}"
+                                                            BorderThickness="1"
+                                                            CornerRadius="4"
                                                             Padding="4,1"
                                                             Margin="5,0,0,0"
                                                             Visibility="{Binding DirtyBadgeVisibility}">
@@ -383,6 +396,22 @@
                                                     BorderThickness="1"
                                                     VerticalAlignment="Center">
                                                 <TextBlock x:Name="SelectedPresetKindText"
+                                                           FontSize="10.5"
+                                                           FontWeight="Medium" />
+                                            </Border>
+                                            <Border x:Name="SelectedPresetPrefillBadge"
+                                                    Background="{DynamicResource BgCodeBadge}"
+                                                    BorderBrush="{DynamicResource BorderSubtle}"
+                                                    CornerRadius="4"
+                                                    Padding="6,1.5"
+                                                    Margin="6,1,0,0"
+                                                    BorderThickness="1"
+                                                    VerticalAlignment="Center"
+                                                    Visibility="Collapsed"
+                                                    ToolTip="{DynamicResource Str_Settings_Agents_Badge_PrefillOnlyToolTip}">
+                                                <TextBlock x:Name="SelectedPresetPrefillText"
+                                                           Text="{DynamicResource Str_Settings_Agents_Badge_PrefillOnly}"
+                                                           Foreground="{DynamicResource TextCode}"
                                                            FontSize="10.5"
                                                            FontWeight="Medium" />
                                             </Border>

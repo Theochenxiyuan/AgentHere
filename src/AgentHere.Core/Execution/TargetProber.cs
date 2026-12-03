@@ -5,6 +5,8 @@ namespace AgentHere.Core.Execution;
 public interface IProtocolCommandLocator
 {
     string? GetProtocolCommand(string scheme);
+
+    bool IsProtocolRegistered(string scheme) => !string.IsNullOrWhiteSpace(GetProtocolCommand(scheme));
 }
 
 public sealed class NullProtocolCommandLocator : IProtocolCommandLocator
@@ -12,6 +14,8 @@ public sealed class NullProtocolCommandLocator : IProtocolCommandLocator
     public static NullProtocolCommandLocator Instance { get; } = new();
 
     public string? GetProtocolCommand(string scheme) => null;
+
+    public bool IsProtocolRegistered(string scheme) => false;
 }
 
 public sealed class TargetProber
@@ -63,13 +67,24 @@ public sealed class TargetProber
             }
         }
 
+        if (HasRegisteredProtocol(target))
+        {
+            return new CommandProbeResult(true, null, null);
+        }
+
         return new CommandProbeResult(false, null, null);
     }
 
     public bool HasRegisteredProtocol(TargetProfile target)
     {
         ArgumentNullException.ThrowIfNull(target);
-        return LocateFromProtocol(target.ProtocolScheme) is not null;
+        if (string.IsNullOrWhiteSpace(target.ProtocolScheme))
+        {
+            return false;
+        }
+
+        var scheme = target.ProtocolScheme.Trim();
+        return LocateFromProtocol(scheme) is not null || _protocolLocator.IsProtocolRegistered(scheme);
     }
 
     public static string? TryExtractExecutableFromShellCommand(string? commandLine)
@@ -144,6 +159,17 @@ public sealed class TargetProber
         {
             yield return Path.Combine(localAppData, "Programs", "@openchamberelectron", "OpenChamber.exe");
             yield return Path.Combine(localAppData, "Programs", "OpenChamber", "OpenChamber.exe");
+        }
+        else if (string.Equals(target.Id, "claude-desktop", StringComparison.OrdinalIgnoreCase))
+        {
+            yield return Path.Combine(localAppData, "Microsoft", "WindowsApps", "claude-desktop.exe");
+            yield return Path.Combine(localAppData, "AnthropicClaude", "claude.exe");
+            yield return Path.Combine(localAppData, "Programs", "Claude", "Claude.exe");
+        }
+        else if (string.Equals(target.Id, "chatgpt-desktop", StringComparison.OrdinalIgnoreCase))
+        {
+            yield return Path.Combine(localAppData, "Programs", "ChatGPT", "ChatGPT.exe");
+            yield return Path.Combine(localAppData, "Programs", "Codex", "Codex.exe");
         }
     }
 }

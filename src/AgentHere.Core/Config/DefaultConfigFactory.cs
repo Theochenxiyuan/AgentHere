@@ -146,6 +146,19 @@ public static class DefaultConfigFactory
             },
             new TargetProfile
             {
+                Id = "chatgpt-desktop",
+                DisplayName = "ChatGPT (Codex)",
+                Description = zh
+                    ? "OpenAI ChatGPT 桌面端 Codex 工作区（打开后仅预填，不自动发送）"
+                    : "OpenAI ChatGPT desktop Codex workspace (prefills prompt without auto-sending)",
+                Transport = TargetTransports.DesktopDeepLink,
+                Executable = "ChatGPT.exe",
+                ProtocolScheme = "codex",
+                PromptMode = "deeplink-prefill",
+                ExtraArgs = [],
+            },
+            new TargetProfile
+            {
                 Id = "claude",
                 DisplayName = "Claude Code",
                 Description = "Anthropic Claude Code",
@@ -174,6 +187,19 @@ public static class DefaultConfigFactory
                         HoldOnExit = true,
                     },
                 ],
+            },
+            new TargetProfile
+            {
+                Id = "claude-desktop",
+                DisplayName = "Claude Desktop",
+                Description = zh
+                    ? "Anthropic Claude 桌面客户端 Code 标签页（打开后仅预填，不自动发送）"
+                    : "Anthropic Claude desktop app Code tab (prefills prompt without auto-sending)",
+                Transport = TargetTransports.DesktopDeepLink,
+                Executable = "claude-desktop.exe",
+                ProtocolScheme = "claude",
+                PromptMode = "deeplink-prefill",
+                ExtraArgs = [],
             },
             new TargetProfile
             {

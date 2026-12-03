@@ -19,7 +19,10 @@
     <sys:String x:Key="Str_Launcher_LaunchModeDropdownToolTip">Switch launch mode (Alt+L)</sys:String>
     <sys:String x:Key="Str_Launcher_ModelDropdownToolTip">Switch model (Alt+M)</sys:String>
     <sys:String x:Key="Str_Launcher_Kind_Desktop">Desktop</sys:String>
+    <sys:String x:Key="Str_Launcher_Kind_DesktopPrefill">Desktop · Prefill only</sys:String>
+    <sys:String x:Key="Str_Launcher_Kind_DesktopClipboard">Desktop · Copy only</sys:String>
     <sys:String x:Key="Str_Launcher_Kind_Cli">CLI</sys:String>
+    <sys:String x:Key="Str_Launcher_Kind_CliClipboard">CLI · Copy only</sys:String>
     <sys:String x:Key="Str_Launcher_DefaultModel">Default model</sys:String>
     <sys:String x:Key="Str_Launcher_DefaultModelHint">App default</sys:String>
     <sys:String x:Key="Str_Launcher_DefaultModelToolTip">Use the target app's default model</sys:String>
@@ -73,6 +76,8 @@
     <sys:String x:Key="Str_Settings_Agents_Badge_CliDetail">Terminal CLI</sys:String>
     <sys:String x:Key="Str_Settings_Agents_Badge_Installed">Installed</sys:String>
     <sys:String x:Key="Str_Settings_Agents_Badge_NotFound">Not found</sys:String>
+    <sys:String x:Key="Str_Settings_Agents_Badge_PrefillOnly">Prefill only</sys:String>
+    <sys:String x:Key="Str_Settings_Agents_Badge_PrefillOnlyToolTip">Opens the app and prefills the prompt without auto-sending</sys:String>
     <sys:String x:Key="Str_Settings_Agents_ToggleToolTip">Enable / Disable</sys:String>
     <sys:String x:Key="Str_Settings_Btn_MoveUp">↑ Up</sys:String>
     <sys:String x:Key="Str_Settings_Btn_MoveDown">↓ Down</sys:String>
@@ -124,6 +129,7 @@
     <sys:String x:Key="Str_Settings_Agents_CustomTargetsNotice">Loaded {0} custom Agent(s), shown at the end of the launcher list.</sys:String>
     <sys:String x:Key="Str_Settings_Agents_Probe_Detected">✓ Detected</sys:String>
     <sys:String x:Key="Str_Settings_Agents_Probe_DetectedPath">✓ Detected: {0}</sys:String>
+    <sys:String x:Key="Str_Settings_Agents_Probe_DetectedProtocol">✓ Detected ({0}:// protocol registered)</sys:String>
     <sys:String x:Key="Str_Settings_Agents_Probe_DesktopOverrideNotFound">Specified executable path not found. Please check and try again.</sys:String>
     <sys:String x:Key="Str_Settings_Agents_Probe_DesktopNotFound">Not detected on this PC. If installed elsewhere, specify its path below.</sys:String>
     <sys:String x:Key="Str_Settings_Agents_Probe_CliNotFound">"{0}" was not found. If installed, specify its full path below.</sys:String>
@@ -244,4 +250,8 @@
     <sys:String x:Key="Str_OpenChamber_Err_OverrideNotFound">Specified OpenChamber executable not found: {0}</sys:String>
     <sys:String x:Key="Str_OpenChamber_Err_NotDetected">OpenChamber was not detected. Install it or specify its path in Settings.</sys:String>
     <sys:String x:Key="Str_OpenChamber_Err_CannotStart">Unable to launch OpenChamber.</sys:String>
+
+    <sys:String x:Key="Str_DesktopDeepLink_Err_OverrideNotFound">Specified {0} executable not found: {1}</sys:String>
+    <sys:String x:Key="Str_DesktopDeepLink_Err_NotDetected">{0} was not detected. Install it or specify its path in Settings.</sys:String>
+    <sys:String x:Key="Str_DesktopDeepLink_Err_CannotStart">Unable to launch {0}.</sys:String>
 </ResourceDictionary>

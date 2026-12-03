@@ -455,6 +455,7 @@ public partial class SettingsWindow : Window
                 SelectedPresetTitleText.Text = string.Empty;
                 SelectedPresetDescText.Text = string.Empty;
                 SelectedPresetKindBadge.Visibility = Visibility.Collapsed;
+                SelectedPresetPrefillBadge.Visibility = Visibility.Collapsed;
                 PresetExeOverrideBox.Text = string.Empty;
                 PresetExtraArgsBox.Text = string.Empty;
                 PresetExtraArgsSection.Visibility = Visibility.Visible;
@@ -479,6 +480,7 @@ public partial class SettingsWindow : Window
 
             SelectedPresetKindBadge.Visibility = Visibility.Visible;
             SelectedPresetKindText.Text = selected.DetailKindBadgeText;
+            SelectedPresetPrefillBadge.Visibility = selected.PrefillOnlyBadgeVisibility;
             if (selected.IsDesktopApp)
             {
                 SelectedPresetKindBadge.SetResourceReference(Border.BackgroundProperty, "DesktopBadgeBg");
@@ -529,9 +531,11 @@ public partial class SettingsWindow : Window
             SelectedPresetProbeBanner.SetResourceReference(Border.BackgroundProperty, "SuccessBg");
             SelectedPresetProbeBanner.SetResourceReference(Border.BorderBrushProperty, "SuccessBorder");
             SelectedPresetProbeText.SetResourceReference(TextBlock.ForegroundProperty, "SuccessFg");
-            SelectedPresetProbeText.Text = string.IsNullOrWhiteSpace(item.LocatedPath)
-                ? Loc.Get("Str_Settings_Agents_Probe_Detected")
-                : Loc.Format("Str_Settings_Agents_Probe_DetectedPath", item.LocatedPath);
+            SelectedPresetProbeText.Text = !string.IsNullOrWhiteSpace(item.LocatedPath)
+                ? Loc.Format("Str_Settings_Agents_Probe_DetectedPath", item.LocatedPath)
+                : !string.IsNullOrWhiteSpace(item.ProtocolScheme)
+                    ? Loc.Format("Str_Settings_Agents_Probe_DetectedProtocol", item.ProtocolScheme)
+                    : Loc.Get("Str_Settings_Agents_Probe_Detected");
         }
         else
         {
@@ -1669,6 +1673,9 @@ public partial class SettingsWindow : Window
         public string DefaultExecutable => Preset.Executable;
         public string? ProtocolScheme => Preset.ProtocolScheme;
         public bool IsDesktopApp => Preset.IsDesktopApp;
+        public bool IsPrefillOnly => !Preset.LaunchCapabilities.SupportsAutoSend && Preset.LaunchCapabilities.SupportsPrefillOnOpen;
+        public Visibility PrefillOnlyBadgeVisibility => IsPrefillOnly ? Visibility.Visible : Visibility.Collapsed;
+        public string PrefillOnlyBadgeText => Loc.Get("Str_Settings_Agents_Badge_PrefillOnly");
         public bool SupportsModelSelection => Preset.SupportsAnyModelSelection;
         public string KindBadgeText => IsDesktopApp
             ? Loc.Get("Str_Settings_Agents_Badge_DesktopShort")
@@ -1691,6 +1698,7 @@ public partial class SettingsWindow : Window
             OnPropertyChanged(nameof(Description));
             OnPropertyChanged(nameof(KindBadgeText));
             OnPropertyChanged(nameof(DetailKindBadgeText));
+            OnPropertyChanged(nameof(PrefillOnlyBadgeText));
             OnPropertyChanged(nameof(StatusBadgeText));
         }
 

@@ -30,6 +30,14 @@ public static class CoreStrings
         ? "OpenCode Desktop 仅支持本地绝对路径目录。"
         : "OpenCode Desktop only supports local absolute directory paths.";
 
+    public static string DesktopAppUncNotSupported(string appName) => IsChinese
+        ? $"{appName} 暂不支持网络共享路径，请在本地磁盘目录中使用。"
+        : $"{appName} does not support UNC network paths. Please use a local drive directory.";
+
+    public static string DesktopAppLocalAbsoluteOnly(string appName) => IsChinese
+        ? $"{appName} 仅支持本地绝对路径目录。"
+        : $"{appName} only supports local absolute directory paths.";
+
     public static string PromptTooLong => IsChinese
         ? "指令内容过长，请精简指令或减少选中的文件。"
         : "Prompt is too long. Please shorten the prompt or reduce selected files.";

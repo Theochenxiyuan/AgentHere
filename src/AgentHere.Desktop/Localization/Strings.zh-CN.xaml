@@ -19,7 +19,10 @@
     <sys:String x:Key="Str_Launcher_LaunchModeDropdownToolTip">切换启动模式 (Alt+L)</sys:String>
     <sys:String x:Key="Str_Launcher_ModelDropdownToolTip">切换模型 (Alt+M)</sys:String>
     <sys:String x:Key="Str_Launcher_Kind_Desktop">桌面 App</sys:String>
+    <sys:String x:Key="Str_Launcher_Kind_DesktopPrefill">桌面 App · 仅预填</sys:String>
+    <sys:String x:Key="Str_Launcher_Kind_DesktopClipboard">桌面 App · 仅复制</sys:String>
     <sys:String x:Key="Str_Launcher_Kind_Cli">CLI</sys:String>
+    <sys:String x:Key="Str_Launcher_Kind_CliClipboard">CLI · 仅复制</sys:String>
     <sys:String x:Key="Str_Launcher_DefaultModel">默认模型</sys:String>
     <sys:String x:Key="Str_Launcher_DefaultModelHint">跟随应用默认</sys:String>
     <sys:String x:Key="Str_Launcher_DefaultModelToolTip">使用目标应用当前默认模型</sys:String>
@@ -73,6 +76,8 @@
     <sys:String x:Key="Str_Settings_Agents_Badge_CliDetail">终端 CLI</sys:String>
     <sys:String x:Key="Str_Settings_Agents_Badge_Installed">已安装</sys:String>
     <sys:String x:Key="Str_Settings_Agents_Badge_NotFound">未检测到</sys:String>
+    <sys:String x:Key="Str_Settings_Agents_Badge_PrefillOnly">仅预填</sys:String>
+    <sys:String x:Key="Str_Settings_Agents_Badge_PrefillOnlyToolTip">打开应用并预填内容到输入框，不会自动发送</sys:String>
     <sys:String x:Key="Str_Settings_Agents_ToggleToolTip">启用 / 禁用</sys:String>
     <sys:String x:Key="Str_Settings_Btn_MoveUp">↑ 上移</sys:String>
     <sys:String x:Key="Str_Settings_Btn_MoveDown">↓ 下移</sys:String>
@@ -124,6 +129,7 @@
     <sys:String x:Key="Str_Settings_Agents_CustomTargetsNotice">已额外加载 {0} 个自定义 Agent，显示在发射框列表末尾。</sys:String>
     <sys:String x:Key="Str_Settings_Agents_Probe_Detected">✓ 已检测到</sys:String>
     <sys:String x:Key="Str_Settings_Agents_Probe_DetectedPath">✓ 已检测到：{0}</sys:String>
+    <sys:String x:Key="Str_Settings_Agents_Probe_DetectedProtocol">✓ 已检测到（已注册 {0}:// 协议）</sys:String>
     <sys:String x:Key="Str_Settings_Agents_Probe_DesktopOverrideNotFound">找不到指定的程序路径，请检查后重试</sys:String>
     <sys:String x:Key="Str_Settings_Agents_Probe_DesktopNotFound">未检测到本机安装；如已安装在其他位置，可在下方指定程序路径</sys:String>
     <sys:String x:Key="Str_Settings_Agents_Probe_CliNotFound">未检测到 "{0}"；如已安装，可在下方指定完整路径</sys:String>
@@ -244,4 +250,8 @@
     <sys:String x:Key="Str_OpenChamber_Err_OverrideNotFound">找不到指定的 OpenChamber 程序：{0}</sys:String>
     <sys:String x:Key="Str_OpenChamber_Err_NotDetected">未检测到 OpenChamber，请先安装，或在设置中指定程序路径。</sys:String>
     <sys:String x:Key="Str_OpenChamber_Err_CannotStart">无法启动 OpenChamber。</sys:String>
+
+    <sys:String x:Key="Str_DesktopDeepLink_Err_OverrideNotFound">找不到指定的 {0} 程序：{1}</sys:String>
+    <sys:String x:Key="Str_DesktopDeepLink_Err_NotDetected">未检测到 {0}，请先安装，或在设置中指定程序路径。</sys:String>
+    <sys:String x:Key="Str_DesktopDeepLink_Err_CannotStart">无法启动 {0}。</sys:String>
 </ResourceDictionary>

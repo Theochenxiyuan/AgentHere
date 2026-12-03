@@ -8,6 +8,7 @@ public static class TargetTransports
     public const string TerminalCli = "terminal-cli";
     public const string OpenCodeDesktop = "opencode-desktop";
     public const string OpenChamberDesktop = "openchamber-desktop";
+    public const string DesktopDeepLink = "desktop-deeplink";
 
     public static bool IsDesktopApp(string? transport) =>
         !string.IsNullOrWhiteSpace(transport) &&

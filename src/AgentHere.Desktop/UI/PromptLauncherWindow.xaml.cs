@@ -441,12 +441,27 @@ public partial class PromptLauncherWindow : Window
                 active = target;
             }
 
+            var caps = target.LaunchCapabilities;
+            string kindHint;
+            if (target.IsDesktopApp)
+            {
+                kindHint = !caps.SupportsAutoSend
+                    ? (caps.SupportsPrefillOnOpen
+                        ? Loc.Get("Str_Launcher_Kind_DesktopPrefill")
+                        : Loc.Get("Str_Launcher_Kind_DesktopClipboard"))
+                    : Loc.Get("Str_Launcher_Kind_Desktop");
+            }
+            else
+            {
+                kindHint = !caps.SupportsAutoSend && !caps.SupportsPrefillOnOpen
+                    ? Loc.Get("Str_Launcher_Kind_CliClipboard")
+                    : Loc.Get("Str_Launcher_Kind_Cli");
+            }
+
             _targetOptions.Add(new TargetOptionItem(
                 Id: target.Id,
                 DisplayName: target.DisplayName,
-                ExecutableHint: target.IsDesktopApp
-                    ? Loc.Get("Str_Launcher_Kind_Desktop")
-                    : Loc.Get("Str_Launcher_Kind_Cli"),
+                ExecutableHint: kindHint,
                 IsSelected: isSelected,
                 CheckVisibility: isSelected ? Visibility.Visible : Visibility.Collapsed));
         }

@@ -29,6 +29,7 @@ public partial class App : System.Windows.Application
     private TerminalLauncher? _terminalLauncher;
     private OpenCodeDesktopLauncher? _openCodeDesktopLauncher;
     private OpenChamberDesktopLauncher? _openChamberDesktopLauncher;
+    private DesktopDeepLinkLauncher? _desktopDeepLinkLauncher;
     private OpenCodeModelDiscoveryService? _modelDiscoveryService;
     private ThemeManager? _themeManager;
     private LanguageManager? _languageManager;
@@ -90,6 +91,7 @@ public partial class App : System.Windows.Application
             _terminalLauncher = new TerminalLauncher(shimResolver);
             _openCodeDesktopLauncher = new OpenCodeDesktopLauncher(_targetProber);
             _openChamberDesktopLauncher = new OpenChamberDesktopLauncher(_targetProber);
+            _desktopDeepLinkLauncher = new DesktopDeepLinkLauncher(_targetProber);
             _modelDiscoveryService = new OpenCodeModelDiscoveryService(shimResolver);
             _config = _configStore.Load();
 
@@ -207,6 +209,12 @@ public partial class App : System.Windows.Application
                 await _openChamberDesktopLauncher.LaunchAsync(target, effectivePayload, _config.Templates);
             }
 
+            return;
+        }
+
+        if (string.Equals(target.Transport, TargetTransports.DesktopDeepLink, StringComparison.OrdinalIgnoreCase))
+        {
+            _desktopDeepLinkLauncher?.Launch(target, effectivePayload, _config.Templates);
             return;
         }
 
