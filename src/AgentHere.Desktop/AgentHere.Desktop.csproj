@@ -7,6 +7,7 @@
     <UseWindowsForms>true</UseWindowsForms>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>Assets\AgentHere.ico</ApplicationIcon>
     <StartupObject>AgentHere.Desktop.Program</StartupObject>
     <AssemblyName>AgentHere.Desktop</AssemblyName>
     <RootNamespace>AgentHere.Desktop</RootNamespace>

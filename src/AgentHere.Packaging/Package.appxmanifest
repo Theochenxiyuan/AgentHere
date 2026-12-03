@@ -10,14 +10,14 @@
   IgnorableNamespaces="uap uap10 com desktop4 desktop5 rescap">
 
   <Identity
-    Name="AgentHere.Development"
-    Publisher="CN=AgentHere Development"
-    Version="0.1.0.0"
+    Name="AgentHere"
+    Publisher="CN=TheoChen"
+    Version="1.0.0.0"
     ProcessorArchitecture="x64" />
 
   <Properties>
     <DisplayName>AgentHere</DisplayName>
-    <PublisherDisplayName>AgentHere Development</PublisherDisplayName>
+    <PublisherDisplayName>TheoChen</PublisherDisplayName>
     <Description>Lightweight Windows 11 File Explorer AI launcher</Description>
     <Logo>Assets\StoreLogo.png</Logo>
     <uap10:AllowExternalContent>true</uap10:AllowExternalContent>

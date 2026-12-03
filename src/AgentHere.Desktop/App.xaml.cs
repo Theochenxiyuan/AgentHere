@@ -199,43 +199,58 @@ public partial class App : System.Windows.Application
             }
         }
 
-        if (string.Equals(target.Transport, TargetTransports.OpenCodeDesktop, StringComparison.OrdinalIgnoreCase))
+        try
         {
-            if (_openCodeDesktopLauncher is not null)
+            if (string.Equals(target.Transport, TargetTransports.OpenCodeDesktop, StringComparison.OrdinalIgnoreCase))
             {
-                await _openCodeDesktopLauncher.LaunchAsync(target, effectivePayload, _config.Templates);
-            }
-
-            return;
-        }
-
-        if (string.Equals(target.Transport, TargetTransports.OpenChamberDesktop, StringComparison.OrdinalIgnoreCase))
-        {
-            if (_openChamberDesktopLauncher is not null)
-            {
-                await _openChamberDesktopLauncher.LaunchAsync(target, effectivePayload, _config.Templates);
-            }
-
-            return;
-        }
-
-        if (string.Equals(target.Transport, TargetTransports.DesktopDeepLink, StringComparison.OrdinalIgnoreCase))
-        {
-            _desktopDeepLinkLauncher?.Launch(target, effectivePayload, _config.Templates);
-            return;
-        }
-
-        if (string.Equals(
-                TerminalHostModes.Normalize(_config.Settings.TerminalHostMode),
-                TerminalHostModes.AgentEnvironment,
-                StringComparison.OrdinalIgnoreCase))
-        {
-            var agentEnv = AgentTerminalEnvironments.Normalize(_config.Settings.AgentTerminalEnvironment);
-            if (string.Equals(agentEnv, AgentTerminalEnvironments.Kero, StringComparison.OrdinalIgnoreCase))
-            {
-                if (_keroTerminalLauncher is not null)
+                if (_openCodeDesktopLauncher is not null)
                 {
-                    await _keroTerminalLauncher.LaunchAsync(
+                    await _openCodeDesktopLauncher.LaunchAsync(target, effectivePayload, _config.Templates);
+                }
+
+                return;
+            }
+
+            if (string.Equals(target.Transport, TargetTransports.OpenChamberDesktop, StringComparison.OrdinalIgnoreCase))
+            {
+                if (_openChamberDesktopLauncher is not null)
+                {
+                    await _openChamberDesktopLauncher.LaunchAsync(target, effectivePayload, _config.Templates);
+                }
+
+                return;
+            }
+
+            if (string.Equals(target.Transport, TargetTransports.DesktopDeepLink, StringComparison.OrdinalIgnoreCase))
+            {
+                _desktopDeepLinkLauncher?.Launch(target, effectivePayload, _config.Templates);
+                return;
+            }
+
+            if (string.Equals(
+                    TerminalHostModes.Normalize(_config.Settings.TerminalHostMode),
+                    TerminalHostModes.AgentEnvironment,
+                    StringComparison.OrdinalIgnoreCase))
+            {
+                var agentEnv = AgentTerminalEnvironments.Normalize(_config.Settings.AgentTerminalEnvironment);
+                if (string.Equals(agentEnv, AgentTerminalEnvironments.Kero, StringComparison.OrdinalIgnoreCase))
+                {
+                    if (_keroTerminalLauncher is not null)
+                    {
+                        await _keroTerminalLauncher.LaunchAsync(
+                            target,
+                            effectivePayload,
+                            _config.Templates,
+                            _config.Settings,
+                            _languageManager?.EffectiveLanguage);
+                    }
+
+                    return;
+                }
+
+                if (_herdrTerminalLauncher is not null)
+                {
+                    await _herdrTerminalLauncher.LaunchAsync(
                         target,
                         effectivePayload,
                         _config.Templates,
@@ -246,25 +261,18 @@ public partial class App : System.Windows.Application
                 return;
             }
 
-            if (_herdrTerminalLauncher is not null)
-            {
-                await _herdrTerminalLauncher.LaunchAsync(
-                    target,
-                    effectivePayload,
-                    _config.Templates,
-                    _config.Settings,
-                    _languageManager?.EffectiveLanguage);
-            }
-
-            return;
+            _terminalLauncher?.Launch(
+                target,
+                effectivePayload,
+                _config.Templates,
+                _config.Settings,
+                _languageManager?.EffectiveLanguage);
         }
-
-        _terminalLauncher?.Launch(
-            target,
-            effectivePayload,
-            _config.Templates,
-            _config.Settings,
-            _languageManager?.EffectiveLanguage);
+        catch (Exception exception)
+        {
+            AppLogStore.AppendTimestampedError("launch-errors.log", target.Id, exception);
+            throw;
+        }
     }
 
     private static void TryCopyTextToClipboard(string text)
@@ -441,6 +449,8 @@ public partial class App : System.Windows.Application
             onSaveTemplates: HandleSaveTemplatesFromWindow,
             onReloadFromDisk: ReloadConfigurationFromDisk,
             onOpenConfigDirectory: OpenConfigDirectory,
+            onOpenLogDirectory: AppLogStore.OpenLogDirectory,
+            onBuildDiagnosticsReport: BuildDiagnosticsReport,
             onDiscoverModels: (target, exeOverride, ct) =>
                 _modelDiscoveryService!.DiscoverAsync(target, exeOverride, ct));
         window.Closed += (_, _) => _settingsWindow = null;
@@ -584,6 +594,16 @@ public partial class App : System.Windows.Application
         });
     }
 
+    private string BuildDiagnosticsReport()
+    {
+        var snapshot = _config ?? ReloadConfigurationFromDisk();
+        return DiagnosticsReportService.BuildReport(
+            snapshot,
+            _configStore?.ConfigDirectory ?? LauncherConfigStore.GetDefaultConfigDirectory(),
+            _targetProber!,
+            _terminalHostProber!);
+    }
+
     private void ExitApplication()
     {
         _settingsWindow?.Close();
@@ -621,18 +641,7 @@ public partial class App : System.Windows.Application
 
     private static void WriteLocalLog(string fileName, string content)
     {
-        try
-        {
-            var logDirectory = Path.Combine(
-                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-                "AgentHere",
-                "logs");
-            Directory.CreateDirectory(logDirectory);
-            File.WriteAllText(Path.Combine(logDirectory, fileName), content);
-        }
-        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
-        {
-        }
+        AppLogStore.WriteLog(fileName, content);
     }
 }
 

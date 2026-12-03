@@ -295,6 +295,14 @@
     <sys:String x:Key="Str_Settings_General_Config_Desc">手动修改配置文件后，可点击“从磁盘重读”使其生效。</sys:String>
     <sys:String x:Key="Str_Settings_General_Config_Reload">从磁盘重读</sys:String>
     <sys:String x:Key="Str_Settings_General_Config_OpenDir">打开目录</sys:String>
+    <sys:String x:Key="Str_Settings_General_Diagnostics_Title">日志与诊断</sys:String>
+    <sys:String x:Key="Str_Settings_General_Diagnostics_Desc">查看运行日志，或复制脱敏后的环境信息用于排查问题。</sys:String>
+    <sys:String x:Key="Str_Settings_General_Diagnostics_OpenLogs">打开日志目录</sys:String>
+    <sys:String x:Key="Str_Settings_General_Diagnostics_Copy">复制诊断信息</sys:String>
+    <sys:String x:Key="Str_Settings_General_About_GitHub">GitHub 仓库</sys:String>
+    <sys:String x:Key="Str_Settings_General_About_CheckUpdates">检查更新</sys:String>
+    <sys:String x:Key="Str_Settings_General_About_Checking">检查中…</sys:String>
+    <sys:String x:Key="Str_Settings_General_About_Download">下载 v{0}</sys:String>
     <sys:String x:Key="Str_Settings_General_Reset_Title">恢复默认设置</sys:String>
     <sys:String x:Key="Str_Settings_General_Reset_Desc">将所有 Agent 目标、快捷模板和通用偏好恢复为出厂默认值。</sys:String>
     <sys:String x:Key="Str_Settings_General_Reset_Button">恢复默认设置</sys:String>
@@ -331,6 +339,13 @@
     <sys:String x:Key="Str_Settings_Status_ExplorerIntegrationMissingFiles">当前目录缺少右键菜单注册组件。</sys:String>
     <sys:String x:Key="Str_Settings_Status_ExplorerRestarted">✓ 已重启文件资源管理器</sys:String>
     <sys:String x:Key="Str_Settings_Status_ExplorerRestartFailed">重启资源管理器失败：{0}</sys:String>
+    <sys:String x:Key="Str_Settings_Status_DiagnosticsCopied">✓ 已复制诊断信息到剪贴板</sys:String>
+    <sys:String x:Key="Str_Settings_Status_DiagnosticsCopyFailed">复制诊断信息失败：{0}</sys:String>
+    <sys:String x:Key="Str_Settings_Status_OpenUrlFailed">无法打开链接：{0}</sys:String>
+    <sys:String x:Key="Str_Settings_Status_UpdateAvailable">✓ 发现新版本 v{0}，点击“下载”获取更新</sys:String>
+    <sys:String x:Key="Str_Settings_Status_UpToDate">✓ 当前已是最新版本（v{0}）</sys:String>
+    <sys:String x:Key="Str_Settings_Status_NoReleasePublished">✓ 当前版本 v{0}（仓库暂无已发布 Release）</sys:String>
+    <sys:String x:Key="Str_Settings_Status_UpdateCheckFailed">检查更新失败：{0}</sys:String>
 
     <!-- Execution & Discovery Messages -->
     <sys:String x:Key="Str_Discovery_Source_LocalService">本地 OpenCode 服务</sys:String>

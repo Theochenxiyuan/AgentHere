@@ -295,6 +295,14 @@
     <sys:String x:Key="Str_Settings_General_Config_Desc">Reload from disk after manually editing configuration files.</sys:String>
     <sys:String x:Key="Str_Settings_General_Config_Reload">Reload</sys:String>
     <sys:String x:Key="Str_Settings_General_Config_OpenDir">Open Folder</sys:String>
+    <sys:String x:Key="Str_Settings_General_Diagnostics_Title">Logs &amp; diagnostics</sys:String>
+    <sys:String x:Key="Str_Settings_General_Diagnostics_Desc">Open local error logs or copy sanitized environment details for troubleshooting.</sys:String>
+    <sys:String x:Key="Str_Settings_General_Diagnostics_OpenLogs">Open Logs</sys:String>
+    <sys:String x:Key="Str_Settings_General_Diagnostics_Copy">Copy Diagnostics</sys:String>
+    <sys:String x:Key="Str_Settings_General_About_GitHub">GitHub</sys:String>
+    <sys:String x:Key="Str_Settings_General_About_CheckUpdates">Check for Updates</sys:String>
+    <sys:String x:Key="Str_Settings_General_About_Checking">Checking…</sys:String>
+    <sys:String x:Key="Str_Settings_General_About_Download">Download v{0}</sys:String>
     <sys:String x:Key="Str_Settings_General_Reset_Title">Reset to defaults</sys:String>
     <sys:String x:Key="Str_Settings_General_Reset_Desc">Restore all Agent targets, prompt templates, and general preferences to factory defaults.</sys:String>
     <sys:String x:Key="Str_Settings_General_Reset_Button">Reset settings</sys:String>
@@ -331,6 +339,13 @@
     <sys:String x:Key="Str_Settings_Status_ExplorerIntegrationMissingFiles">Context menu registration files are missing in the current folder.</sys:String>
     <sys:String x:Key="Str_Settings_Status_ExplorerRestarted">✓ Restarted File Explorer</sys:String>
     <sys:String x:Key="Str_Settings_Status_ExplorerRestartFailed">Failed to restart File Explorer: {0}</sys:String>
+    <sys:String x:Key="Str_Settings_Status_DiagnosticsCopied">✓ Copied diagnostics to clipboard</sys:String>
+    <sys:String x:Key="Str_Settings_Status_DiagnosticsCopyFailed">Failed to copy diagnostics: {0}</sys:String>
+    <sys:String x:Key="Str_Settings_Status_OpenUrlFailed">Failed to open link: {0}</sys:String>
+    <sys:String x:Key="Str_Settings_Status_UpdateAvailable">✓ New version v{0} available. Click Download to update.</sys:String>
+    <sys:String x:Key="Str_Settings_Status_UpToDate">✓ You are up to date (v{0})</sys:String>
+    <sys:String x:Key="Str_Settings_Status_NoReleasePublished">✓ Current version v{0} (no published releases yet)</sys:String>
+    <sys:String x:Key="Str_Settings_Status_UpdateCheckFailed">Update check failed: {0}</sys:String>
 
     <!-- Execution & Discovery Messages -->
     <sys:String x:Key="Str_Discovery_Source_LocalService">local OpenCode service</sys:String>

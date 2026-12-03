@@ -122,6 +122,16 @@ powershell -ExecutionPolicy Bypass -File .\scripts\uninstall-explorer-integratio
 
 卸载后如需彻底释放壳层扩展 DLL，可重启资源管理器或注销重登。
 
+### 6. 打包正式安装程序（Self-Contained + Sparse MSIX + Inno Setup）
+
+如果本机已安装 [Inno Setup 6](https://jrsoftware.org/isdl.php)（`winget install JRSoftware.InnoSetup`），可直接生成面向普通用户的 `.exe` 安装向导：
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\scripts\package-release.ps1 -Version 1.0.0
+```
+
+产出位于 `artifacts\release\AgentHere-Setup-1.0.0-win-x64.exe`；推送 `v*` 标签（如 `git tag v1.0.0 && git push origin v1.0.0`）时，GitHub Actions 也会自动构建并发布到 Releases。
+
 ---
 
 ## 项目结构

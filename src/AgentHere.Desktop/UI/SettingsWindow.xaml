@@ -66,6 +66,13 @@
                             Content="{DynamicResource Str_Settings_Nav_Terminal}"
                             Click="OnNavTerminalClick" />
                 </StackPanel>
+
+                <TextBlock x:Name="SidebarVersionText"
+                           Grid.Row="2"
+                           Margin="8,8,8,0"
+                           FontFamily="Cascadia Mono, Consolas, Microsoft YaHei UI"
+                           FontSize="11"
+                           Foreground="{DynamicResource TextMuted}" />
             </Grid>
         </Border>
 
@@ -1207,6 +1214,95 @@
                                         Content="{DynamicResource Str_Settings_General_Config_OpenDir}"
                                         Padding="10,6"
                                         Click="OnOpenConfigDirectoryClick" />
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+
+                    <Border Background="{DynamicResource BgElevated}"
+                            BorderBrush="{DynamicResource BorderSubtle}"
+                            BorderThickness="1"
+                            CornerRadius="8"
+                            Padding="16,13"
+                            Margin="0,0,0,10">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="16" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                                <TextBlock Text="{DynamicResource Str_Settings_General_Diagnostics_Title}"
+                                           FontSize="13"
+                                           FontWeight="Medium"
+                                           Foreground="{DynamicResource TextPrimary}" />
+                                <TextBlock Text="{DynamicResource Str_Settings_General_Diagnostics_Desc}"
+                                           Foreground="{DynamicResource TextSecondary}"
+                                           FontSize="12"
+                                           TextWrapping="Wrap"
+                                           Margin="0,3,0,0" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="2"
+                                        Orientation="Horizontal"
+                                        HorizontalAlignment="Right"
+                                        VerticalAlignment="Center">
+                                <Button Style="{StaticResource SecondaryButtonStyle}"
+                                        Content="{DynamicResource Str_Settings_General_Diagnostics_OpenLogs}"
+                                        Padding="10,6"
+                                        Margin="0,0,8,0"
+                                        Click="OnOpenLogDirectoryClick" />
+                                <Button Style="{StaticResource SecondaryButtonStyle}"
+                                        Content="{DynamicResource Str_Settings_General_Diagnostics_Copy}"
+                                        Padding="10,6"
+                                        Click="OnCopyDiagnosticsClick" />
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+
+                    <!-- About & Updates Card -->
+                    <Border Background="{DynamicResource BgElevated}"
+                            BorderBrush="{DynamicResource BorderSubtle}"
+                            BorderThickness="1"
+                            CornerRadius="8"
+                            Padding="16,13"
+                            Margin="0,0,0,10">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="16" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                                <TextBlock x:Name="AboutVersionTitleText"
+                                           FontSize="13"
+                                           FontWeight="Medium"
+                                           Foreground="{DynamicResource TextPrimary}" />
+                                <TextBlock Text="github.com/Theochenxiyuan/AgentHere"
+                                           Foreground="{DynamicResource TextSecondary}"
+                                           FontFamily="Cascadia Mono, Consolas, Microsoft YaHei UI"
+                                           FontSize="11.5"
+                                           TextTrimming="CharacterEllipsis"
+                                           Margin="0,3,0,0" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="2"
+                                        Orientation="Horizontal"
+                                        HorizontalAlignment="Right"
+                                        VerticalAlignment="Center">
+                                <Button Style="{StaticResource SecondaryButtonStyle}"
+                                        Content="{DynamicResource Str_Settings_General_About_GitHub}"
+                                        Padding="10,6"
+                                        Margin="0,0,8,0"
+                                        Click="OnOpenGitHubRepoClick" />
+                                <Button x:Name="CheckUpdatesButton"
+                                        Style="{StaticResource SecondaryButtonStyle}"
+                                        Content="{DynamicResource Str_Settings_General_About_CheckUpdates}"
+                                        Padding="10,6"
+                                        Click="OnCheckUpdatesClick" />
+                                <Button x:Name="OpenLatestReleaseButton"
+                                        Style="{StaticResource PrimaryButtonStyle}"
+                                        Padding="11,6"
+                                        Margin="8,0,0,0"
+                                        Visibility="Collapsed"
+                                        Click="OnOpenLatestReleaseClick" />
                             </StackPanel>
                         </Grid>
                     </Border>

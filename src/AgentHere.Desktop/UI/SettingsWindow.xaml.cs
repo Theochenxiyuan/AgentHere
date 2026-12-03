@@ -8,6 +8,7 @@ using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Threading;
 using AgentHere.Core.Config;
+using AgentHere.Core.Diagnostics;
 using AgentHere.Core.Execution;
 using AgentHere.Desktop.Execution;
 using AgentHere.Desktop.Localization;
@@ -33,6 +34,8 @@ public partial class SettingsWindow : Window
     private readonly Action<IReadOnlyList<PromptTemplate>> _onSaveTemplates;
     private readonly Func<LauncherConfigSnapshot> _onReloadFromDisk;
     private readonly Action _onOpenConfigDirectory;
+    private readonly Action _onOpenLogDirectory;
+    private readonly Func<string> _onBuildDiagnosticsReport;
     private readonly Func<TargetProfile, string?, CancellationToken, Task<ModelDiscoveryResult>> _onDiscoverModels;
 
     private readonly ObservableCollection<EditablePresetItem> _presets = [];
@@ -60,12 +63,16 @@ public partial class SettingsWindow : Window
     private int _activeTabIndex;
     private bool _suppressFormEvents;
     private bool _isSyncingModels;
+    private bool _isCheckingUpdates;
     private bool _isRepairingExplorerIntegration;
+    private string? _latestReleaseUrl;
+    private string? _latestReleaseVersion;
     private ExplorerIntegrationStatus? _explorerIntegrationStatus;
     private bool _restoreMaximizedOnSourceInit;
     private string? _activeModelSectionPresetId;
     private string? _activeDiscoveryFixedGroupName;
     private CancellationTokenSource? _modelSyncCts;
+    private CancellationTokenSource? _updateCheckCts;
     private Action? _pendingConfirmAction;
 
     internal SettingsWindow(
@@ -79,6 +86,8 @@ public partial class SettingsWindow : Window
         Action<IReadOnlyList<PromptTemplate>> onSaveTemplates,
         Func<LauncherConfigSnapshot> onReloadFromDisk,
         Action onOpenConfigDirectory,
+        Action onOpenLogDirectory,
+        Func<string> onBuildDiagnosticsReport,
         Func<TargetProfile, string?, CancellationToken, Task<ModelDiscoveryResult>> onDiscoverModels)
     {
         _configDirectory = configDirectory;
@@ -90,6 +99,8 @@ public partial class SettingsWindow : Window
         _onSaveTemplates = onSaveTemplates;
         _onReloadFromDisk = onReloadFromDisk;
         _onOpenConfigDirectory = onOpenConfigDirectory;
+        _onOpenLogDirectory = onOpenLogDirectory;
+        _onBuildDiagnosticsReport = onBuildDiagnosticsReport;
         _onDiscoverModels = onDiscoverModels;
 
         _sidebarStatusClearTimer = new DispatcherTimer
@@ -104,6 +115,9 @@ public partial class SettingsWindow : Window
 
         InitializeComponent();
         Icon = AppIconFactory.CreateWpfIcon(32);
+        var displayVersion = $"v{AppVersionHelper.GetDisplayVersion()}";
+        SidebarVersionText.Text = displayVersion;
+        AboutVersionTitleText.Text = $"AgentHere {displayVersion}";
 
         var savedWindowState = SettingsWindowStateStore.Load();
         WindowPlacementHelper.ApplySettingsWindowPlacement(this, savedWindowState, Width, Height);
@@ -209,6 +223,7 @@ public partial class SettingsWindow : Window
         UpdatePresetDetail();
         UpdateTemplateEditor();
         RenderExplorerIntegrationStatus();
+        RefreshUpdateControls();
         UpdateTerminalProbeBanners();
         RefreshLocalizedComboBoxes();
     }
@@ -221,6 +236,9 @@ public partial class SettingsWindow : Window
     private void OnWindowClosed(object? sender, EventArgs e)
     {
         CancelModelSync();
+        _updateCheckCts?.Cancel();
+        _updateCheckCts?.Dispose();
+        _updateCheckCts = null;
         _sidebarStatusClearTimer.Stop();
         _themeManager.ThemeChanged -= OnThemeChanged;
         _languageManager.LanguageChanged -= OnLanguageChanged;
@@ -2388,6 +2406,124 @@ public partial class SettingsWindow : Window
     }
 
     private void OnOpenConfigDirectoryClick(object sender, RoutedEventArgs e) => _onOpenConfigDirectory();
+
+    private void OnOpenLogDirectoryClick(object sender, RoutedEventArgs e) => _onOpenLogDirectory();
+
+    private void OnCopyDiagnosticsClick(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            var report = _onBuildDiagnosticsReport();
+            System.Windows.Clipboard.SetText(report);
+            ShowSidebarStatus(Loc.Get("Str_Settings_Status_DiagnosticsCopied"), isError: false);
+        }
+        catch (Exception exception)
+        {
+            ShowSidebarStatus(Loc.Format("Str_Settings_Status_DiagnosticsCopyFailed", exception.Message), isError: true);
+        }
+    }
+
+    private void OnOpenGitHubRepoClick(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            ReleaseUpdateService.OpenExternalUrl(ProjectLinks.RepositoryUrl);
+        }
+        catch (Exception exception)
+        {
+            ShowSidebarStatus(Loc.Format("Str_Settings_Status_OpenUrlFailed", exception.Message), isError: true);
+        }
+    }
+
+    private void OnOpenLatestReleaseClick(object sender, RoutedEventArgs e)
+    {
+        var url = string.IsNullOrWhiteSpace(_latestReleaseUrl)
+            ? ProjectLinks.ReleasesUrl
+            : _latestReleaseUrl;
+        try
+        {
+            ReleaseUpdateService.OpenExternalUrl(url);
+        }
+        catch (Exception exception)
+        {
+            ShowSidebarStatus(Loc.Format("Str_Settings_Status_OpenUrlFailed", exception.Message), isError: true);
+        }
+    }
+
+    private async void OnCheckUpdatesClick(object sender, RoutedEventArgs e)
+    {
+        if (_isCheckingUpdates)
+        {
+            return;
+        }
+
+        _updateCheckCts?.Cancel();
+        _updateCheckCts?.Dispose();
+        _updateCheckCts = new CancellationTokenSource();
+        var ct = _updateCheckCts.Token;
+
+        _isCheckingUpdates = true;
+        RefreshUpdateControls();
+        try
+        {
+            var outcome = await ReleaseUpdateService.CheckForUpdatesAsync(ct);
+            switch (outcome.Kind)
+            {
+                case UpdateCheckOutcomeKind.UpdateAvailable:
+                    _latestReleaseVersion = outcome.LatestVersion;
+                    _latestReleaseUrl = outcome.ReleaseUrl;
+                    ShowSidebarStatus(
+                        Loc.Format("Str_Settings_Status_UpdateAvailable", outcome.LatestVersion ?? string.Empty),
+                        isError: false);
+                    break;
+                case UpdateCheckOutcomeKind.UpToDate:
+                    _latestReleaseVersion = null;
+                    _latestReleaseUrl = null;
+                    ShowSidebarStatus(
+                        Loc.Format("Str_Settings_Status_UpToDate", outcome.CurrentVersion),
+                        isError: false);
+                    break;
+                case UpdateCheckOutcomeKind.NoPublishedRelease:
+                    _latestReleaseVersion = null;
+                    _latestReleaseUrl = null;
+                    ShowSidebarStatus(
+                        Loc.Format("Str_Settings_Status_NoReleasePublished", outcome.CurrentVersion),
+                        isError: false);
+                    break;
+                default:
+                    ShowSidebarStatus(
+                        Loc.Format("Str_Settings_Status_UpdateCheckFailed", outcome.ErrorMessage ?? string.Empty),
+                        isError: true);
+                    break;
+            }
+        }
+        catch (OperationCanceledException)
+        {
+        }
+        finally
+        {
+            _isCheckingUpdates = false;
+            RefreshUpdateControls();
+        }
+    }
+
+    private void RefreshUpdateControls()
+    {
+        CheckUpdatesButton.IsEnabled = !_isCheckingUpdates;
+        CheckUpdatesButton.Content = _isCheckingUpdates
+            ? Loc.Get("Str_Settings_General_About_Checking")
+            : Loc.Get("Str_Settings_General_About_CheckUpdates");
+
+        if (!string.IsNullOrWhiteSpace(_latestReleaseVersion))
+        {
+            OpenLatestReleaseButton.Content = Loc.Format("Str_Settings_General_About_Download", _latestReleaseVersion);
+            OpenLatestReleaseButton.Visibility = Visibility.Visible;
+        }
+        else
+        {
+            OpenLatestReleaseButton.Visibility = Visibility.Collapsed;
+        }
+    }
 
     private void OnReloadFromDiskClick(object sender, RoutedEventArgs e)
     {

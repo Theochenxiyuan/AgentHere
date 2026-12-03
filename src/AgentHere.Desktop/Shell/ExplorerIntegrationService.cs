@@ -46,9 +46,10 @@ internal static class ExplorerIntegrationService
     public static ExplorerIntegrationStatus Inspect()
     {
         var currentDir = NormalizeDirectory(AppContext.BaseDirectory);
+        var msixPath = Path.Combine(currentDir, "AgentHere.msix");
         var manifestPath = Path.Combine(currentDir, "AppxManifest.xml");
         var dllPath = Path.Combine(currentDir, "AgentHere.ExplorerCommand.dll");
-        var canRepair = File.Exists(manifestPath) && File.Exists(dllPath);
+        var canRepair = File.Exists(dllPath) && (File.Exists(msixPath) || File.Exists(manifestPath));
         var devModeEnabled = IsDeveloperModeOrSideloadEnabled();
 
         Package? matchedPackage = null;
@@ -115,9 +116,12 @@ internal static class ExplorerIntegrationService
         return await Task.Run(async () =>
         {
             var currentDir = NormalizeDirectory(AppContext.BaseDirectory);
+            var msixPath = Path.Combine(currentDir, "AgentHere.msix");
             var manifestPath = Path.Combine(currentDir, "AppxManifest.xml");
             var dllPath = Path.Combine(currentDir, "AgentHere.ExplorerCommand.dll");
-            if (!File.Exists(manifestPath) || !File.Exists(dllPath))
+            var hasMsix = File.Exists(msixPath);
+            var hasManifest = File.Exists(manifestPath);
+            if (!File.Exists(dllPath) || (!hasMsix && !hasManifest))
             {
                 return new ExplorerIntegrationRepairResult(
                     Success: false,
@@ -125,7 +129,7 @@ internal static class ExplorerIntegrationService
                     ErrorDetail: null);
             }
 
-            if (!IsDeveloperModeOrSideloadEnabled())
+            if (!hasMsix && !IsDeveloperModeOrSideloadEnabled())
             {
                 return new ExplorerIntegrationRepairResult(
                     Success: false,
@@ -136,45 +140,47 @@ internal static class ExplorerIntegrationService
             try
             {
                 var manager = new PackageManager();
-                var existing = manager.FindPackagesForUser(string.Empty)
-                    .Where(p => RemovablePackageNames.Contains(p.Id.Name, StringComparer.OrdinalIgnoreCase))
-                    .ToArray();
-
-                foreach (var pkg in existing)
+                var removeError = await RemoveExistingPackagesAsync(manager);
+                if (removeError is not null)
                 {
-                    var removeResult = await manager.RemovePackageAsync(pkg.Id.FullName).AsTask();
-                    if (removeResult.ExtendedErrorCode is not null &&
-                        removeResult.ExtendedErrorCode.HResult != 0)
-                    {
-                        return new ExplorerIntegrationRepairResult(
-                            Success: false,
-                            ErrorCode: "remove-failed",
-                            ErrorDetail: string.IsNullOrWhiteSpace(removeResult.ErrorText)
-                                ? removeResult.ExtendedErrorCode.Message
-                                : removeResult.ErrorText);
-                    }
+                    return removeError;
                 }
 
-                var options = new RegisterPackageOptions
+                DeploymentResult deployResult;
+                if (hasMsix)
                 {
-                    ExternalLocationUri = new Uri(currentDir),
-                    ForceAppShutdown = false,
-                    ForceTargetAppShutdown = false,
-                };
+                    var addOptions = new AddPackageOptions
+                    {
+                        ExternalLocationUri = new Uri(currentDir),
+                        ForceAppShutdown = false,
+                        ForceTargetAppShutdown = false,
+                    };
+                    deployResult = await manager
+                        .AddPackageByUriAsync(new Uri(msixPath), addOptions)
+                        .AsTask();
+                }
+                else
+                {
+                    var registerOptions = new RegisterPackageOptions
+                    {
+                        ExternalLocationUri = new Uri(currentDir),
+                        ForceAppShutdown = false,
+                        ForceTargetAppShutdown = false,
+                    };
+                    deployResult = await manager
+                        .RegisterPackageByUriAsync(new Uri(manifestPath), registerOptions)
+                        .AsTask();
+                }
 
-                var registerResult = await manager
-                    .RegisterPackageByUriAsync(new Uri(manifestPath), options)
-                    .AsTask();
-
-                if (registerResult.ExtendedErrorCode is not null &&
-                    registerResult.ExtendedErrorCode.HResult != 0)
+                if (deployResult.ExtendedErrorCode is not null &&
+                    deployResult.ExtendedErrorCode.HResult != 0)
                 {
                     return new ExplorerIntegrationRepairResult(
                         Success: false,
                         ErrorCode: "register-failed",
-                        ErrorDetail: string.IsNullOrWhiteSpace(registerResult.ErrorText)
-                            ? registerResult.ExtendedErrorCode.Message
-                            : registerResult.ErrorText);
+                        ErrorDetail: string.IsNullOrWhiteSpace(deployResult.ErrorText)
+                            ? deployResult.ExtendedErrorCode.Message
+                            : deployResult.ErrorText);
                 }
 
                 return new ExplorerIntegrationRepairResult(true, null, null);
@@ -187,6 +193,50 @@ internal static class ExplorerIntegrationService
                     ErrorDetail: exception.Message);
             }
         });
+    }
+
+    public static async Task<ExplorerIntegrationRepairResult> UnregisterAsync()
+    {
+        return await Task.Run(async () =>
+        {
+            try
+            {
+                var manager = new PackageManager();
+                var removeError = await RemoveExistingPackagesAsync(manager);
+                return removeError ?? new ExplorerIntegrationRepairResult(true, null, null);
+            }
+            catch (Exception exception)
+            {
+                return new ExplorerIntegrationRepairResult(
+                    Success: false,
+                    ErrorCode: "exception",
+                    ErrorDetail: exception.Message);
+            }
+        });
+    }
+
+    private static async Task<ExplorerIntegrationRepairResult?> RemoveExistingPackagesAsync(PackageManager manager)
+    {
+        var existing = manager.FindPackagesForUser(string.Empty)
+            .Where(p => RemovablePackageNames.Contains(p.Id.Name, StringComparer.OrdinalIgnoreCase))
+            .ToArray();
+
+        foreach (var pkg in existing)
+        {
+            var removeResult = await manager.RemovePackageAsync(pkg.Id.FullName).AsTask();
+            if (removeResult.ExtendedErrorCode is not null &&
+                removeResult.ExtendedErrorCode.HResult != 0)
+            {
+                return new ExplorerIntegrationRepairResult(
+                    Success: false,
+                    ErrorCode: "remove-failed",
+                    ErrorDetail: string.IsNullOrWhiteSpace(removeResult.ErrorText)
+                        ? removeResult.ExtendedErrorCode.Message
+                        : removeResult.ErrorText);
+            }
+        }
+
+        return null;
     }
 
     public static Task RestartExplorerAsync()

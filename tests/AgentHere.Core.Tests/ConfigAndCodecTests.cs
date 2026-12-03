@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Xml.Linq;
 using AgentHere.Core.Activation;
 using AgentHere.Core.Config;
+using AgentHere.Core.Diagnostics;
 using AgentHere.Core.Execution;
 using AgentHere.Core.Localization;
 using Xunit;
@@ -478,6 +479,49 @@ public sealed class ConfigAndCodecTests : IDisposable
             });
 
         Assert.Equal("问问 AI", saved.Settings.ContextMenuTitle);
+    }
+
+    [Fact]
+    public void DiagnosticsHelpers_NormalizeVersionAndSanitizeUserPaths()
+    {
+        Assert.Equal("1.2.3", AppVersionHelper.NormalizeInformationalVersion("v1.2.3+abcdef123"));
+        Assert.Equal("0.1.0", AppVersionHelper.NormalizeInformationalVersion("0.1.0"));
+
+        var sanitized = DiagnosticsSanitizer.SanitizePath(
+            @"C:\Users\alice\AppData\Local\AgentHere\logs\launch-errors.log",
+            userProfilePath: @"C:\Users\alice\",
+            userName: "alice");
+        Assert.Equal(@"%USERPROFILE%\AppData\Local\AgentHere\logs\launch-errors.log", sanitized);
+
+        var fallbackUserSanitized = DiagnosticsSanitizer.SanitizePath(
+            @"D:\Mirror\Users\alice\temp.txt",
+            userProfilePath: @"C:\Users\alice",
+            userName: "alice");
+        Assert.Equal(@"D:\Mirror\Users\%USERNAME%\temp.txt", fallbackUserSanitized);
+    }
+
+    [Fact]
+    public void ReleaseVersionComparer_ParsesAndComparesSemVer()
+    {
+        Assert.True(ReleaseVersionComparer.IsNewerVersion("1.0.0", "0.1.0"));
+        Assert.True(ReleaseVersionComparer.IsNewerVersion("v1.0.1", "1.0.0"));
+        Assert.True(ReleaseVersionComparer.IsNewerVersion("1.0.0", "1.0.0-beta.1"));
+        Assert.False(ReleaseVersionComparer.IsNewerVersion("1.0.0-rc.1", "1.0.0"));
+        Assert.False(ReleaseVersionComparer.IsNewerVersion("0.1.0", "0.1.0"));
+
+        const string json = """
+            {
+              "tag_name": "v1.2.0",
+              "html_url": "https://github.com/Theochenxiyuan/AgentHere/releases/tag/v1.2.0",
+              "draft": false,
+              "prerelease": false
+            }
+            """;
+        var result = ReleaseVersionComparer.ParseLatestReleaseJson(json, "0.1.0");
+        Assert.True(result.HasUpdate);
+        Assert.Equal("0.1.0", result.CurrentVersion);
+        Assert.Equal("1.2.0", result.LatestVersion);
+        Assert.Equal("https://github.com/Theochenxiyuan/AgentHere/releases/tag/v1.2.0", result.ReleaseUrl);
     }
 
     public void Dispose()
