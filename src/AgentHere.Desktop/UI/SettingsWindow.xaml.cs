@@ -1000,12 +1000,9 @@ public partial class SettingsWindow : Window
         }
 
         _selectedHerdrOpenBehavior = normalized;
-        var label = _selectedHerdrOpenBehavior switch
-        {
-            HerdrOpenBehaviors.NewSpace => Loc.Get("Str_Settings_Terminal_HerdrOpen_NewSpace"),
-            HerdrOpenBehaviors.SplitRight => Loc.Get("Str_Settings_Terminal_HerdrOpen_SplitRight"),
-            _ => Loc.Get("Str_Settings_Terminal_HerdrOpen_ReuseSpaceTab"),
-        };
+        var label = _selectedHerdrOpenBehavior == HerdrOpenBehaviors.NewSpace
+            ? Loc.Get("Str_Settings_Terminal_HerdrOpen_NewSpace")
+            : Loc.Get("Str_Settings_Terminal_HerdrOpen_ReuseSpaceTab");
         _ = PersistSettings(Loc.Format("Str_Settings_Status_HerdrOpenChanged", label));
     }
 

@@ -244,8 +244,6 @@
     <sys:String x:Key="Str_Settings_Terminal_HerdrOpen_ReuseSpaceTabToolTip">Open a new tab in a matching folder space, or create a new space</sys:String>
     <sys:String x:Key="Str_Settings_Terminal_HerdrOpen_NewSpace">New space</sys:String>
     <sys:String x:Key="Str_Settings_Terminal_HerdrOpen_NewSpaceToolTip">Always create a new Space</sys:String>
-    <sys:String x:Key="Str_Settings_Terminal_HerdrOpen_SplitRight">Split right</sys:String>
-    <sys:String x:Key="Str_Settings_Terminal_HerdrOpen_SplitRightToolTip">Split to the right of the focused pane</sys:String>
     <sys:String x:Key="Str_Settings_Terminal_WtWindow_Title">Windows Terminal window</sys:String>
     <sys:String x:Key="Str_Settings_Terminal_WtWindow_Desc">Choose how CLI sessions open when launching in Windows Terminal.</sys:String>
     <sys:String x:Key="Str_Settings_Terminal_WtWindow_NewTab">New tab</sys:String>

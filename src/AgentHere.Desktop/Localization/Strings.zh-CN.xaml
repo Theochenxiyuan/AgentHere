@@ -244,8 +244,6 @@
     <sys:String x:Key="Str_Settings_Terminal_HerdrOpen_ReuseSpaceTabToolTip">同目录已有 Space 时新建标签页，否则新建 Space</sys:String>
     <sys:String x:Key="Str_Settings_Terminal_HerdrOpen_NewSpace">新建 Space</sys:String>
     <sys:String x:Key="Str_Settings_Terminal_HerdrOpen_NewSpaceToolTip">每次都在新的 Space 中打开</sys:String>
-    <sys:String x:Key="Str_Settings_Terminal_HerdrOpen_SplitRight">当前分屏</sys:String>
-    <sys:String x:Key="Str_Settings_Terminal_HerdrOpen_SplitRightToolTip">在当前焦点窗格右侧分屏打开</sys:String>
     <sys:String x:Key="Str_Settings_Terminal_WtWindow_Title">Windows Terminal 窗口策略</sys:String>
     <sys:String x:Key="Str_Settings_Terminal_WtWindow_Desc">使用 Windows Terminal 启动 CLI 时，控制新建标签页、独立窗口或分屏。</sys:String>
     <sys:String x:Key="Str_Settings_Terminal_WtWindow_NewTab">新建标签页</sys:String>

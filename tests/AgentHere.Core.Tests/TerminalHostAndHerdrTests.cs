@@ -106,14 +106,13 @@ public sealed class TerminalHostAndHerdrTests
 
         var matched = HerdrCommandBuilder.FindMatchingSpaceId(lsJson, @"D:\Work\demo");
         Assert.Equal("sp_active", matched);
-        Assert.True(HerdrCommandBuilder.HasAnyLocalSpace(lsJson));
 
         var missing = HerdrCommandBuilder.FindMatchingSpaceId(lsJson, @"D:\Work\other");
         Assert.Null(missing);
     }
 
     [Fact]
-    public void HerdrCommandBuilder_BuildsTabNew_SpaceNew_AndSplitRightCommands()
+    public void HerdrCommandBuilder_BuildsTabNewAndSpaceNewCommands()
     {
         var payload = new ExecutionPayload(
             Cwd: @"D:\Work\demo",
@@ -124,8 +123,7 @@ public sealed class TerminalHostAndHerdrTests
         var reuseMatched = HerdrCommandBuilder.BuildLaunchCommand(
             payload,
             HerdrOpenBehaviors.ReuseSpaceTab,
-            matchingSpaceId: "sp_123",
-            hasAnyLocalSpace: true);
+            matchingSpaceId: "sp_123");
 
         Assert.Equal("tab.new", reuseMatched.CommandName);
         using (var doc = JsonDocument.Parse(reuseMatched.JsonArguments))
@@ -141,8 +139,7 @@ public sealed class TerminalHostAndHerdrTests
         var reuseUnmatched = HerdrCommandBuilder.BuildLaunchCommand(
             payload,
             HerdrOpenBehaviors.ReuseSpaceTab,
-            matchingSpaceId: null,
-            hasAnyLocalSpace: true);
+            matchingSpaceId: null);
 
         Assert.Equal("space.new", reuseUnmatched.CommandName);
         using (var doc = JsonDocument.Parse(reuseUnmatched.JsonArguments))
@@ -152,27 +149,12 @@ public sealed class TerminalHostAndHerdrTests
             Assert.True(doc.RootElement.GetProperty("focus").GetBoolean());
         }
 
-        var splitRight = HerdrCommandBuilder.BuildLaunchCommand(
+        var alwaysNewSpace = HerdrCommandBuilder.BuildLaunchCommand(
             payload,
-            HerdrOpenBehaviors.SplitRight,
-            matchingSpaceId: "sp_123",
-            hasAnyLocalSpace: true);
+            HerdrOpenBehaviors.NewSpace,
+            matchingSpaceId: "sp_123");
 
-        Assert.Equal("terminal.open", splitRight.CommandName);
-        using (var doc = JsonDocument.Parse(splitRight.JsonArguments))
-        {
-            Assert.Equal("right", doc.RootElement.GetProperty("place").GetString());
-            Assert.Equal(@"D:\Work\demo", doc.RootElement.GetProperty("folder").GetString());
-            Assert.Equal("Claude Code", doc.RootElement.GetProperty("name").GetString());
-        }
-
-        var splitFallback = HerdrCommandBuilder.BuildLaunchCommand(
-            payload,
-            HerdrOpenBehaviors.SplitRight,
-            matchingSpaceId: null,
-            hasAnyLocalSpace: false);
-
-        Assert.Equal("space.new", splitFallback.CommandName);
+        Assert.Equal("space.new", alwaysNewSpace.CommandName);
     }
 
     [Fact]
@@ -195,7 +177,7 @@ public sealed class TerminalHostAndHerdrTests
                 TerminalHostMode = TerminalHostModes.AgentEnvironment,
                 ClassicTerminalType = ClassicTerminalTypes.Tabby,
                 AgentTerminalEnvironment = AgentTerminalEnvironments.Herdr,
-                HerdrOpenBehavior = HerdrOpenBehaviors.SplitRight,
+                HerdrOpenBehavior = HerdrOpenBehaviors.NewSpace,
                 TerminalPathOverrides = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
                 {
                     [ClassicTerminalTypes.Tabby] = "  C:\\Tools\\Tabby.exe  ",
@@ -210,7 +192,7 @@ public sealed class TerminalHostAndHerdrTests
             Assert.Equal(TerminalHostModes.AgentEnvironment, loaded.TerminalHostMode);
             Assert.Equal(ClassicTerminalTypes.Tabby, loaded.ClassicTerminalType);
             Assert.Equal(AgentTerminalEnvironments.Herdr, loaded.AgentTerminalEnvironment);
-            Assert.Equal(HerdrOpenBehaviors.SplitRight, loaded.HerdrOpenBehavior);
+            Assert.Equal(HerdrOpenBehaviors.NewSpace, loaded.HerdrOpenBehavior);
             Assert.Equal(@"C:\Tools\Tabby.exe", loaded.GetTerminalPathOverride(ClassicTerminalTypes.Tabby));
             Assert.Equal(@"C:\Apps\herdr-app.exe", loaded.GetTerminalPathOverride(AgentTerminalEnvironments.Herdr));
             Assert.Null(loaded.GetTerminalPathOverride(ClassicTerminalTypes.WezTerm));

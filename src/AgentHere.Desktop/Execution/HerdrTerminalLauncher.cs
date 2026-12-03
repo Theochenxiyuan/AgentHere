@@ -52,13 +52,11 @@ internal sealed class HerdrTerminalLauncher
 
         var lsJson = await EnsureHerdrReadyAndListAsync(herdrExe, cancellationToken);
         var matchingSpaceId = HerdrCommandBuilder.FindMatchingSpaceId(lsJson, executionPayload.Cwd);
-        var hasAnyLocalSpace = HerdrCommandBuilder.HasAnyLocalSpace(lsJson);
 
         var command = HerdrCommandBuilder.BuildLaunchCommand(
             executionPayload,
             settings.HerdrOpenBehavior,
-            matchingSpaceId,
-            hasAnyLocalSpace);
+            matchingSpaceId);
 
         var result = await RunHerdrCliAsync(
             herdrExe,

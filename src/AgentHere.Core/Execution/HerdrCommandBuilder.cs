@@ -80,43 +80,10 @@ public static class HerdrCommandBuilder
         }
     }
 
-    public static bool HasAnyLocalSpace(string? lsJson)
-    {
-        if (string.IsNullOrWhiteSpace(lsJson))
-        {
-            return false;
-        }
-
-        try
-        {
-            using var document = JsonDocument.Parse(lsJson);
-            if (!document.RootElement.TryGetProperty("spaces", out var spaces) ||
-                spaces.ValueKind != JsonValueKind.Array)
-            {
-                return false;
-            }
-
-            foreach (var space in spaces.EnumerateArray())
-            {
-                if (IsLocalSpace(space))
-                {
-                    return true;
-                }
-            }
-
-            return false;
-        }
-        catch (JsonException)
-        {
-            return false;
-        }
-    }
-
     public static HerdrDoCommand BuildLaunchCommand(
         ExecutionPayload payload,
         string? openBehavior,
-        string? matchingSpaceId = null,
-        bool hasAnyLocalSpace = true)
+        string? matchingSpaceId = null)
     {
         ArgumentNullException.ThrowIfNull(payload);
 
@@ -128,19 +95,6 @@ public static class HerdrCommandBuilder
             : payload.TargetDisplayName.Trim();
 
         var normalizedBehavior = HerdrOpenBehaviors.Normalize(openBehavior);
-
-        if (string.Equals(normalizedBehavior, HerdrOpenBehaviors.SplitRight, StringComparison.OrdinalIgnoreCase) &&
-            hasAnyLocalSpace)
-        {
-            var splitArgs = new Dictionary<string, object?>
-            {
-                ["folder"] = payload.Cwd,
-                ["place"] = "right",
-                ["name"] = tabLabel,
-                ["argv"] = argv,
-            };
-            return new HerdrDoCommand("terminal.open", JsonSerializer.Serialize(splitArgs, JsonOptions));
-        }
 
         if (string.Equals(normalizedBehavior, HerdrOpenBehaviors.ReuseSpaceTab, StringComparison.OrdinalIgnoreCase) &&
             !string.IsNullOrWhiteSpace(matchingSpaceId))

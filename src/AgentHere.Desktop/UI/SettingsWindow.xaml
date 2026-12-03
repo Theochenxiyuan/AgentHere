@@ -927,6 +927,49 @@
                                Foreground="{DynamicResource TextPrimary}"
                                Margin="0,0,0,14" />
 
+                    <!-- Launcher Placement Card -->
+                    <Border Background="{DynamicResource BgElevated}"
+                            BorderBrush="{DynamicResource BorderSubtle}"
+                            BorderThickness="1"
+                            CornerRadius="8"
+                            Padding="16,13"
+                            Margin="0,0,0,10">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="16" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                                <TextBlock Text="{DynamicResource Str_Settings_Appearance_Placement_Title}"
+                                           FontSize="13"
+                                           FontWeight="Medium"
+                                           Foreground="{DynamicResource TextPrimary}" />
+                                <TextBlock Text="{DynamicResource Str_Settings_Appearance_Placement_Desc}"
+                                           Foreground="{DynamicResource TextSecondary}"
+                                           FontSize="12"
+                                           TextWrapping="Wrap"
+                                           Margin="0,3,0,0" />
+                            </StackPanel>
+                            <ComboBox x:Name="LauncherPlacementComboBox"
+                                      Grid.Column="2"
+                                      Style="{StaticResource SettingsComboBoxStyle}"
+                                      HorizontalAlignment="Right"
+                                      VerticalAlignment="Center"
+                                      SelectionChanged="OnLauncherPlacementSelectionChanged">
+                                <ComboBoxItem Tag="anchor-center"
+                                              Content="{DynamicResource Str_Settings_Appearance_Placement_AnchorCenter}"
+                                              ToolTip="{DynamicResource Str_Settings_Appearance_Placement_AnchorCenterToolTip}" />
+                                <ComboBoxItem Tag="near-cursor"
+                                              Content="{DynamicResource Str_Settings_Appearance_Placement_NearCursor}"
+                                              ToolTip="{DynamicResource Str_Settings_Appearance_Placement_NearCursorToolTip}" />
+                                <ComboBoxItem Tag="primary-center"
+                                              Content="{DynamicResource Str_Settings_Appearance_Placement_PrimaryCenter}"
+                                              ToolTip="{DynamicResource Str_Settings_Appearance_Placement_PrimaryCenterToolTip}" />
+                            </ComboBox>
+                        </Grid>
+                    </Border>
+
                     <Border Background="{DynamicResource BgElevated}"
                             BorderBrush="{DynamicResource BorderSubtle}"
                             BorderThickness="1"
@@ -1155,8 +1198,7 @@
                             BorderBrush="{DynamicResource BorderSubtle}"
                             BorderThickness="1"
                             CornerRadius="8"
-                            Padding="16,13"
-                            Margin="0,0,0,10">
+                            Padding="16,13">
                         <Grid>
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" />
@@ -1186,48 +1228,6 @@
                                               Content="中文" />
                                 <ComboBoxItem Tag="en-US"
                                               Content="English" />
-                            </ComboBox>
-                        </Grid>
-                    </Border>
-
-                    <!-- Launcher Placement Card -->
-                    <Border Background="{DynamicResource BgElevated}"
-                            BorderBrush="{DynamicResource BorderSubtle}"
-                            BorderThickness="1"
-                            CornerRadius="8"
-                            Padding="16,13">
-                        <Grid>
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="16" />
-                                <ColumnDefinition Width="Auto" />
-                            </Grid.ColumnDefinitions>
-                            <StackPanel Grid.Column="0" VerticalAlignment="Center">
-                                <TextBlock Text="{DynamicResource Str_Settings_Appearance_Placement_Title}"
-                                           FontSize="13"
-                                           FontWeight="Medium"
-                                           Foreground="{DynamicResource TextPrimary}" />
-                                <TextBlock Text="{DynamicResource Str_Settings_Appearance_Placement_Desc}"
-                                           Foreground="{DynamicResource TextSecondary}"
-                                           FontSize="12"
-                                           TextWrapping="Wrap"
-                                           Margin="0,3,0,0" />
-                            </StackPanel>
-                            <ComboBox x:Name="LauncherPlacementComboBox"
-                                      Grid.Column="2"
-                                      Style="{StaticResource SettingsComboBoxStyle}"
-                                      HorizontalAlignment="Right"
-                                      VerticalAlignment="Center"
-                                      SelectionChanged="OnLauncherPlacementSelectionChanged">
-                                <ComboBoxItem Tag="anchor-center"
-                                              Content="{DynamicResource Str_Settings_Appearance_Placement_AnchorCenter}"
-                                              ToolTip="{DynamicResource Str_Settings_Appearance_Placement_AnchorCenterToolTip}" />
-                                <ComboBoxItem Tag="near-cursor"
-                                              Content="{DynamicResource Str_Settings_Appearance_Placement_NearCursor}"
-                                              ToolTip="{DynamicResource Str_Settings_Appearance_Placement_NearCursorToolTip}" />
-                                <ComboBoxItem Tag="primary-center"
-                                              Content="{DynamicResource Str_Settings_Appearance_Placement_PrimaryCenter}"
-                                              ToolTip="{DynamicResource Str_Settings_Appearance_Placement_PrimaryCenterToolTip}" />
                             </ComboBox>
                         </Grid>
                     </Border>
@@ -1624,9 +1624,6 @@
                                     <ComboBoxItem Tag="new-space"
                                                   Content="{DynamicResource Str_Settings_Terminal_HerdrOpen_NewSpace}"
                                                   ToolTip="{DynamicResource Str_Settings_Terminal_HerdrOpen_NewSpaceToolTip}" />
-                                    <ComboBoxItem Tag="split-right"
-                                                  Content="{DynamicResource Str_Settings_Terminal_HerdrOpen_SplitRight}"
-                                                  ToolTip="{DynamicResource Str_Settings_Terminal_HerdrOpen_SplitRightToolTip}" />
                                 </ComboBox>
                             </Grid>
                         </Border>

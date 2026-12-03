@@ -329,18 +329,12 @@ public static class HerdrOpenBehaviors
 {
     public const string ReuseSpaceTab = "reuse-space-tab";
     public const string NewSpace = "new-space";
-    public const string SplitRight = "split-right";
 
     public static string Normalize(string? value)
     {
         if (string.Equals(value, NewSpace, StringComparison.OrdinalIgnoreCase))
         {
             return NewSpace;
-        }
-
-        if (string.Equals(value, SplitRight, StringComparison.OrdinalIgnoreCase))
-        {
-            return SplitRight;
         }
 
         return ReuseSpaceTab;
