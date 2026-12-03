@@ -345,8 +345,6 @@ public sealed class ShimAndCommandBuilderTests
         env.AddFile(@"C:\Tools\codex.exe");
         env.AddFile(@"C:\Tools\claude.exe");
         env.AddFile(@"C:\Tools\agy.exe");
-        env.AddFile(@"C:\Tools\copilot.exe");
-        env.AddFile(@"C:\Tools\gemini.exe");
         env.AddFile(@"C:\Tools\omp.exe");
 
         var builder = new TargetCommandBuilder(new WindowsCommandShimResolver(env));
@@ -375,44 +373,6 @@ public sealed class ShimAndCommandBuilderTests
             new InvocationPayload(@"D:\Work\demo", [], "explain", "antigravity", CliLaunchModeId: "print"));
         Assert.Equal(["--print", "explain"], agyPrint.Arguments);
         Assert.True(agyPrint.HoldOnExit);
-
-        var copilotInteractive = builder.Build(
-            presets.Single(t => t.Id == "copilot"),
-            new InvocationPayload(@"D:\Work\demo", [], "explain", "copilot", CliLaunchModeId: "interactive"));
-        Assert.Equal(["-i", "explain"], copilotInteractive.Arguments);
-        Assert.Equal("Copilot CLI", copilotInteractive.TargetDisplayName);
-        Assert.False(copilotInteractive.HoldOnExit);
-
-        var copilotOpenOnly = builder.Build(
-            presets.Single(t => t.Id == "copilot"),
-            new InvocationPayload(@"D:\Work\demo", [], "ignored", "copilot", LaunchMode.OpenAgent, CliLaunchModeId: "interactive"));
-        Assert.Empty(copilotOpenOnly.Arguments);
-
-        var copilotPrint = builder.Build(
-            presets.Single(t => t.Id == "copilot"),
-            new InvocationPayload(@"D:\Work\demo", [], "explain", "copilot", CliLaunchModeId: "print"));
-        Assert.Equal(["-p", "explain"], copilotPrint.Arguments);
-        Assert.Equal("Copilot CLI (Print)", copilotPrint.TargetDisplayName);
-        Assert.True(copilotPrint.HoldOnExit);
-
-        var geminiInteractive = builder.Build(
-            presets.Single(t => t.Id == "gemini"),
-            new InvocationPayload(@"D:\Work\demo", [], "explain", "gemini", CliLaunchModeId: "interactive"));
-        Assert.Equal(["--prompt-interactive", "explain"], geminiInteractive.Arguments);
-        Assert.Equal("Gemini CLI", geminiInteractive.TargetDisplayName);
-        Assert.False(geminiInteractive.HoldOnExit);
-
-        var geminiOpenOnly = builder.Build(
-            presets.Single(t => t.Id == "gemini"),
-            new InvocationPayload(@"D:\Work\demo", [], "ignored", "gemini", LaunchMode.OpenAgent, CliLaunchModeId: "interactive"));
-        Assert.Empty(geminiOpenOnly.Arguments);
-
-        var geminiPrint = builder.Build(
-            presets.Single(t => t.Id == "gemini"),
-            new InvocationPayload(@"D:\Work\demo", [], "explain", "gemini", CliLaunchModeId: "print"));
-        Assert.Equal(["--prompt", "explain"], geminiPrint.Arguments);
-        Assert.Equal("Gemini CLI (Print)", geminiPrint.TargetDisplayName);
-        Assert.True(geminiPrint.HoldOnExit);
 
         var ompInteractive = builder.Build(
             presets.Single(t => t.Id == "omp"),
@@ -539,5 +499,40 @@ public sealed class ShimAndCommandBuilderTests
             agy,
             new InvocationPayload(@"D:\Work\demo", [], "ignored", "antigravity", LaunchMode.OpenAgent, ModelId: "gemini-4-neon-high", CliLaunchModeId: "interactive"));
         Assert.Equal(["--model", "gemini-4-neon-high"], agyOpenOnly.Arguments);
+
+        env.AddFile(@"C:\Tools\codex.exe");
+        env.AddFile(@"C:\Tools\claude.exe");
+
+        var codex = presets.Single(t => t.Id == "codex");
+        var codexInteractive = builder.Build(
+            codex,
+            new InvocationPayload(@"D:\Work\demo", [], "review diff", "codex", LaunchMode.SendTask, ModelId: "gpt-6.1-sol", CliLaunchModeId: "interactive"));
+        Assert.Equal(["--model", "gpt-6.1-sol", "--", "review diff"], codexInteractive.Arguments);
+
+        var codexExec = builder.Build(
+            codex,
+            new InvocationPayload(@"D:\Work\demo", [], "review diff", "codex", LaunchMode.SendTask, ModelId: "gpt-6.1-sol", CliLaunchModeId: "exec"));
+        Assert.Equal(["exec", "--model", "gpt-6.1-sol", "--", "review diff"], codexExec.Arguments);
+
+        var codexOpenOnly = builder.Build(
+            codex,
+            new InvocationPayload(@"D:\Work\demo", [], "ignored", "codex", LaunchMode.OpenAgent, ModelId: "gpt-6.1-sol", CliLaunchModeId: "interactive"));
+        Assert.Equal(["--model", "gpt-6.1-sol"], codexOpenOnly.Arguments);
+
+        var claude = presets.Single(t => t.Id == "claude");
+        var claudeInteractive = builder.Build(
+            claude,
+            new InvocationPayload(@"D:\Work\demo", [], "refactor", "claude", LaunchMode.SendTask, ModelId: "opus", CliLaunchModeId: "interactive"));
+        Assert.Equal(["--model", "opus", "--", "refactor"], claudeInteractive.Arguments);
+
+        var claudePrint = builder.Build(
+            claude,
+            new InvocationPayload(@"D:\Work\demo", [], "refactor", "claude", LaunchMode.SendTask, ModelId: "sonnet[1m]", CliLaunchModeId: "print"));
+        Assert.Equal(["-p", "--model", "sonnet[1m]", "--", "refactor"], claudePrint.Arguments);
+
+        var claudeOpenOnly = builder.Build(
+            claude,
+            new InvocationPayload(@"D:\Work\demo", [], "ignored", "claude", LaunchMode.OpenAgent, ModelId: "haiku", CliLaunchModeId: "interactive"));
+        Assert.Equal(["--model", "haiku"], claudeOpenOnly.Arguments);
     }
 }

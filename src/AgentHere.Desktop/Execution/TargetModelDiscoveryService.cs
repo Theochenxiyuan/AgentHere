@@ -3,23 +3,34 @@ using System.IO;
 using System.Net.Http;
 using System.Net.Http.Headers;
 using System.Text;
+using System.Text.Json;
 using AgentHere.Core.Config;
 using AgentHere.Core.Execution;
 using AgentHere.Desktop.Localization;
 
 namespace AgentHere.Desktop.Execution;
 
+internal enum ModelDiscoveryMode
+{
+    None,
+    LocalSync,
+    BuiltInPresets,
+}
+
 internal sealed record ModelDiscoveryResult(
     bool Succeeded,
     IReadOnlyList<ModelOption> Models,
     string SourceLabel,
-    string? ErrorMessage = null);
+    string? ErrorMessage = null,
+    string? FixedGroupName = null);
 
 internal sealed class TargetModelDiscoveryService : IDisposable
 {
     private static readonly TimeSpan OpenCodeApiTimeout = TimeSpan.FromSeconds(2.5);
     private static readonly TimeSpan OpenCodeCliTimeout = TimeSpan.FromSeconds(8);
     private static readonly TimeSpan GeneralCliTimeout = TimeSpan.FromSeconds(15);
+    private static readonly TimeSpan CodexRpcTimeout = TimeSpan.FromSeconds(10);
+    private static readonly UTF8Encoding Utf8NoBom = new(encoderShouldEmitUTF8Identifier: false);
 
     private readonly WindowsCommandShimResolver _shimResolver;
     private readonly HttpClient _httpClient;
@@ -33,14 +44,29 @@ internal sealed class TargetModelDiscoveryService : IDisposable
         };
     }
 
-    public static bool CanDiscover(TargetProfile target)
+    public static ModelDiscoveryMode GetDiscoveryMode(TargetProfile target)
     {
         ArgumentNullException.ThrowIfNull(target);
-        return IsOpenCodeTarget(target) ||
-               string.Equals(target.Id, "pi", StringComparison.OrdinalIgnoreCase) ||
-               string.Equals(target.Id, "omp", StringComparison.OrdinalIgnoreCase) ||
-               string.Equals(target.Id, "antigravity", StringComparison.OrdinalIgnoreCase);
+
+        if (IsOpenCodeTarget(target) ||
+            string.Equals(target.Id, "pi", StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(target.Id, "omp", StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(target.Id, "antigravity", StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(target.Id, "codex", StringComparison.OrdinalIgnoreCase))
+        {
+            return ModelDiscoveryMode.LocalSync;
+        }
+
+        if (string.Equals(target.Id, "claude", StringComparison.OrdinalIgnoreCase))
+        {
+            return ModelDiscoveryMode.BuiltInPresets;
+        }
+
+        return ModelDiscoveryMode.None;
     }
+
+    public static bool CanDiscover(TargetProfile target) =>
+        GetDiscoveryMode(target) != ModelDiscoveryMode.None;
 
     public Task<ModelDiscoveryResult> DiscoverAsync(
         TargetProfile target,
@@ -98,6 +124,16 @@ internal sealed class TargetModelDiscoveryService : IDisposable
                 cancellationToken: cancellationToken);
         }
 
+        if (string.Equals(target.Id, "codex", StringComparison.OrdinalIgnoreCase))
+        {
+            return DiscoverCodexAsync(effectiveExe, target.DisplayName, cancellationToken);
+        }
+
+        if (string.Equals(target.Id, "claude", StringComparison.OrdinalIgnoreCase))
+        {
+            return Task.FromResult(DiscoverClaudePresets());
+        }
+
         return Task.FromResult(new ModelDiscoveryResult(
             Succeeded: false,
             Models: [],
@@ -111,6 +147,241 @@ internal sealed class TargetModelDiscoveryService : IDisposable
         string.Equals(target.Id, "openchamber", StringComparison.OrdinalIgnoreCase) ||
         string.Equals(target.Transport, TargetTransports.OpenCodeDesktop, StringComparison.OrdinalIgnoreCase) ||
         string.Equals(target.Transport, TargetTransports.OpenChamberDesktop, StringComparison.OrdinalIgnoreCase);
+
+    private static ModelDiscoveryResult DiscoverClaudePresets()
+    {
+        var localConfiguredModel = ReadClaudeConfiguredModel();
+        var models = ModelSelectionHelper.CreateClaudeCodePresetModels(localConfiguredModel);
+        return new ModelDiscoveryResult(
+            Succeeded: true,
+            Models: models,
+            SourceLabel: Loc.Get("Str_Discovery_Source_ClaudePresets"),
+            FixedGroupName: "Claude");
+    }
+
+    private static string? ReadClaudeConfiguredModel()
+    {
+        var settingsPath = Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
+            ".claude",
+            "settings.json");
+        if (!File.Exists(settingsPath))
+        {
+            return null;
+        }
+
+        try
+        {
+            var json = File.ReadAllText(settingsPath, Encoding.UTF8);
+            return ModelSelectionHelper.TryParseClaudeSettingsModel(json);
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            return null;
+        }
+    }
+
+    private async Task<ModelDiscoveryResult> DiscoverCodexAsync(
+        string executable,
+        string targetDisplayName,
+        CancellationToken cancellationToken)
+    {
+        ResolvedCommand resolved;
+        try
+        {
+            resolved = _shimResolver.Resolve(executable);
+        }
+        catch (Exception)
+        {
+            return new ModelDiscoveryResult(
+                false,
+                [],
+                string.Empty,
+                Loc.Format("Str_Discovery_Err_CliNotInPath", executable));
+        }
+
+        if (!File.Exists(resolved.FileName) &&
+            string.Equals(resolved.FileName, executable, StringComparison.OrdinalIgnoreCase))
+        {
+            return new ModelDiscoveryResult(
+                false,
+                [],
+                string.Empty,
+                Loc.Format("Str_Discovery_Err_CliNotInPath", executable));
+        }
+
+        const string sourceLabel = "codex app-server";
+        var startInfo = new ProcessStartInfo
+        {
+            FileName = resolved.FileName,
+            WorkingDirectory = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
+            UseShellExecute = false,
+            CreateNoWindow = true,
+            RedirectStandardInput = true,
+            RedirectStandardOutput = true,
+            RedirectStandardError = true,
+            StandardInputEncoding = Utf8NoBom,
+            StandardOutputEncoding = Encoding.UTF8,
+            StandardErrorEncoding = Encoding.UTF8,
+        };
+
+        foreach (var prefixArg in resolved.PrefixArguments)
+        {
+            startInfo.ArgumentList.Add(prefixArg);
+        }
+
+        startInfo.ArgumentList.Add("app-server");
+        startInfo.ArgumentList.Add("--stdio");
+
+        Process? process = null;
+        try
+        {
+            process = Process.Start(startInfo);
+            if (process is null)
+            {
+                return new ModelDiscoveryResult(
+                    false,
+                    [],
+                    string.Empty,
+                    Loc.Format("Str_Discovery_Err_CannotStartCommand", sourceLabel));
+            }
+
+            using var cts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+            cts.CancelAfter(CodexRpcTimeout);
+
+            // Drain stderr asynchronously so the child process never blocks on a full stderr pipe
+            _ = process.StandardError.ReadToEndAsync(cts.Token).ContinueWith(
+                static _ => { },
+                TaskScheduler.Default);
+
+            await process.StandardInput.WriteLineAsync(
+                """{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"clientInfo":{"name":"agent-here","version":"1.0.0"}}}""".AsMemory(),
+                cts.Token).ConfigureAwait(false);
+            await process.StandardInput.FlushAsync(cts.Token).ConfigureAwait(false);
+
+            var initLine = await ReadJsonRpcResponseByIdAsync(process.StandardOutput, expectedId: 1, cts.Token).ConfigureAwait(false);
+            if (initLine is null)
+            {
+                return new ModelDiscoveryResult(
+                    false,
+                    [],
+                    string.Empty,
+                    Loc.Format("Str_Discovery_Err_CliNoModels", targetDisplayName));
+            }
+
+            await process.StandardInput.WriteLineAsync(
+                """{"jsonrpc":"2.0","method":"initialized"}""".AsMemory(),
+                cts.Token).ConfigureAwait(false);
+            await process.StandardInput.WriteLineAsync(
+                """{"jsonrpc":"2.0","id":2,"method":"model/list","params":{}}""".AsMemory(),
+                cts.Token).ConfigureAwait(false);
+            await process.StandardInput.FlushAsync(cts.Token).ConfigureAwait(false);
+
+            var modelsLine = await ReadJsonRpcResponseByIdAsync(process.StandardOutput, expectedId: 2, cts.Token).ConfigureAwait(false);
+            var models = ModelSelectionHelper.ParseCodexAppServerModelListJson(modelsLine);
+            if (models.Count == 0)
+            {
+                return new ModelDiscoveryResult(
+                    false,
+                    [],
+                    string.Empty,
+                    Loc.Format("Str_Discovery_Err_CliNoModels", targetDisplayName));
+            }
+
+            return new ModelDiscoveryResult(
+                Succeeded: true,
+                Models: models,
+                SourceLabel: sourceLabel);
+        }
+        catch (OperationCanceledException)
+        {
+            if (cancellationToken.IsCancellationRequested)
+            {
+                throw;
+            }
+
+            return new ModelDiscoveryResult(
+                false,
+                [],
+                string.Empty,
+                Loc.Format("Str_Discovery_Err_CliTimeout", targetDisplayName));
+        }
+        catch (Exception exception) when (exception is IOException or InvalidOperationException or System.ComponentModel.Win32Exception)
+        {
+            return new ModelDiscoveryResult(
+                false,
+                [],
+                string.Empty,
+                Loc.Format("Str_Discovery_Err_ReadFailed", exception.Message));
+        }
+        finally
+        {
+            if (process is not null)
+            {
+                try
+                {
+                    if (!process.HasExited)
+                    {
+                        process.Kill(entireProcessTree: true);
+                    }
+                }
+                catch
+                {
+                }
+
+                process.Dispose();
+            }
+        }
+    }
+
+    private static async Task<string?> ReadJsonRpcResponseByIdAsync(
+        StreamReader reader,
+        int expectedId,
+        CancellationToken cancellationToken)
+    {
+        for (var i = 0; i < 64; i++)
+        {
+            var line = await reader.ReadLineAsync(cancellationToken).ConfigureAwait(false);
+            if (line is null)
+            {
+                return null;
+            }
+
+            var trimmed = line.Trim();
+            if (trimmed.Length == 0 || trimmed[0] != '{')
+            {
+                continue;
+            }
+
+            if (HasMatchingJsonRpcId(trimmed, expectedId))
+            {
+                return trimmed;
+            }
+        }
+
+        return null;
+    }
+
+    private static bool HasMatchingJsonRpcId(string jsonLine, int expectedId)
+    {
+        try
+        {
+            using var doc = JsonDocument.Parse(jsonLine);
+            if (doc.RootElement.ValueKind == JsonValueKind.Object &&
+                doc.RootElement.TryGetProperty("id", out var idProp) &&
+                idProp.ValueKind == JsonValueKind.Number &&
+                idProp.TryGetInt32(out var actualId))
+            {
+                return actualId == expectedId;
+            }
+
+            return false;
+        }
+        catch (JsonException)
+        {
+            return false;
+        }
+    }
 
     private async Task<ModelDiscoveryResult> DiscoverOpenCodeAsync(
         string cliExecutable,

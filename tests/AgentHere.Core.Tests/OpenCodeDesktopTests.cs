@@ -454,7 +454,7 @@ public sealed class OpenCodeDesktopTests : IDisposable
         Assert.True(presets.Single(p => p.Id == "opencode").SupportsAnyModelSelection);
         Assert.False(presets.Single(p => p.Id == "opencode").SupportsModelSelectionInAllModes);
 
-        foreach (var id in new[] { "pi", "omp", "antigravity" })
+        foreach (var id in new[] { "pi", "omp", "antigravity", "codex", "claude" })
         {
             var target = presets.Single(p => p.Id == id);
             Assert.True(target.LaunchCapabilities.SupportsModelSelection);
@@ -463,10 +463,55 @@ public sealed class OpenCodeDesktopTests : IDisposable
             Assert.False(target.RequiresProviderModelPrefix);
         }
 
-        Assert.False(presets.Single(p => p.Id == "codex").SupportsAnyModelSelection);
-        Assert.False(presets.Single(p => p.Id == "claude").SupportsAnyModelSelection);
+        Assert.DoesNotContain(presets, p => p.Id is "copilot" or "gemini");
         Assert.False(presets.Single(p => p.Id == "claude-desktop").SupportsAnyModelSelection);
         Assert.False(presets.Single(p => p.Id == "chatgpt-desktop").SupportsAnyModelSelection);
+    }
+
+    [Fact]
+    public void ModelSelectionHelper_ParsesCodexAppServerAndClaudePresets()
+    {
+        var codexRpcLine = """
+        {
+          "jsonrpc": "2.0",
+          "id": 2,
+          "result": {
+            "data": [
+              { "id": "gpt-6.1-sol", "displayName": "GPT-6.1-Sol", "isDefault": true, "hidden": false },
+              { "id": "gpt-6.1-terra", "displayName": "GPT-6.1 Terra", "isDefault": false, "hidden": false },
+              { "id": "internal-hidden", "displayName": "Hidden", "isDefault": false, "hidden": true }
+            ]
+          }
+        }
+        """;
+
+        var codexModels = ModelSelectionHelper.ParseCodexAppServerModelListJson(codexRpcLine);
+        Assert.Equal(2, codexModels.Count);
+        Assert.Equal("gpt-6.1-sol", codexModels[0].Id);
+        Assert.Equal("GPT-6.1-Sol", codexModels[0].Label);
+        Assert.Equal("gpt-6.1-terra", codexModels[1].Id);
+        Assert.Equal("GPT-6.1 Terra", codexModels[1].Label);
+
+        var codexGroups = ModelSelectionHelper.GroupByProvider(
+            codexModels,
+            sortProvidersAlphabetically: true,
+            inferFamilyWhenUnprefixed: true);
+        Assert.Single(codexGroups);
+        Assert.Equal("GPT", codexGroups[0].Provider);
+
+        var localClaudeModel = ModelSelectionHelper.TryParseClaudeSettingsModel("""{"model":"claude-sonnet-5-5"}""");
+        Assert.Equal("claude-sonnet-5-5", localClaudeModel);
+
+        var claudePresets = ModelSelectionHelper.CreateClaudeCodePresetModels(localClaudeModel);
+        Assert.Contains(claudePresets, m => m.Id == "sonnet");
+        Assert.Contains(claudePresets, m => m.Id == "opus");
+        Assert.Contains(claudePresets, m => m.Id == "haiku");
+        Assert.Contains(claudePresets, m => m.Id == "opusplan");
+        Assert.Contains(claudePresets, m => m.Id == "claude-sonnet-5-5");
+
+        // Duplicate local alias is deduplicated cleanly
+        var claudePresetsDedup = ModelSelectionHelper.CreateClaudeCodePresetModels("sonnet");
+        Assert.Equal(1, claudePresetsDedup.Count(m => m.Id == "sonnet"));
     }
 
     [Fact]

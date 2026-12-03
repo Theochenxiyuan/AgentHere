@@ -426,6 +426,125 @@ public static class ModelSelectionHelper
         return SanitizeModelOptions(parsed, requireProviderPrefix: false);
     }
 
+    public static IReadOnlyList<ModelOption> ParseCodexAppServerModelListJson(string? json)
+    {
+        if (string.IsNullOrWhiteSpace(json))
+        {
+            return [];
+        }
+
+        try
+        {
+            using var doc = JsonDocument.Parse(json);
+            var root = doc.RootElement;
+            JsonElement listElement;
+
+            if (root.ValueKind == JsonValueKind.Object &&
+                root.TryGetProperty("result", out var resultProp) &&
+                resultProp.ValueKind == JsonValueKind.Object &&
+                resultProp.TryGetProperty("data", out var resultDataProp) &&
+                resultDataProp.ValueKind == JsonValueKind.Array)
+            {
+                listElement = resultDataProp;
+            }
+            else if (root.ValueKind == JsonValueKind.Object &&
+                root.TryGetProperty("data", out var dataProp) &&
+                dataProp.ValueKind == JsonValueKind.Array)
+            {
+                listElement = dataProp;
+            }
+            else if (root.ValueKind == JsonValueKind.Array)
+            {
+                listElement = root;
+            }
+            else
+            {
+                return [];
+            }
+
+            var parsed = new List<ModelOption>();
+            foreach (var entry in listElement.EnumerateArray())
+            {
+                if (entry.ValueKind != JsonValueKind.Object)
+                {
+                    continue;
+                }
+
+                if (entry.TryGetProperty("hidden", out var hiddenProp) &&
+                    hiddenProp.ValueKind == JsonValueKind.True)
+                {
+                    continue;
+                }
+
+                var rawId = TryGetTrimmedString(entry, "id") ?? TryGetTrimmedString(entry, "model");
+                var normalizedId = NormalizeModelId(rawId, requireProviderPrefix: false);
+                if (string.IsNullOrEmpty(normalizedId))
+                {
+                    continue;
+                }
+
+                var label = TryGetTrimmedString(entry, "displayName") ?? TryGetTrimmedString(entry, "name");
+                parsed.Add(new ModelOption
+                {
+                    Id = normalizedId,
+                    Label = label,
+                });
+            }
+
+            return SanitizeModelOptions(parsed, requireProviderPrefix: false);
+        }
+        catch (JsonException)
+        {
+            return [];
+        }
+    }
+
+    public static string? TryParseClaudeSettingsModel(string? json)
+    {
+        if (string.IsNullOrWhiteSpace(json))
+        {
+            return null;
+        }
+
+        try
+        {
+            using var doc = JsonDocument.Parse(json);
+            if (doc.RootElement.ValueKind != JsonValueKind.Object)
+            {
+                return null;
+            }
+
+            var rawModel = TryGetTrimmedString(doc.RootElement, "model");
+            return NormalizeModelId(rawModel, requireProviderPrefix: false);
+        }
+        catch (JsonException)
+        {
+            return null;
+        }
+    }
+
+    public static IReadOnlyList<ModelOption> CreateClaudeCodePresetModels(string? localConfiguredModel = null)
+    {
+        var list = new List<ModelOption>
+        {
+            new() { Id = "sonnet", Label = "Sonnet (Latest)" },
+            new() { Id = "opus", Label = "Opus (Latest)" },
+            new() { Id = "haiku", Label = "Haiku (Latest)" },
+            new() { Id = "opusplan", Label = "OpusPlan (Opus plan + Sonnet exec)" },
+            new() { Id = "sonnet[1m]", Label = "Sonnet (1M Context)" },
+            new() { Id = "opus[1m]", Label = "Opus (1M Context)" },
+        };
+
+        var normalizedLocal = NormalizeModelId(localConfiguredModel, requireProviderPrefix: false);
+        if (!string.IsNullOrEmpty(normalizedLocal) &&
+            !list.Any(m => string.Equals(m.Id, normalizedLocal, StringComparison.OrdinalIgnoreCase)))
+        {
+            list.Add(new ModelOption { Id = normalizedLocal });
+        }
+
+        return SanitizeModelOptions(list, requireProviderPrefix: false);
+    }
+
     public static string FormatGroupLabel(ModelOption option, string? fallbackGroup = null)
     {
         ArgumentNullException.ThrowIfNull(option);
@@ -438,12 +557,12 @@ public static class ModelSelectionHelper
         if (!string.IsNullOrWhiteSpace(option.Label))
         {
             var labelTrimmed = option.Label.Trim();
-            var spaceIdx = labelTrimmed.IndexOf(' ');
-            var firstWord = spaceIdx > 0 ? labelTrimmed[..spaceIdx] : labelTrimmed;
-            firstWord = firstWord.Trim('(', ')', '[', ']', ':', '-');
-            if (firstWord.Length >= 2 && char.IsAsciiLetter(firstWord[0]))
+            var sepIdx = labelTrimmed.IndexOfAny([' ', '-']);
+            var firstToken = sepIdx > 0 ? labelTrimmed[..sepIdx] : labelTrimmed;
+            firstToken = firstToken.Trim('(', ')', '[', ']', ':', '-');
+            if (firstToken.Length >= 2 && char.IsAsciiLetter(firstToken[0]))
             {
-                return firstWord;
+                return firstToken;
             }
         }
 
@@ -454,7 +573,9 @@ public static class ModelSelectionHelper
             var prefix = trimmedId[..dashIdx];
             if (prefix.All(char.IsAsciiLetter))
             {
-                return char.ToUpperInvariant(prefix[0]) + prefix[1..].ToLowerInvariant();
+                return prefix.Equals("gpt", StringComparison.OrdinalIgnoreCase)
+                    ? "GPT"
+                    : char.ToUpperInvariant(prefix[0]) + prefix[1..].ToLowerInvariant();
             }
         }
 

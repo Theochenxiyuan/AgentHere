@@ -85,10 +85,13 @@
     <sys:String x:Key="Str_Settings_Agents_SortToolTip_Filtered">切换到「全部」视图以调整全局排序</sys:String>
     <sys:String x:Key="Str_Settings_Agents_Models_Title">常用模型</sys:String>
     <sys:String x:Key="Str_Settings_Agents_Models_Sync">从本地同步</sys:String>
+    <sys:String x:Key="Str_Settings_Agents_Models_PickPresets">选择常用预设</sys:String>
     <sys:String x:Key="Str_Settings_Agents_Models_Syncing">同步中…</sys:String>
     <sys:String x:Key="Str_Settings_Agents_Models_SyncToolTip">只读获取本机可用模型列表</sys:String>
     <sys:String x:Key="Str_Settings_Agents_Models_SyncToolTipTarget">只读获取本机 {0} 可用模型列表</sys:String>
+    <sys:String x:Key="Str_Settings_Agents_Models_PickPresetsToolTip">快速勾选 {0} 官方常用模型别名</sys:String>
     <sys:String x:Key="Str_Settings_Agents_Models_ModalTitle">从本地同步模型</sys:String>
+    <sys:String x:Key="Str_Settings_Agents_Models_ModalTitlePresets">选择常用模型预设</sys:String>
     <sys:String x:Key="Str_Settings_Agents_Models_ModalCloseToolTip">关闭 (Esc)</sys:String>
     <sys:String x:Key="Str_Settings_Agents_Models_NoMatch">没有匹配的模型，请尝试其他关键字。</sys:String>
     <sys:String x:Key="Str_Settings_Agents_Models_SelectedCount">已选 {0} / {1} 个</sys:String>
@@ -105,15 +108,20 @@
     <sys:String x:Key="Str_Settings_Agents_Models_Apply">应用选中</sys:String>
     <sys:String x:Key="Str_Settings_Agents_Models_ApplyCount">应用选中 ({0})</sys:String>
     <sys:String x:Key="Str_Settings_Agents_Models_Empty">暂未配置常用模型。点击「从本地同步」自动获取，或在下方手动添加。</sys:String>
+    <sys:String x:Key="Str_Settings_Agents_Models_EmptyPresets">暂未配置常用模型。点击「选择常用预设」快速勾选，或在下方手动添加。</sys:String>
+    <sys:String x:Key="Str_Settings_Agents_Models_EmptyManual">暂未配置常用模型。请在下方手动输入模型 ID 添加。</sys:String>
     <sys:String x:Key="Str_Settings_Agents_Models_MoveUpToolTip">上移</sys:String>
     <sys:String x:Key="Str_Settings_Agents_Models_MoveDownToolTip">下移</sys:String>
     <sys:String x:Key="Str_Settings_Agents_Models_RemoveToolTip">移除此模型</sys:String>
     <sys:String x:Key="Str_Settings_Agents_Models_ManualPlaceholder">手动输入 provider/model，如 deepseek/deepseek-flash</sys:String>
     <sys:String x:Key="Str_Settings_Agents_Models_ManualPlaceholderFlat">手动输入模型 ID，如 gemini-4-neon-high</sys:String>
+    <sys:String x:Key="Str_Settings_Agents_Models_ManualPlaceholderCodex">手动输入模型 ID，如 gpt-6.1-sol 或 o3</sys:String>
+    <sys:String x:Key="Str_Settings_Agents_Models_ManualPlaceholderClaude">手动输入模型别名或完整 ID，如 sonnet、opus</sys:String>
     <sys:String x:Key="Str_Settings_Agents_Models_ManualPlaceholderFlexible">手动输入模型 ID，如 openai/gpt-5.2 或 sonnet</sys:String>
     <sys:String x:Key="Str_Settings_Agents_Models_Add">添加</sys:String>
     <sys:String x:Key="Str_Settings_Agents_Models_SyncSummary">已从 {0} 获取到 {1} 个可用模型，按 Provider 分组显示：</sys:String>
     <sys:String x:Key="Str_Settings_Agents_Models_SyncSummaryGrouped">已从 {0} 获取到 {1} 个可用模型：</sys:String>
+    <sys:String x:Key="Str_Settings_Agents_Models_PresetsSummary">勾选要加入发射框的 {0}（共 {1} 个），也支持在设置页手动输入完整模型 ID：</sys:String>
     <sys:String x:Key="Str_Settings_Agents_Models_SyncFailed">同步失败：{0}</sys:String>
     <sys:String x:Key="Str_Settings_Agents_Models_SyncEmpty">未获取到本机可用模型。</sys:String>
     <sys:String x:Key="Str_Settings_Agents_Models_OtherProvider">其他</sys:String>
@@ -235,6 +243,7 @@
 
     <!-- Execution & Discovery Messages -->
     <sys:String x:Key="Str_Discovery_Source_LocalService">本地 OpenCode 服务</sys:String>
+    <sys:String x:Key="Str_Discovery_Source_ClaudePresets">Claude Code 官方别名</sys:String>
     <sys:String x:Key="Str_Discovery_Err_NoServiceOrCli">未检测到运行中的 OpenCode 服务或 opencode CLI，请先打开应用或手动添加模型。</sys:String>
     <sys:String x:Key="Str_Discovery_Err_NotInPath">未检测到运行中的 OpenCode 服务，也未在 PATH 中找到 opencode 命令。</sys:String>
     <sys:String x:Key="Str_Discovery_Err_CannotStartCli">无法启动 opencode models。</sys:String>

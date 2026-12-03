@@ -85,10 +85,13 @@
     <sys:String x:Key="Str_Settings_Agents_SortToolTip_Filtered">Switch to "All" view to reorder presets</sys:String>
     <sys:String x:Key="Str_Settings_Agents_Models_Title">Models</sys:String>
     <sys:String x:Key="Str_Settings_Agents_Models_Sync">Sync local</sys:String>
+    <sys:String x:Key="Str_Settings_Agents_Models_PickPresets">Pick presets</sys:String>
     <sys:String x:Key="Str_Settings_Agents_Models_Syncing">Syncing…</sys:String>
     <sys:String x:Key="Str_Settings_Agents_Models_SyncToolTip">Read available local models</sys:String>
     <sys:String x:Key="Str_Settings_Agents_Models_SyncToolTipTarget">Read available models from local {0}</sys:String>
+    <sys:String x:Key="Str_Settings_Agents_Models_PickPresetsToolTip">Quickly select common official {0} model aliases</sys:String>
     <sys:String x:Key="Str_Settings_Agents_Models_ModalTitle">Sync local models</sys:String>
+    <sys:String x:Key="Str_Settings_Agents_Models_ModalTitlePresets">Pick preset models</sys:String>
     <sys:String x:Key="Str_Settings_Agents_Models_ModalCloseToolTip">Close (Esc)</sys:String>
     <sys:String x:Key="Str_Settings_Agents_Models_NoMatch">No matching models found.</sys:String>
     <sys:String x:Key="Str_Settings_Agents_Models_SelectedCount">{0} of {1} selected</sys:String>
@@ -105,15 +108,20 @@
     <sys:String x:Key="Str_Settings_Agents_Models_Apply">Apply</sys:String>
     <sys:String x:Key="Str_Settings_Agents_Models_ApplyCount">Apply ({0})</sys:String>
     <sys:String x:Key="Str_Settings_Agents_Models_Empty">No models configured yet. Click "Sync local" to fetch automatically, or add one below.</sys:String>
+    <sys:String x:Key="Str_Settings_Agents_Models_EmptyPresets">No models configured yet. Click "Pick presets" to select common aliases, or add one below.</sys:String>
+    <sys:String x:Key="Str_Settings_Agents_Models_EmptyManual">No models configured yet. Enter a model ID below to add one.</sys:String>
     <sys:String x:Key="Str_Settings_Agents_Models_MoveUpToolTip">Move up</sys:String>
     <sys:String x:Key="Str_Settings_Agents_Models_MoveDownToolTip">Move down</sys:String>
     <sys:String x:Key="Str_Settings_Agents_Models_RemoveToolTip">Remove model</sys:String>
     <sys:String x:Key="Str_Settings_Agents_Models_ManualPlaceholder">Enter provider/model, e.g. deepseek/deepseek-flash</sys:String>
     <sys:String x:Key="Str_Settings_Agents_Models_ManualPlaceholderFlat">Enter model ID, e.g. gemini-4-neon-high</sys:String>
+    <sys:String x:Key="Str_Settings_Agents_Models_ManualPlaceholderCodex">Enter model ID, e.g. gpt-6.1-sol or o3</sys:String>
+    <sys:String x:Key="Str_Settings_Agents_Models_ManualPlaceholderClaude">Enter alias or full model ID, e.g. sonnet, opus</sys:String>
     <sys:String x:Key="Str_Settings_Agents_Models_ManualPlaceholderFlexible">Enter model ID, e.g. openai/gpt-5.2 or sonnet</sys:String>
     <sys:String x:Key="Str_Settings_Agents_Models_Add">Add</sys:String>
     <sys:String x:Key="Str_Settings_Agents_Models_SyncSummary">Found {1} models from {0}, grouped by provider:</sys:String>
     <sys:String x:Key="Str_Settings_Agents_Models_SyncSummaryGrouped">Found {1} models from {0}:</sys:String>
+    <sys:String x:Key="Str_Settings_Agents_Models_PresetsSummary">Select {0} ({1} available) to add to the launcher, or enter any full model ID manually:</sys:String>
     <sys:String x:Key="Str_Settings_Agents_Models_SyncFailed">Sync failed: {0}</sys:String>
     <sys:String x:Key="Str_Settings_Agents_Models_SyncEmpty">No local models found.</sys:String>
     <sys:String x:Key="Str_Settings_Agents_Models_OtherProvider">Other</sys:String>
@@ -235,6 +243,7 @@
 
     <!-- Execution & Discovery Messages -->
     <sys:String x:Key="Str_Discovery_Source_LocalService">local OpenCode service</sys:String>
+    <sys:String x:Key="Str_Discovery_Source_ClaudePresets">Claude Code official aliases</sys:String>
     <sys:String x:Key="Str_Discovery_Err_NoServiceOrCli">No running OpenCode service or opencode CLI detected. Open the app or add models manually.</sys:String>
     <sys:String x:Key="Str_Discovery_Err_NotInPath">No running OpenCode service detected and "opencode" was not found on PATH.</sys:String>
     <sys:String x:Key="Str_Discovery_Err_CannotStartCli">Unable to start "opencode models".</sys:String>

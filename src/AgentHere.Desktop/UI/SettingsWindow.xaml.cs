@@ -52,6 +52,7 @@ public partial class SettingsWindow : Window
     private bool _suppressFormEvents;
     private bool _isSyncingModels;
     private string? _activeModelSectionPresetId;
+    private string? _activeDiscoveryFixedGroupName;
     private CancellationTokenSource? _modelSyncCts;
     private Action? _pendingConfirmAction;
 
@@ -159,15 +160,22 @@ public partial class SettingsWindow : Window
             CustomTargetsNoticeText.Text = Loc.Format("Str_Settings_Agents_CustomTargetsNotice", _customTargetCount);
         }
 
+        var selectedForSync = PresetsListBox.SelectedItem as EditablePresetItem;
+        var selectedDiscoveryMode = selectedForSync is not null
+            ? TargetModelDiscoveryService.GetDiscoveryMode(selectedForSync.Preset)
+            : ModelDiscoveryMode.LocalSync;
         SyncModelsButton.Content = _isSyncingModels
             ? Loc.Get("Str_Settings_Agents_Models_Syncing")
-            : Loc.Get("Str_Settings_Agents_Models_Sync");
+            : GetSyncButtonLabel(selectedDiscoveryMode);
 
         if (ModelSyncModalOverlay.Visibility == Visibility.Visible)
         {
-            if (PresetsListBox.SelectedItem is EditablePresetItem selected)
+            if (selectedForSync is not null)
             {
-                ModelSyncTargetBadgeText.Text = selected.DisplayName;
+                ModelSyncTargetBadgeText.Text = selectedForSync.DisplayName;
+                ModelSyncModalTitleText.Text = selectedDiscoveryMode == ModelDiscoveryMode.BuiltInPresets
+                    ? Loc.Get("Str_Settings_Agents_Models_ModalTitlePresets")
+                    : Loc.Get("Str_Settings_Agents_Models_ModalTitle");
             }
 
             UpdateApplySyncedModelsButtonLabel();
@@ -501,14 +509,33 @@ public partial class SettingsWindow : Window
             PresetModelsSection.Visibility = selected.SupportsModelSelection
                 ? Visibility.Visible
                 : Visibility.Collapsed;
-            var canDiscoverModels = selected.SupportsModelSelection && TargetModelDiscoveryService.CanDiscover(selected.Preset);
-            SyncModelsButton.Visibility = canDiscoverModels ? Visibility.Visible : Visibility.Collapsed;
-            SyncModelsButton.ToolTip = Loc.Format("Str_Settings_Agents_Models_SyncToolTipTarget", selected.DisplayName);
+            var discoveryMode = selected.SupportsModelSelection
+                ? TargetModelDiscoveryService.GetDiscoveryMode(selected.Preset)
+                : ModelDiscoveryMode.None;
+            SyncModelsButton.Visibility = discoveryMode != ModelDiscoveryMode.None
+                ? Visibility.Visible
+                : Visibility.Collapsed;
+            SyncModelsButton.Content = _isSyncingModels
+                ? Loc.Get("Str_Settings_Agents_Models_Syncing")
+                : GetSyncButtonLabel(discoveryMode);
+            SyncModelsButton.ToolTip = discoveryMode == ModelDiscoveryMode.BuiltInPresets
+                ? Loc.Format("Str_Settings_Agents_Models_PickPresetsToolTip", selected.DisplayName)
+                : Loc.Format("Str_Settings_Agents_Models_SyncToolTipTarget", selected.DisplayName);
+            PresetModelsEmptyText.Text = discoveryMode switch
+            {
+                ModelDiscoveryMode.BuiltInPresets => Loc.Get("Str_Settings_Agents_Models_EmptyPresets"),
+                ModelDiscoveryMode.LocalSync => Loc.Get("Str_Settings_Agents_Models_Empty"),
+                _ => Loc.Get("Str_Settings_Agents_Models_EmptyManual"),
+            };
             ManualModelIdPlaceholder.Text = selected.Preset.RequiresProviderModelPrefix
                 ? Loc.Get("Str_Settings_Agents_Models_ManualPlaceholder")
-                : string.Equals(selected.Id, "antigravity", StringComparison.OrdinalIgnoreCase)
-                    ? Loc.Get("Str_Settings_Agents_Models_ManualPlaceholderFlat")
-                    : Loc.Get("Str_Settings_Agents_Models_ManualPlaceholderFlexible");
+                : selected.Id.ToLowerInvariant() switch
+                {
+                    "antigravity" => Loc.Get("Str_Settings_Agents_Models_ManualPlaceholderFlat"),
+                    "codex" => Loc.Get("Str_Settings_Agents_Models_ManualPlaceholderCodex"),
+                    "claude" => Loc.Get("Str_Settings_Agents_Models_ManualPlaceholderClaude"),
+                    _ => Loc.Get("Str_Settings_Agents_Models_ManualPlaceholderFlexible"),
+                };
             UpdatePresetModelsDescription(selected);
             RebuildConfiguredModelsList(selected);
 
@@ -924,13 +951,22 @@ public partial class SettingsWindow : Window
 
         _isSyncingModels = false;
         SyncModelsButton.IsEnabled = true;
-        SyncModelsButton.Content = Loc.Get("Str_Settings_Agents_Models_Sync");
+        var mode = PresetsListBox.SelectedItem is EditablePresetItem currentPreset
+            ? TargetModelDiscoveryService.GetDiscoveryMode(currentPreset.Preset)
+            : ModelDiscoveryMode.LocalSync;
+        SyncModelsButton.Content = GetSyncButtonLabel(mode);
     }
+
+    private static string GetSyncButtonLabel(ModelDiscoveryMode mode) =>
+        mode == ModelDiscoveryMode.BuiltInPresets
+            ? Loc.Get("Str_Settings_Agents_Models_PickPresets")
+            : Loc.Get("Str_Settings_Agents_Models_Sync");
 
     private void CloseModelSyncPicker()
     {
         CancelModelSync();
         ModelSyncModalOverlay.Visibility = Visibility.Collapsed;
+        _activeDiscoveryFixedGroupName = null;
         _allDiscoveredModels.Clear();
         _filteredDiscoveredGroups.Clear();
         ModelSyncSearchBox.Text = string.Empty;
@@ -955,18 +991,28 @@ public partial class SettingsWindow : Window
             }
         }
 
-        var choiceById = matchingChoices.ToDictionary(c => c.Id, c => c, StringComparer.OrdinalIgnoreCase);
-        var groups = ModelSelectionHelper.GroupByProvider(
-            matchingChoices.Select(c => c.Option),
-            sortProvidersAlphabetically: true,
-            inferFamilyWhenUnprefixed: true);
-
-        foreach (var group in groups)
+        if (!string.IsNullOrWhiteSpace(_activeDiscoveryFixedGroupName))
         {
-            var groupChoices = group.Models
-                .Select(m => choiceById[m.Id])
-                .ToArray();
-            _filteredDiscoveredGroups.Add(new SyncModelGroup(group.Provider, groupChoices));
+            if (matchingChoices.Count > 0)
+            {
+                _filteredDiscoveredGroups.Add(new SyncModelGroup(_activeDiscoveryFixedGroupName, matchingChoices));
+            }
+        }
+        else
+        {
+            var choiceById = matchingChoices.ToDictionary(c => c.Id, c => c, StringComparer.OrdinalIgnoreCase);
+            var groups = ModelSelectionHelper.GroupByProvider(
+                matchingChoices.Select(c => c.Option),
+                sortProvidersAlphabetically: true,
+                inferFamilyWhenUnprefixed: true);
+
+            foreach (var group in groups)
+            {
+                var groupChoices = group.Models
+                    .Select(m => choiceById[m.Id])
+                    .ToArray();
+                _filteredDiscoveredGroups.Add(new SyncModelGroup(group.Provider, groupChoices));
+            }
         }
 
         ModelSyncNoMatchText.Visibility = _filteredDiscoveredGroups.Count == 0 && _allDiscoveredModels.Count > 0
@@ -1036,7 +1082,10 @@ public partial class SettingsWindow : Window
                 _modelSyncCts = null;
                 _isSyncingModels = false;
                 SyncModelsButton.IsEnabled = true;
-                SyncModelsButton.Content = Loc.Get("Str_Settings_Agents_Models_Sync");
+                var currentMode = PresetsListBox.SelectedItem is EditablePresetItem currentPreset
+                    ? TargetModelDiscoveryService.GetDiscoveryMode(currentPreset.Preset)
+                    : ModelDiscoveryMode.LocalSync;
+                SyncModelsButton.Content = GetSyncButtonLabel(currentMode);
             }
         }
 
@@ -1058,6 +1107,9 @@ public partial class SettingsWindow : Window
             .Select(m => m.Id)
             .ToHashSet(StringComparer.OrdinalIgnoreCase);
 
+        _activeDiscoveryFixedGroupName = string.IsNullOrWhiteSpace(result.FixedGroupName)
+            ? null
+            : result.FixedGroupName.Trim();
         _allDiscoveredModels.Clear();
         var hasProviderPrefixes = false;
         foreach (var model in result.Models)
@@ -1072,9 +1124,11 @@ public partial class SettingsWindow : Window
                 hasProviderPrefixes = true;
             }
 
-            var groupLabel = ModelSelectionHelper.FormatGroupLabel(
-                model,
-                Loc.Get("Str_Settings_Agents_Models_OtherProvider"));
+            var groupLabel = !string.IsNullOrWhiteSpace(_activeDiscoveryFixedGroupName)
+                ? _activeDiscoveryFixedGroupName!
+                : ModelSelectionHelper.FormatGroupLabel(
+                    model,
+                    Loc.Get("Str_Settings_Agents_Models_OtherProvider"));
             _allDiscoveredModels.Add(new SyncModelChoice(
                 Option: model,
                 ProviderName: groupLabel,
@@ -1083,13 +1137,19 @@ public partial class SettingsWindow : Window
                 IsChecked: existingIds.Contains(model.Id)));
         }
 
+        var activeDiscoveryMode = TargetModelDiscoveryService.GetDiscoveryMode(current.Preset);
+        ModelSyncModalTitleText.Text = activeDiscoveryMode == ModelDiscoveryMode.BuiltInPresets
+            ? Loc.Get("Str_Settings_Agents_Models_ModalTitlePresets")
+            : Loc.Get("Str_Settings_Agents_Models_ModalTitle");
         ModelSyncTargetBadgeText.Text = current.DisplayName;
-        ModelSyncSummaryText.Text = Loc.Format(
-            hasProviderPrefixes
-                ? "Str_Settings_Agents_Models_SyncSummary"
-                : "Str_Settings_Agents_Models_SyncSummaryGrouped",
-            result.SourceLabel,
-            result.Models.Count);
+        ModelSyncSummaryText.Text = activeDiscoveryMode == ModelDiscoveryMode.BuiltInPresets
+            ? Loc.Format("Str_Settings_Agents_Models_PresetsSummary", result.SourceLabel, result.Models.Count)
+            : Loc.Format(
+                hasProviderPrefixes
+                    ? "Str_Settings_Agents_Models_SyncSummary"
+                    : "Str_Settings_Agents_Models_SyncSummaryGrouped",
+                result.SourceLabel,
+                result.Models.Count);
         ModelSyncSearchBox.Text = string.Empty;
         ModelSyncSearchPlaceholder.Visibility = Visibility.Visible;
         RefreshFilteredDiscoveredModels();

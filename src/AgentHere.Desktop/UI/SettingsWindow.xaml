@@ -1340,7 +1340,8 @@
 
                             <StackPanel Grid.Column="0">
                                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                    <TextBlock Text="{DynamicResource Str_Settings_Agents_Models_ModalTitle}"
+                                    <TextBlock x:Name="ModelSyncModalTitleText"
+                                               Text="{DynamicResource Str_Settings_Agents_Models_ModalTitle}"
                                                Foreground="{DynamicResource TextPrimary}"
                                                FontSize="14.5"
                                                FontWeight="SemiBold"
