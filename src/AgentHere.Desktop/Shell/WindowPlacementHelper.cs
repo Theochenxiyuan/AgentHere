@@ -30,7 +30,7 @@ internal static partial class WindowPlacementHelper
             anchor = new NativePoint { X = 0, Y = 0 };
             monitor = MonitorFromPoint(anchor, MonitorDefaultToPrimary);
         }
-        else if (string.Equals(normalizedMode, LauncherPlacementModes.NearCursor, StringComparison.OrdinalIgnoreCase))
+        else if (LauncherPlacementModes.IsNearCursor(normalizedMode))
         {
             if (cursorPosition is not null)
             {
@@ -82,19 +82,21 @@ internal static partial class WindowPlacementHelper
 
         int x;
         int y;
-        if (string.Equals(normalizedMode, LauncherPlacementModes.NearCursor, StringComparison.OrdinalIgnoreCase))
+        if (LauncherPlacementModes.IsNearCursor(normalizedMode))
         {
             var margin = (int)Math.Round(12 * scale);
-            var cursorOffsetY = (int)Math.Round(16 * scale);
+            var shadowPad = (int)Math.Round(18 * scale);
+            var cursorOffsetAbove = (int)Math.Round(14 * scale);
+            var cursorOffsetBelow = (int)Math.Round(16 * scale);
             var minX = Math.Min(info.Work.Left + margin, Math.Max(info.Work.Left, info.Work.Right - pixelWidth));
             var maxX = Math.Max(minX, info.Work.Right - pixelWidth - margin);
             var minY = Math.Min(info.Work.Top + margin, Math.Max(info.Work.Top, info.Work.Bottom - pixelHeight));
             var maxY = Math.Max(minY, info.Work.Bottom - pixelHeight - margin);
 
             var preferredX = anchor.X - (pixelWidth / 2);
-            var belowY = anchor.Y + cursorOffsetY;
-            var aboveY = anchor.Y - pixelHeight - margin;
-            var preferredY = belowY <= maxY ? belowY : (aboveY >= minY ? aboveY : belowY);
+            var preferredY = string.Equals(normalizedMode, LauncherPlacementModes.CursorAbove, StringComparison.OrdinalIgnoreCase)
+                ? anchor.Y - pixelHeight + shadowPad - cursorOffsetAbove
+                : anchor.Y + cursorOffsetBelow;
 
             x = Math.Clamp(preferredX, minX, maxX);
             y = Math.Clamp(preferredY, minY, maxY);

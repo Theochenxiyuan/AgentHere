@@ -63,6 +63,7 @@
     <sys:String x:Key="Str_Settings_Nav_General">General</sys:String>
     <sys:String x:Key="Str_Settings_Nav_Appearance">Appearance</sys:String>
     <sys:String x:Key="Str_Settings_Nav_Terminal">Terminal</sys:String>
+    <sys:String x:Key="Str_Settings_Nav_DataAbout">Data &amp; About</sys:String>
 
     <!-- Settings Window: Agents Tab -->
     <sys:String x:Key="Str_Settings_Agents_Title">Built-in Agent Presets</sys:String>
@@ -203,6 +204,7 @@
     <sys:String x:Key="Str_Settings_General_Title">General</sys:String>
     <sys:String x:Key="Str_Settings_Appearance_Title">Appearance</sys:String>
     <sys:String x:Key="Str_Settings_Terminal_Title">Terminal</sys:String>
+    <sys:String x:Key="Str_Settings_DataAbout_Title">Data &amp; About</sys:String>
     <sys:String x:Key="Str_Settings_General_Theme_Title">Theme</sys:String>
     <sys:String x:Key="Str_Settings_General_Theme_Desc">Follows Windows light/dark mode by default.</sys:String>
     <sys:String x:Key="Str_Settings_General_Theme_System">System</sys:String>
@@ -215,8 +217,10 @@
     <sys:String x:Key="Str_Settings_Appearance_Placement_Desc">Choose where the floating prompt launcher appears when invoked.</sys:String>
     <sys:String x:Key="Str_Settings_Appearance_Placement_AnchorCenter">Active screen</sys:String>
     <sys:String x:Key="Str_Settings_Appearance_Placement_AnchorCenterToolTip">Center slightly above middle on the active monitor</sys:String>
-    <sys:String x:Key="Str_Settings_Appearance_Placement_NearCursor">Near cursor</sys:String>
-    <sys:String x:Key="Str_Settings_Appearance_Placement_NearCursorToolTip">Appear near the mouse pointer while staying within screen bounds</sys:String>
+    <sys:String x:Key="Str_Settings_Appearance_Placement_CursorAbove">Above cursor</sys:String>
+    <sys:String x:Key="Str_Settings_Appearance_Placement_CursorAboveToolTip">Appear above the mouse pointer while staying within screen bounds</sys:String>
+    <sys:String x:Key="Str_Settings_Appearance_Placement_CursorBelow">Below cursor</sys:String>
+    <sys:String x:Key="Str_Settings_Appearance_Placement_CursorBelowToolTip">Appear below the mouse pointer while staying within screen bounds</sys:String>
     <sys:String x:Key="Str_Settings_Appearance_Placement_PrimaryCenter">Primary screen</sys:String>
     <sys:String x:Key="Str_Settings_Appearance_Placement_PrimaryCenterToolTip">Always center slightly above middle on the primary monitor</sys:String>
     <sys:String x:Key="Str_Settings_Terminal_HostMode_Title">Launch environment</sys:String>

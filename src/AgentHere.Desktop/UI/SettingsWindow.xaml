@@ -65,6 +65,10 @@
                             Style="{StaticResource NavButtonStyle}"
                             Content="{DynamicResource Str_Settings_Nav_Terminal}"
                             Click="OnNavTerminalClick" />
+                    <Button x:Name="NavDataAboutButton"
+                            Style="{StaticResource NavButtonStyle}"
+                            Content="{DynamicResource Str_Settings_Nav_DataAbout}"
+                            Click="OnNavDataAboutClick" />
                 </StackPanel>
 
                 <TextBlock x:Name="SidebarVersionText"
@@ -1092,9 +1096,12 @@
                                 <ComboBoxItem Tag="anchor-center"
                                               Content="{DynamicResource Str_Settings_Appearance_Placement_AnchorCenter}"
                                               ToolTip="{DynamicResource Str_Settings_Appearance_Placement_AnchorCenterToolTip}" />
-                                <ComboBoxItem Tag="near-cursor"
-                                              Content="{DynamicResource Str_Settings_Appearance_Placement_NearCursor}"
-                                              ToolTip="{DynamicResource Str_Settings_Appearance_Placement_NearCursorToolTip}" />
+                                <ComboBoxItem Tag="cursor-above"
+                                              Content="{DynamicResource Str_Settings_Appearance_Placement_CursorAbove}"
+                                              ToolTip="{DynamicResource Str_Settings_Appearance_Placement_CursorAboveToolTip}" />
+                                <ComboBoxItem Tag="cursor-below"
+                                              Content="{DynamicResource Str_Settings_Appearance_Placement_CursorBelow}"
+                                              ToolTip="{DynamicResource Str_Settings_Appearance_Placement_CursorBelowToolTip}" />
                                 <ComboBoxItem Tag="primary-center"
                                               Content="{DynamicResource Str_Settings_Appearance_Placement_PrimaryCenter}"
                                               ToolTip="{DynamicResource Str_Settings_Appearance_Placement_PrimaryCenterToolTip}" />
@@ -1156,8 +1163,7 @@
                             BorderBrush="{DynamicResource BorderSubtle}"
                             BorderThickness="1"
                             CornerRadius="8"
-                            Padding="16,13"
-                            Margin="0,0,0,10">
+                            Padding="16,13">
                         <Grid>
                             <StackPanel Margin="0,0,60,0">
                                 <TextBlock Text="{DynamicResource Str_Settings_General_AutoStart_Title}"
@@ -1174,168 +1180,6 @@
                                       HorizontalAlignment="Right"
                                       Style="{StaticResource ToggleSwitchStyle}"
                                       Click="OnGeneralToggleClick" />
-                        </Grid>
-                    </Border>
-
-                    <Border Background="{DynamicResource BgElevated}"
-                            BorderBrush="{DynamicResource BorderSubtle}"
-                            BorderThickness="1"
-                            CornerRadius="8"
-                            Padding="16,13"
-                            Margin="0,0,0,10">
-                        <Grid>
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="16" />
-                                <ColumnDefinition Width="Auto" />
-                            </Grid.ColumnDefinitions>
-                            <StackPanel Grid.Column="0" VerticalAlignment="Center">
-                                <TextBlock Text="{DynamicResource Str_Settings_General_Config_Title}"
-                                           FontSize="13"
-                                           FontWeight="Medium"
-                                           Foreground="{DynamicResource TextPrimary}" />
-                                <TextBlock Text="{DynamicResource Str_Settings_General_Config_Desc}"
-                                           Foreground="{DynamicResource TextSecondary}"
-                                           FontSize="12"
-                                           TextWrapping="Wrap"
-                                           Margin="0,3,0,0" />
-                            </StackPanel>
-                            <StackPanel Grid.Column="2"
-                                        Orientation="Horizontal"
-                                        HorizontalAlignment="Right"
-                                        VerticalAlignment="Center">
-                                <Button Style="{StaticResource SecondaryButtonStyle}"
-                                        Content="{DynamicResource Str_Settings_General_Config_Reload}"
-                                        Padding="10,6"
-                                        Margin="0,0,8,0"
-                                        Click="OnReloadFromDiskClick" />
-                                <Button Style="{StaticResource SecondaryButtonStyle}"
-                                        x:Name="OpenConfigDirButton"
-                                        Content="{DynamicResource Str_Settings_General_Config_OpenDir}"
-                                        Padding="10,6"
-                                        Click="OnOpenConfigDirectoryClick" />
-                            </StackPanel>
-                        </Grid>
-                    </Border>
-
-                    <Border Background="{DynamicResource BgElevated}"
-                            BorderBrush="{DynamicResource BorderSubtle}"
-                            BorderThickness="1"
-                            CornerRadius="8"
-                            Padding="16,13"
-                            Margin="0,0,0,10">
-                        <Grid>
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="16" />
-                                <ColumnDefinition Width="Auto" />
-                            </Grid.ColumnDefinitions>
-                            <StackPanel Grid.Column="0" VerticalAlignment="Center">
-                                <TextBlock Text="{DynamicResource Str_Settings_General_Diagnostics_Title}"
-                                           FontSize="13"
-                                           FontWeight="Medium"
-                                           Foreground="{DynamicResource TextPrimary}" />
-                                <TextBlock Text="{DynamicResource Str_Settings_General_Diagnostics_Desc}"
-                                           Foreground="{DynamicResource TextSecondary}"
-                                           FontSize="12"
-                                           TextWrapping="Wrap"
-                                           Margin="0,3,0,0" />
-                            </StackPanel>
-                            <StackPanel Grid.Column="2"
-                                        Orientation="Horizontal"
-                                        HorizontalAlignment="Right"
-                                        VerticalAlignment="Center">
-                                <Button Style="{StaticResource SecondaryButtonStyle}"
-                                        Content="{DynamicResource Str_Settings_General_Diagnostics_OpenLogs}"
-                                        Padding="10,6"
-                                        Margin="0,0,8,0"
-                                        Click="OnOpenLogDirectoryClick" />
-                                <Button Style="{StaticResource SecondaryButtonStyle}"
-                                        Content="{DynamicResource Str_Settings_General_Diagnostics_Copy}"
-                                        Padding="10,6"
-                                        Click="OnCopyDiagnosticsClick" />
-                            </StackPanel>
-                        </Grid>
-                    </Border>
-
-                    <!-- About & Updates Card -->
-                    <Border Background="{DynamicResource BgElevated}"
-                            BorderBrush="{DynamicResource BorderSubtle}"
-                            BorderThickness="1"
-                            CornerRadius="8"
-                            Padding="16,13"
-                            Margin="0,0,0,10">
-                        <Grid>
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="16" />
-                                <ColumnDefinition Width="Auto" />
-                            </Grid.ColumnDefinitions>
-                            <StackPanel Grid.Column="0" VerticalAlignment="Center">
-                                <TextBlock x:Name="AboutVersionTitleText"
-                                           FontSize="13"
-                                           FontWeight="Medium"
-                                           Foreground="{DynamicResource TextPrimary}" />
-                                <TextBlock Text="github.com/Theochenxiyuan/AgentHere"
-                                           Foreground="{DynamicResource TextSecondary}"
-                                           FontFamily="Cascadia Mono, Consolas, Microsoft YaHei UI"
-                                           FontSize="11.5"
-                                           TextTrimming="CharacterEllipsis"
-                                           Margin="0,3,0,0" />
-                            </StackPanel>
-                            <StackPanel Grid.Column="2"
-                                        Orientation="Horizontal"
-                                        HorizontalAlignment="Right"
-                                        VerticalAlignment="Center">
-                                <Button Style="{StaticResource SecondaryButtonStyle}"
-                                        Content="{DynamicResource Str_Settings_General_About_GitHub}"
-                                        Padding="10,6"
-                                        Margin="0,0,8,0"
-                                        Click="OnOpenGitHubRepoClick" />
-                                <Button x:Name="CheckUpdatesButton"
-                                        Style="{StaticResource SecondaryButtonStyle}"
-                                        Content="{DynamicResource Str_Settings_General_About_CheckUpdates}"
-                                        Padding="10,6"
-                                        Click="OnCheckUpdatesClick" />
-                                <Button x:Name="OpenLatestReleaseButton"
-                                        Style="{StaticResource PrimaryButtonStyle}"
-                                        Padding="11,6"
-                                        Margin="8,0,0,0"
-                                        Visibility="Collapsed"
-                                        Click="OnOpenLatestReleaseClick" />
-                            </StackPanel>
-                        </Grid>
-                    </Border>
-
-                    <Border Background="{DynamicResource BgElevated}"
-                            BorderBrush="{DynamicResource DangerBorder}"
-                            BorderThickness="1"
-                            CornerRadius="8"
-                            Padding="16,13">
-                        <Grid>
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="16" />
-                                <ColumnDefinition Width="Auto" />
-                            </Grid.ColumnDefinitions>
-                            <StackPanel Grid.Column="0" VerticalAlignment="Center">
-                                <TextBlock Text="{DynamicResource Str_Settings_General_Reset_Title}"
-                                           FontSize="13"
-                                           FontWeight="Medium"
-                                           Foreground="{DynamicResource TextPrimary}" />
-                                <TextBlock Text="{DynamicResource Str_Settings_General_Reset_Desc}"
-                                           Foreground="{DynamicResource TextSecondary}"
-                                           FontSize="12"
-                                           TextWrapping="Wrap"
-                                           Margin="0,3,0,0" />
-                            </StackPanel>
-                            <Button Grid.Column="2"
-                                    HorizontalAlignment="Right"
-                                    VerticalAlignment="Center"
-                                    Style="{StaticResource DangerSmallButtonStyle}"
-                                    Content="{DynamicResource Str_Settings_General_Reset_Button}"
-                                    Padding="12,6"
-                                    Click="OnResetAllSettingsClick" />
                         </Grid>
                     </Border>
                     </StackPanel>
@@ -1851,6 +1695,187 @@
                             </Grid>
                         </Border>
                     </StackPanel>
+                    </StackPanel>
+                </Grid>
+            </ScrollViewer>
+
+            <!-- TAB 6: DATA & ABOUT -->
+            <ScrollViewer x:Name="DataAboutPanel"
+                          Visibility="Collapsed"
+                          VerticalScrollBarVisibility="Auto"
+                          HorizontalScrollBarVisibility="Disabled">
+                <Grid Margin="0,0,4,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" MaxWidth="820" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Grid.Column="0">
+                    <TextBlock Text="{DynamicResource Str_Settings_DataAbout_Title}"
+                               FontSize="15"
+                               FontWeight="SemiBold"
+                               Foreground="{DynamicResource TextPrimary}"
+                               Margin="0,0,0,14" />
+
+                    <Border Background="{DynamicResource BgElevated}"
+                            BorderBrush="{DynamicResource BorderSubtle}"
+                            BorderThickness="1"
+                            CornerRadius="8"
+                            Padding="16,13"
+                            Margin="0,0,0,10">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="16" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                                <TextBlock Text="{DynamicResource Str_Settings_General_Config_Title}"
+                                           FontSize="13"
+                                           FontWeight="Medium"
+                                           Foreground="{DynamicResource TextPrimary}" />
+                                <TextBlock Text="{DynamicResource Str_Settings_General_Config_Desc}"
+                                           Foreground="{DynamicResource TextSecondary}"
+                                           FontSize="12"
+                                           TextWrapping="Wrap"
+                                           Margin="0,3,0,0" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="2"
+                                        Orientation="Horizontal"
+                                        HorizontalAlignment="Right"
+                                        VerticalAlignment="Center">
+                                <Button Style="{StaticResource SecondaryButtonStyle}"
+                                        Content="{DynamicResource Str_Settings_General_Config_Reload}"
+                                        Padding="10,6"
+                                        Margin="0,0,8,0"
+                                        Click="OnReloadFromDiskClick" />
+                                <Button Style="{StaticResource SecondaryButtonStyle}"
+                                        x:Name="OpenConfigDirButton"
+                                        Content="{DynamicResource Str_Settings_General_Config_OpenDir}"
+                                        Padding="10,6"
+                                        Click="OnOpenConfigDirectoryClick" />
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+
+                    <Border Background="{DynamicResource BgElevated}"
+                            BorderBrush="{DynamicResource BorderSubtle}"
+                            BorderThickness="1"
+                            CornerRadius="8"
+                            Padding="16,13"
+                            Margin="0,0,0,10">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="16" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                                <TextBlock Text="{DynamicResource Str_Settings_General_Diagnostics_Title}"
+                                           FontSize="13"
+                                           FontWeight="Medium"
+                                           Foreground="{DynamicResource TextPrimary}" />
+                                <TextBlock Text="{DynamicResource Str_Settings_General_Diagnostics_Desc}"
+                                           Foreground="{DynamicResource TextSecondary}"
+                                           FontSize="12"
+                                           TextWrapping="Wrap"
+                                           Margin="0,3,0,0" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="2"
+                                        Orientation="Horizontal"
+                                        HorizontalAlignment="Right"
+                                        VerticalAlignment="Center">
+                                <Button Style="{StaticResource SecondaryButtonStyle}"
+                                        Content="{DynamicResource Str_Settings_General_Diagnostics_OpenLogs}"
+                                        Padding="10,6"
+                                        Margin="0,0,8,0"
+                                        Click="OnOpenLogDirectoryClick" />
+                                <Button Style="{StaticResource SecondaryButtonStyle}"
+                                        Content="{DynamicResource Str_Settings_General_Diagnostics_Copy}"
+                                        Padding="10,6"
+                                        Click="OnCopyDiagnosticsClick" />
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+
+                    <!-- About & Updates Card -->
+                    <Border Background="{DynamicResource BgElevated}"
+                            BorderBrush="{DynamicResource BorderSubtle}"
+                            BorderThickness="1"
+                            CornerRadius="8"
+                            Padding="16,13"
+                            Margin="0,0,0,10">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="16" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                                <TextBlock x:Name="AboutVersionTitleText"
+                                           FontSize="13"
+                                           FontWeight="Medium"
+                                           Foreground="{DynamicResource TextPrimary}" />
+                                <TextBlock Text="github.com/Theochenxiyuan/AgentHere"
+                                           Foreground="{DynamicResource TextSecondary}"
+                                           FontFamily="Cascadia Mono, Consolas, Microsoft YaHei UI"
+                                           FontSize="11.5"
+                                           TextTrimming="CharacterEllipsis"
+                                           Margin="0,3,0,0" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="2"
+                                        Orientation="Horizontal"
+                                        HorizontalAlignment="Right"
+                                        VerticalAlignment="Center">
+                                <Button Style="{StaticResource SecondaryButtonStyle}"
+                                        Content="{DynamicResource Str_Settings_General_About_GitHub}"
+                                        Padding="10,6"
+                                        Margin="0,0,8,0"
+                                        Click="OnOpenGitHubRepoClick" />
+                                <Button x:Name="CheckUpdatesButton"
+                                        Style="{StaticResource SecondaryButtonStyle}"
+                                        Content="{DynamicResource Str_Settings_General_About_CheckUpdates}"
+                                        Padding="10,6"
+                                        Click="OnCheckUpdatesClick" />
+                                <Button x:Name="OpenLatestReleaseButton"
+                                        Style="{StaticResource PrimaryButtonStyle}"
+                                        Padding="11,6"
+                                        Margin="8,0,0,0"
+                                        Visibility="Collapsed"
+                                        Click="OnOpenLatestReleaseClick" />
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+
+                    <Border Background="{DynamicResource BgElevated}"
+                            BorderBrush="{DynamicResource DangerBorder}"
+                            BorderThickness="1"
+                            CornerRadius="8"
+                            Padding="16,13">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="16" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                                <TextBlock Text="{DynamicResource Str_Settings_General_Reset_Title}"
+                                           FontSize="13"
+                                           FontWeight="Medium"
+                                           Foreground="{DynamicResource TextPrimary}" />
+                                <TextBlock Text="{DynamicResource Str_Settings_General_Reset_Desc}"
+                                           Foreground="{DynamicResource TextSecondary}"
+                                           FontSize="12"
+                                           TextWrapping="Wrap"
+                                           Margin="0,3,0,0" />
+                            </StackPanel>
+                            <Button Grid.Column="2"
+                                    HorizontalAlignment="Right"
+                                    VerticalAlignment="Center"
+                                    Style="{StaticResource DangerSmallButtonStyle}"
+                                    Content="{DynamicResource Str_Settings_General_Reset_Button}"
+                                    Padding="12,6"
+                                    Click="OnResetAllSettingsClick" />
+                        </Grid>
+                    </Border>
                     </StackPanel>
                 </Grid>
             </ScrollViewer>

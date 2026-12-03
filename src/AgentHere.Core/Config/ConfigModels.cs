@@ -392,14 +392,24 @@ public static class TerminalWindowBehaviors
 public static class LauncherPlacementModes
 {
     public const string AnchorCenter = "anchor-center";
-    public const string NearCursor = "near-cursor";
+    public const string CursorAbove = "cursor-above";
+    public const string CursorBelow = "cursor-below";
     public const string PrimaryCenter = "primary-center";
+
+    public static bool IsNearCursor(string? value) =>
+        string.Equals(value, CursorAbove, StringComparison.OrdinalIgnoreCase)
+        || string.Equals(value, CursorBelow, StringComparison.OrdinalIgnoreCase);
 
     public static string Normalize(string? value)
     {
-        if (string.Equals(value, NearCursor, StringComparison.OrdinalIgnoreCase))
+        if (string.Equals(value, CursorAbove, StringComparison.OrdinalIgnoreCase))
         {
-            return NearCursor;
+            return CursorAbove;
+        }
+
+        if (string.Equals(value, CursorBelow, StringComparison.OrdinalIgnoreCase))
+        {
+            return CursorBelow;
         }
 
         if (string.Equals(value, PrimaryCenter, StringComparison.OrdinalIgnoreCase))

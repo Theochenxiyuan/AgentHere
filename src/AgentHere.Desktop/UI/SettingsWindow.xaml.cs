@@ -354,12 +354,14 @@ public partial class SettingsWindow : Window
         GeneralPanel.Visibility = index == 2 ? Visibility.Visible : Visibility.Collapsed;
         AppearancePanel.Visibility = index == 3 ? Visibility.Visible : Visibility.Collapsed;
         TerminalPanel.Visibility = index == 4 ? Visibility.Visible : Visibility.Collapsed;
+        DataAboutPanel.Visibility = index == 5 ? Visibility.Visible : Visibility.Collapsed;
 
         NavAgentsButton.Tag = index == 0 ? "Active" : null;
         NavTemplatesButton.Tag = index == 1 ? "Active" : null;
         NavGeneralButton.Tag = index == 2 ? "Active" : null;
         NavAppearanceButton.Tag = index == 3 ? "Active" : null;
         NavTerminalButton.Tag = index == 4 ? "Active" : null;
+        NavDataAboutButton.Tag = index == 5 ? "Active" : null;
     }
 
     private AppSettings BuildCurrentSettings()
@@ -760,6 +762,7 @@ public partial class SettingsWindow : Window
     private void OnNavGeneralClick(object sender, RoutedEventArgs e) => SelectTab(2);
     private void OnNavAppearanceClick(object sender, RoutedEventArgs e) => SelectTab(3);
     private void OnNavTerminalClick(object sender, RoutedEventArgs e) => SelectTab(4);
+    private void OnNavDataAboutClick(object sender, RoutedEventArgs e) => SelectTab(5);
 
     private void OnThemeRadioChecked(object sender, RoutedEventArgs e)
     {
@@ -807,7 +810,8 @@ public partial class SettingsWindow : Window
         _selectedLauncherPlacementMode = normalized;
         var label = _selectedLauncherPlacementMode switch
         {
-            LauncherPlacementModes.NearCursor => Loc.Get("Str_Settings_Appearance_Placement_NearCursor"),
+            LauncherPlacementModes.CursorAbove => Loc.Get("Str_Settings_Appearance_Placement_CursorAbove"),
+            LauncherPlacementModes.CursorBelow => Loc.Get("Str_Settings_Appearance_Placement_CursorBelow"),
             LauncherPlacementModes.PrimaryCenter => Loc.Get("Str_Settings_Appearance_Placement_PrimaryCenter"),
             _ => Loc.Get("Str_Settings_Appearance_Placement_AnchorCenter"),
         };

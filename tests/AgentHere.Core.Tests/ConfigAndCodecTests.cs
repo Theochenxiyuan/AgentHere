@@ -343,15 +343,24 @@ public sealed class ConfigAndCodecTests : IDisposable
     {
         var store = new LauncherConfigStore(_tempDir, new WindowsCommandShimResolver(new FakeEnv()));
 
-        var saved = store.SaveAll(
+        var savedCursorAbove = store.SaveAll(
             DefaultConfigFactory.CreateDefaultTemplates(),
             DefaultConfigFactory.CreateDefaultSettings() with
             {
                 TerminalWindowBehavior = TerminalWindowBehaviors.NewWindow,
-                LauncherPlacementMode = LauncherPlacementModes.NearCursor,
+                LauncherPlacementMode = LauncherPlacementModes.CursorAbove,
             });
-        Assert.Equal(TerminalWindowBehaviors.NewWindow, saved.Settings.TerminalWindowBehavior);
-        Assert.Equal(LauncherPlacementModes.NearCursor, saved.Settings.LauncherPlacementMode);
+        Assert.Equal(TerminalWindowBehaviors.NewWindow, savedCursorAbove.Settings.TerminalWindowBehavior);
+        Assert.Equal(LauncherPlacementModes.CursorAbove, savedCursorAbove.Settings.LauncherPlacementMode);
+
+        var savedCursorBelow = store.SaveAll(
+            DefaultConfigFactory.CreateDefaultTemplates(),
+            DefaultConfigFactory.CreateDefaultSettings() with
+            {
+                TerminalWindowBehavior = TerminalWindowBehaviors.NewWindow,
+                LauncherPlacementMode = LauncherPlacementModes.CursorBelow,
+            });
+        Assert.Equal(LauncherPlacementModes.CursorBelow, savedCursorBelow.Settings.LauncherPlacementMode);
 
         var savedSplitAndPrimary = store.SaveAll(
             DefaultConfigFactory.CreateDefaultTemplates(),
@@ -368,7 +377,7 @@ public sealed class ConfigAndCodecTests : IDisposable
             """
             {
               "terminalWindowBehavior": "unknown-mode",
-              "launcherPlacementMode": "unknown-placement"
+              "launcherPlacementMode": "near-cursor"
             }
             """);
         var normalized = store.Load();

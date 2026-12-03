@@ -63,6 +63,7 @@
     <sys:String x:Key="Str_Settings_Nav_General">通用设置</sys:String>
     <sys:String x:Key="Str_Settings_Nav_Appearance">外观</sys:String>
     <sys:String x:Key="Str_Settings_Nav_Terminal">终端</sys:String>
+    <sys:String x:Key="Str_Settings_Nav_DataAbout">数据与关于</sys:String>
 
     <!-- Settings Window: Agents Tab -->
     <sys:String x:Key="Str_Settings_Agents_Title">内置 Agent 预设</sys:String>
@@ -203,6 +204,7 @@
     <sys:String x:Key="Str_Settings_General_Title">通用设置</sys:String>
     <sys:String x:Key="Str_Settings_Appearance_Title">外观</sys:String>
     <sys:String x:Key="Str_Settings_Terminal_Title">终端</sys:String>
+    <sys:String x:Key="Str_Settings_DataAbout_Title">数据与关于</sys:String>
     <sys:String x:Key="Str_Settings_General_Theme_Title">外观主题</sys:String>
     <sys:String x:Key="Str_Settings_General_Theme_Desc">默认跟随 Windows 的深浅色模式。</sys:String>
     <sys:String x:Key="Str_Settings_General_Theme_System">跟随系统</sys:String>
@@ -215,8 +217,10 @@
     <sys:String x:Key="Str_Settings_Appearance_Placement_Desc">控制呼出快捷发射框时窗口在屏幕上的出现位置。</sys:String>
     <sys:String x:Key="Str_Settings_Appearance_Placement_AnchorCenter">当前屏幕居中</sys:String>
     <sys:String x:Key="Str_Settings_Appearance_Placement_AnchorCenterToolTip">在鼠标或资源管理器所在屏幕居中偏上弹出</sys:String>
-    <sys:String x:Key="Str_Settings_Appearance_Placement_NearCursor">鼠标附近</sys:String>
-    <sys:String x:Key="Str_Settings_Appearance_Placement_NearCursorToolTip">在鼠标指针附近弹出，并自动避开屏幕边缘</sys:String>
+    <sys:String x:Key="Str_Settings_Appearance_Placement_CursorAbove">鼠标上方</sys:String>
+    <sys:String x:Key="Str_Settings_Appearance_Placement_CursorAboveToolTip">在鼠标指针上方弹出，并自动避开屏幕边缘</sys:String>
+    <sys:String x:Key="Str_Settings_Appearance_Placement_CursorBelow">鼠标下方</sys:String>
+    <sys:String x:Key="Str_Settings_Appearance_Placement_CursorBelowToolTip">在鼠标指针下方弹出，并自动避开屏幕边缘</sys:String>
     <sys:String x:Key="Str_Settings_Appearance_Placement_PrimaryCenter">主屏幕居中</sys:String>
     <sys:String x:Key="Str_Settings_Appearance_Placement_PrimaryCenterToolTip">始终在主显示器居中偏上弹出</sys:String>
     <sys:String x:Key="Str_Settings_Terminal_HostMode_Title">启动环境</sys:String>
