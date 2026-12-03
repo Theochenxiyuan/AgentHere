@@ -484,4 +484,60 @@ public sealed class ShimAndCommandBuilderTests
         Assert.False(miniPayload.HoldOnExit);
         Assert.False(miniPayload.HoldOnlyOnError);
     }
+
+    [Fact]
+    public void TargetCommandBuilder_Tier1Targets_PassModelFlagInInteractivePrintAndOpenAgentModes()
+    {
+        var env = new FakeCommandEnvironment();
+        env.SetEnv("PATH", @"C:\Tools");
+        env.AddFile(@"C:\Tools\pi.exe");
+        env.AddFile(@"C:\Tools\omp.exe");
+        env.AddFile(@"C:\Tools\agy.exe");
+
+        var builder = new TargetCommandBuilder(new WindowsCommandShimResolver(env));
+        var presets = DefaultConfigFactory.CreateBuiltInPresets();
+
+        var pi = presets.Single(t => t.Id == "pi");
+        var piInteractive = builder.Build(
+            pi,
+            new InvocationPayload(@"D:\Work\demo", [], "hello", "pi", LaunchMode.SendTask, ModelId: "deepseek/deepseek-flash", CliLaunchModeId: "interactive"));
+        Assert.Equal(["--model", "deepseek/deepseek-flash", "--", "hello"], piInteractive.Arguments);
+
+        var piPrint = builder.Build(
+            pi,
+            new InvocationPayload(@"D:\Work\demo", [], "hello", "pi", LaunchMode.SendTask, ModelId: "deepseek/deepseek-flash", CliLaunchModeId: "print"));
+        Assert.Equal(["--print", "--model", "deepseek/deepseek-flash", "--", "hello"], piPrint.Arguments);
+
+        var piOpenOnly = builder.Build(
+            pi,
+            new InvocationPayload(@"D:\Work\demo", [], "ignored", "pi", LaunchMode.OpenAgent, ModelId: "sonnet:high", CliLaunchModeId: "interactive"));
+        Assert.Equal(["--model", "sonnet:high"], piOpenOnly.Arguments);
+
+        var omp = presets.Single(t => t.Id == "omp");
+        var ompInteractive = builder.Build(
+            omp,
+            new InvocationPayload(@"D:\Work\demo", [], "refactor", "omp", LaunchMode.SendTask, ModelId: "ollama/maternion/mimo:9b", CliLaunchModeId: "interactive"));
+        Assert.Equal(["--model", "ollama/maternion/mimo:9b", "--", "refactor"], ompInteractive.Arguments);
+
+        var ompPrint = builder.Build(
+            omp,
+            new InvocationPayload(@"D:\Work\demo", [], "refactor", "omp", LaunchMode.SendTask, ModelId: "opus", CliLaunchModeId: "print"));
+        Assert.Equal(["--print", "--model", "opus", "--", "refactor"], ompPrint.Arguments);
+
+        var agy = presets.Single(t => t.Id == "antigravity");
+        var agyInteractive = builder.Build(
+            agy,
+            new InvocationPayload(@"D:\Work\demo", [], "fix bug", "antigravity", LaunchMode.SendTask, ModelId: "gemini-4-neon-high", CliLaunchModeId: "interactive"));
+        Assert.Equal(["--model", "gemini-4-neon-high", "--prompt-interactive", "fix bug"], agyInteractive.Arguments);
+
+        var agyPrint = builder.Build(
+            agy,
+            new InvocationPayload(@"D:\Work\demo", [], "fix bug", "antigravity", LaunchMode.SendTask, ModelId: "claude-opus-5-5-high", CliLaunchModeId: "print"));
+        Assert.Equal(["--model", "claude-opus-5-5-high", "--print", "fix bug"], agyPrint.Arguments);
+
+        var agyOpenOnly = builder.Build(
+            agy,
+            new InvocationPayload(@"D:\Work\demo", [], "ignored", "antigravity", LaunchMode.OpenAgent, ModelId: "gemini-4-neon-high", CliLaunchModeId: "interactive"));
+        Assert.Equal(["--model", "gemini-4-neon-high"], agyOpenOnly.Arguments);
+    }
 }

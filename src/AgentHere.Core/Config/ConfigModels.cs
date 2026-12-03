@@ -39,7 +39,10 @@ public sealed record TargetLaunchCapabilities(
         var effectivePromptMode = !string.IsNullOrWhiteSpace(activeMode?.PromptMode)
             ? activeMode.PromptMode
             : target.PromptMode;
-        var supportsModelSelection = !string.IsNullOrWhiteSpace(activeMode?.ModelFlag);
+        var effectiveModelFlag = !string.IsNullOrWhiteSpace(activeMode?.ModelFlag)
+            ? activeMode.ModelFlag
+            : target.ModelFlag;
+        var supportsModelSelection = !string.IsNullOrWhiteSpace(effectiveModelFlag);
         var supportsOpenAgent = activeMode?.SupportsOpenAgent ?? true;
 
         if (string.Equals(effectivePromptMode, "deeplink-prefill", StringComparison.OrdinalIgnoreCase))
@@ -103,6 +106,7 @@ public sealed record TargetProfile
     public string PromptMode { get; init; } = "positional";
     public string? PromptFlag { get; init; }
     public string? EndOfOptionsSeparator { get; init; }
+    public string? ModelFlag { get; init; }
     public IReadOnlyList<string> ExtraArgs { get; init; } = [];
     public IReadOnlyList<CliLaunchModeOption> LaunchModes { get; init; } = [];
     public IReadOnlyList<ModelOption> Models { get; init; } = [];
@@ -126,7 +130,15 @@ public sealed record TargetProfile
     [JsonIgnore]
     public bool SupportsAnyModelSelection =>
         LaunchCapabilities.SupportsModelSelection ||
+        !string.IsNullOrWhiteSpace(ModelFlag) ||
         LaunchModes.Any(m => !string.IsNullOrWhiteSpace(m.ModelFlag));
+
+    [JsonIgnore]
+    public bool SupportsModelSelectionInAllModes =>
+        IsDesktopApp
+            ? LaunchCapabilities.SupportsModelSelection
+            : !string.IsNullOrWhiteSpace(ModelFlag) ||
+              (LaunchModes.Count > 0 && LaunchModes.All(m => !string.IsNullOrWhiteSpace(m.ModelFlag)));
 
     [JsonIgnore]
     public bool RequiresProviderModelPrefix =>

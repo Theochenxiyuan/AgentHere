@@ -21,6 +21,7 @@ public static class DefaultConfigFactory
                 Executable = "pi",
                 PromptMode = "positional",
                 EndOfOptionsSeparator = "--",
+                ModelFlag = "--model",
                 ExtraArgs = [],
                 LaunchModes =
                 [
@@ -210,6 +211,7 @@ public static class DefaultConfigFactory
                 Executable = "agy",
                 PromptMode = "flag",
                 PromptFlag = "--prompt-interactive",
+                ModelFlag = "--model",
                 ExtraArgs = [],
                 LaunchModes =
                 [
@@ -316,6 +318,7 @@ public static class DefaultConfigFactory
                 Executable = "omp",
                 PromptMode = "positional",
                 EndOfOptionsSeparator = "--",
+                ModelFlag = "--model",
                 ExtraArgs = [],
                 LaunchModes =
                 [

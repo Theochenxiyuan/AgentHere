@@ -39,7 +39,9 @@ public sealed class TargetCommandBuilder
             : string.IsNullOrWhiteSpace(activeMode?.PromptMode)
                 ? target.EndOfOptionsSeparator
                 : null;
-        var effectiveModelFlag = activeMode?.ModelFlag;
+        var effectiveModelFlag = !string.IsNullOrWhiteSpace(activeMode?.ModelFlag)
+            ? activeMode.ModelFlag
+            : target.ModelFlag;
         var modeUsesNonInteractiveExit = activeMode?.HoldOnExit ?? false;
         var normalizedExitBehavior = NonInteractiveExitBehaviors.Normalize(nonInteractiveExitBehavior);
         var holdOnExit = modeUsesNonInteractiveExit &&

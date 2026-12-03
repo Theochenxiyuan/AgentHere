@@ -30,7 +30,7 @@ public partial class App : System.Windows.Application
     private OpenCodeDesktopLauncher? _openCodeDesktopLauncher;
     private OpenChamberDesktopLauncher? _openChamberDesktopLauncher;
     private DesktopDeepLinkLauncher? _desktopDeepLinkLauncher;
-    private OpenCodeModelDiscoveryService? _modelDiscoveryService;
+    private TargetModelDiscoveryService? _modelDiscoveryService;
     private ThemeManager? _themeManager;
     private LanguageManager? _languageManager;
 
@@ -92,7 +92,7 @@ public partial class App : System.Windows.Application
             _openCodeDesktopLauncher = new OpenCodeDesktopLauncher(_targetProber);
             _openChamberDesktopLauncher = new OpenChamberDesktopLauncher(_targetProber);
             _desktopDeepLinkLauncher = new DesktopDeepLinkLauncher(_targetProber);
-            _modelDiscoveryService = new OpenCodeModelDiscoveryService(shimResolver);
+            _modelDiscoveryService = new TargetModelDiscoveryService(shimResolver);
             _config = _configStore.Load();
 
             _languageManager.ApplyMode(_config.Settings.Language);
@@ -399,7 +399,8 @@ public partial class App : System.Windows.Application
             onSaveTemplates: HandleSaveTemplatesFromWindow,
             onReloadFromDisk: ReloadConfigurationFromDisk,
             onOpenConfigDirectory: OpenConfigDirectory,
-            onDiscoverOpenCodeModels: ct => _modelDiscoveryService!.DiscoverAsync(ct));
+            onDiscoverModels: (target, exeOverride, ct) =>
+                _modelDiscoveryService!.DiscoverAsync(target, exeOverride, ct));
         window.Closed += (_, _) => _settingsWindow = null;
 
         _settingsWindow = window;

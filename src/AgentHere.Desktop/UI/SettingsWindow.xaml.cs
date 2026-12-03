@@ -32,7 +32,7 @@ public partial class SettingsWindow : Window
     private readonly Action<IReadOnlyList<PromptTemplate>> _onSaveTemplates;
     private readonly Func<LauncherConfigSnapshot> _onReloadFromDisk;
     private readonly Action _onOpenConfigDirectory;
-    private readonly Func<CancellationToken, Task<ModelDiscoveryResult>> _onDiscoverOpenCodeModels;
+    private readonly Func<TargetProfile, string?, CancellationToken, Task<ModelDiscoveryResult>> _onDiscoverModels;
 
     private readonly ObservableCollection<EditablePresetItem> _presets = [];
     private readonly ObservableCollection<EditablePresetItem> _visiblePresets = [];
@@ -65,7 +65,7 @@ public partial class SettingsWindow : Window
         Action<IReadOnlyList<PromptTemplate>> onSaveTemplates,
         Func<LauncherConfigSnapshot> onReloadFromDisk,
         Action onOpenConfigDirectory,
-        Func<CancellationToken, Task<ModelDiscoveryResult>> onDiscoverOpenCodeModels)
+        Func<TargetProfile, string?, CancellationToken, Task<ModelDiscoveryResult>> onDiscoverModels)
     {
         _configDirectory = configDirectory;
         _themeManager = themeManager;
@@ -75,7 +75,7 @@ public partial class SettingsWindow : Window
         _onSaveTemplates = onSaveTemplates;
         _onReloadFromDisk = onReloadFromDisk;
         _onOpenConfigDirectory = onOpenConfigDirectory;
-        _onDiscoverOpenCodeModels = onDiscoverOpenCodeModels;
+        _onDiscoverModels = onDiscoverModels;
 
         _sidebarStatusClearTimer = new DispatcherTimer
         {
@@ -501,6 +501,14 @@ public partial class SettingsWindow : Window
             PresetModelsSection.Visibility = selected.SupportsModelSelection
                 ? Visibility.Visible
                 : Visibility.Collapsed;
+            var canDiscoverModels = selected.SupportsModelSelection && TargetModelDiscoveryService.CanDiscover(selected.Preset);
+            SyncModelsButton.Visibility = canDiscoverModels ? Visibility.Visible : Visibility.Collapsed;
+            SyncModelsButton.ToolTip = Loc.Format("Str_Settings_Agents_Models_SyncToolTipTarget", selected.DisplayName);
+            ManualModelIdPlaceholder.Text = selected.Preset.RequiresProviderModelPrefix
+                ? Loc.Get("Str_Settings_Agents_Models_ManualPlaceholder")
+                : string.Equals(selected.Id, "antigravity", StringComparison.OrdinalIgnoreCase)
+                    ? Loc.Get("Str_Settings_Agents_Models_ManualPlaceholderFlat")
+                    : Loc.Get("Str_Settings_Agents_Models_ManualPlaceholderFlexible");
             UpdatePresetModelsDescription(selected);
             RebuildConfiguredModelsList(selected);
 
@@ -852,6 +860,12 @@ public partial class SettingsWindow : Window
             return;
         }
 
+        if (selected.Preset.SupportsModelSelectionInAllModes)
+        {
+            PresetModelsDescText.Text = Loc.Get("Str_Settings_Agents_Models_DescCliDefault");
+            return;
+        }
+
         var supportedModeLabels = selected.Preset.LaunchModes
             .Where(m => !string.IsNullOrWhiteSpace(m.ModelFlag))
             .Select(m => string.IsNullOrWhiteSpace(m.Label) ? m.Id : m.Label)
@@ -944,7 +958,8 @@ public partial class SettingsWindow : Window
         var choiceById = matchingChoices.ToDictionary(c => c.Id, c => c, StringComparer.OrdinalIgnoreCase);
         var groups = ModelSelectionHelper.GroupByProvider(
             matchingChoices.Select(c => c.Option),
-            sortProvidersAlphabetically: true);
+            sortProvidersAlphabetically: true,
+            inferFamilyWhenUnprefixed: true);
 
         foreach (var group in groups)
         {
@@ -977,7 +992,10 @@ public partial class SettingsWindow : Window
 
     private async void OnSyncModelsClick(object sender, RoutedEventArgs e)
     {
-        if (_isSyncingModels || PresetsListBox.SelectedItem is not EditablePresetItem selected || !selected.SupportsModelSelection)
+        if (_isSyncingModels ||
+            PresetsListBox.SelectedItem is not EditablePresetItem selected ||
+            !selected.SupportsModelSelection ||
+            !TargetModelDiscoveryService.CanDiscover(selected.Preset))
         {
             return;
         }
@@ -988,13 +1006,15 @@ public partial class SettingsWindow : Window
         SyncModelsButton.Content = Loc.Get("Str_Settings_Agents_Models_Syncing");
 
         var targetId = selected.Id;
+        var targetProfile = selected.Preset;
+        var exeOverride = selected.DraftExecutableOverride;
         var cts = new CancellationTokenSource();
         _modelSyncCts = cts;
 
         ModelDiscoveryResult result;
         try
         {
-            result = await _onDiscoverOpenCodeModels(cts.Token);
+            result = await _onDiscoverModels(targetProfile, exeOverride, cts.Token);
         }
         catch (OperationCanceledException)
         {
@@ -1039,6 +1059,7 @@ public partial class SettingsWindow : Window
             .ToHashSet(StringComparer.OrdinalIgnoreCase);
 
         _allDiscoveredModels.Clear();
+        var hasProviderPrefixes = false;
         foreach (var model in result.Models)
         {
             var shortName = ModelSelectionHelper.FormatShortDisplayName(model);
@@ -1046,12 +1067,17 @@ public partial class SettingsWindow : Window
             var subHint = string.Equals(shortName, innerId, StringComparison.OrdinalIgnoreCase)
                 ? string.Empty
                 : innerId;
-            var provider = ModelSelectionHelper.FormatProviderHint(model.Id);
+            if (ModelSelectionHelper.IsValidProviderModel(model.Id))
+            {
+                hasProviderPrefixes = true;
+            }
+
+            var groupLabel = ModelSelectionHelper.FormatGroupLabel(
+                model,
+                Loc.Get("Str_Settings_Agents_Models_OtherProvider"));
             _allDiscoveredModels.Add(new SyncModelChoice(
                 Option: model,
-                ProviderName: string.IsNullOrEmpty(provider)
-                    ? Loc.Get("Str_Settings_Agents_Models_OtherProvider")
-                    : provider,
+                ProviderName: groupLabel,
                 DisplayName: shortName,
                 SubHint: subHint,
                 IsChecked: existingIds.Contains(model.Id)));
@@ -1059,7 +1085,9 @@ public partial class SettingsWindow : Window
 
         ModelSyncTargetBadgeText.Text = current.DisplayName;
         ModelSyncSummaryText.Text = Loc.Format(
-            "Str_Settings_Agents_Models_SyncSummary",
+            hasProviderPrefixes
+                ? "Str_Settings_Agents_Models_SyncSummary"
+                : "Str_Settings_Agents_Models_SyncSummaryGrouped",
             result.SourceLabel,
             result.Models.Count);
         ModelSyncSearchBox.Text = string.Empty;
@@ -1208,10 +1236,15 @@ public partial class SettingsWindow : Window
             return;
         }
 
-        var normalized = ModelSelectionHelper.NormalizeProviderModel(ManualModelIdBox.Text);
+        var requireProviderPrefix = selected.Preset.RequiresProviderModelPrefix;
+        var normalized = ModelSelectionHelper.NormalizeModelId(ManualModelIdBox.Text, requireProviderPrefix);
         if (string.IsNullOrEmpty(normalized))
         {
-            ShowSidebarStatus(Loc.Get("Str_Settings_Agents_Models_InvalidFormat"), isError: true);
+            ShowSidebarStatus(
+                Loc.Get(requireProviderPrefix
+                    ? "Str_Settings_Agents_Models_InvalidFormat"
+                    : "Str_Settings_Agents_Models_InvalidFormatGeneral"),
+                isError: true);
             ManualModelIdBox.Focus();
             return;
         }

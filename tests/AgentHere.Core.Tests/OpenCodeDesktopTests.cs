@@ -445,13 +445,162 @@ public sealed class OpenCodeDesktopTests : IDisposable
     }
 
     [Fact]
-    public void TargetLaunchCapabilities_EnablesModelSelectionOnlyForDesktopApps()
+    public void TargetLaunchCapabilities_ReflectsModelSelectionAcrossBuiltInPresets()
     {
         var presets = DefaultConfigFactory.CreateBuiltInPresets();
         Assert.True(presets.Single(p => p.Id == "opencode-desktop").LaunchCapabilities.SupportsModelSelection);
         Assert.True(presets.Single(p => p.Id == "openchamber").LaunchCapabilities.SupportsModelSelection);
         Assert.False(presets.Single(p => p.Id == "opencode").LaunchCapabilities.SupportsModelSelection);
-        Assert.False(presets.Single(p => p.Id == "pi").LaunchCapabilities.SupportsModelSelection);
+        Assert.True(presets.Single(p => p.Id == "opencode").SupportsAnyModelSelection);
+        Assert.False(presets.Single(p => p.Id == "opencode").SupportsModelSelectionInAllModes);
+
+        foreach (var id in new[] { "pi", "omp", "antigravity" })
+        {
+            var target = presets.Single(p => p.Id == id);
+            Assert.True(target.LaunchCapabilities.SupportsModelSelection);
+            Assert.True(target.SupportsAnyModelSelection);
+            Assert.True(target.SupportsModelSelectionInAllModes);
+            Assert.False(target.RequiresProviderModelPrefix);
+        }
+
+        Assert.False(presets.Single(p => p.Id == "codex").SupportsAnyModelSelection);
+        Assert.False(presets.Single(p => p.Id == "claude").SupportsAnyModelSelection);
+        Assert.False(presets.Single(p => p.Id == "claude-desktop").SupportsAnyModelSelection);
+        Assert.False(presets.Single(p => p.Id == "chatgpt-desktop").SupportsAnyModelSelection);
+    }
+
+    [Fact]
+    public void ModelSelectionHelper_ParsesOmpPiAndAntigravityOutputs()
+    {
+        var ompJson = """
+        {
+          "models": [
+            {
+              "provider": "ollama",
+              "kind": "chat",
+              "id": "maternion/mimo-v2.6-heretic:9b-instruct",
+              "selector": "ollama/maternion/mimo-v2.6-heretic:9b-instruct",
+              "name": "maternion/mimo-v2.6-heretic:9b-instruct"
+            },
+            {
+              "provider": "anthropic",
+              "kind": "chat",
+              "id": "claude-sonnet-5-5",
+              "selector": "anthropic/claude-sonnet-5-5",
+              "name": "Claude Sonnet 5.5"
+            },
+            {
+              "provider": "openai",
+              "kind": "embedding",
+              "id": "text-embedding-3-large",
+              "selector": "openai/text-embedding-3-large",
+              "name": "Embedding"
+            }
+          ]
+        }
+        """;
+
+        var ompModels = ModelSelectionHelper.ParseOmpModelsJson(ompJson);
+        Assert.Equal(2, ompModels.Count);
+        Assert.Equal("ollama/maternion/mimo-v2.6-heretic:9b-instruct", ompModels[0].Id);
+        Assert.Equal("anthropic/claude-sonnet-5-5", ompModels[1].Id);
+        Assert.Equal("Claude Sonnet 5.5", ompModels[1].Label);
+
+        var piOutput = """
+            Warning: No models match pattern "openai-codex/gpt-5.4"
+            provider  model            context  max-out  thinking  images
+            deepseek  deepseek-flash   1M       384K     yes       yes
+            deepseek  deepseek-v4-pro  1M       384K     yes       no
+            openai    gpt-5.4          200K     64K      yes       yes
+            """;
+
+        var piModels = ModelSelectionHelper.ParsePiListModelsOutput(piOutput);
+        Assert.Equal(
+            ["deepseek/deepseek-flash", "deepseek/deepseek-v4-pro", "openai/gpt-5.4"],
+            piModels.Select(m => m.Id).ToArray());
+
+        var agyOutput = """
+            Fetching available models...
+            gemini-4-neon-high	Gemini 4 Neon (High)
+            gemini-pro-orchestrator-neon	Orchestrator (Neon)
+            claude-opus-5-5-high	Claude Opus 5.5 (High)
+            """;
+
+        var agyModels = ModelSelectionHelper.ParseAntigravityModelsOutput(agyOutput);
+        Assert.Equal(3, agyModels.Count);
+        Assert.Equal("gemini-4-neon-high", agyModels[0].Id);
+        Assert.Equal("Gemini 4 Neon (High)", agyModels[0].Label);
+        Assert.Equal("claude-opus-5-5-high", agyModels[2].Id);
+        Assert.Equal("Claude Opus 5.5 (High)", agyModels[2].Label);
+
+        var agyGroups = ModelSelectionHelper.GroupByProvider(
+            agyModels,
+            sortProvidersAlphabetically: true,
+            inferFamilyWhenUnprefixed: true);
+        Assert.Equal(["Claude", "Gemini", "Orchestrator"], agyGroups.Select(g => g.Provider).ToArray());
+    }
+
+    [Theory]
+    [InlineData("gemini-4-neon-high", false, "gemini-4-neon-high")]
+    [InlineData("sonnet:high", false, "sonnet:high")]
+    [InlineData("sonnet[1m]", false, "sonnet[1m]")]
+    [InlineData("ollama/maternion/mimo:9b", false, "ollama/maternion/mimo:9b")]
+    [InlineData("-flag", false, null)]
+    [InlineData("has space", false, null)]
+    [InlineData("no-slash", true, null)]
+    [InlineData("openai/gpt-5.4", true, "openai/gpt-5.4")]
+    public void ModelSelectionHelper_NormalizeModelId_RespectsPrefixRequirement(
+        string input,
+        bool requirePrefix,
+        string? expected)
+    {
+        Assert.Equal(expected, ModelSelectionHelper.NormalizeModelId(input, requirePrefix));
+    }
+
+    [Fact]
+    public void ConfigStore_RoundTripsFlatModelsForAntigravityAndPi()
+    {
+        var env = new FakeEnv();
+        env.SetEnv("PATH", @"C:\Tools");
+        env.AddFile(@"C:\Tools\agy.exe");
+        env.AddFile(@"C:\Tools\pi.exe");
+
+        var store = new LauncherConfigStore(_tempDir, new WindowsCommandShimResolver(env), NullProtocolCommandLocator.Instance);
+        var settings = DefaultConfigFactory.CreateDefaultSettings();
+        settings.Presets["antigravity"] = new PresetTargetConfig
+        {
+            Enabled = true,
+            Order = 0,
+            Models =
+            [
+                new ModelOption { Id = "gemini-4-neon-high", Label = "Gemini 4 Neon (High)" },
+                new ModelOption { Id = "-invalid-leading-dash" },
+            ],
+            LastModelId = "gemini-4-neon-high",
+        };
+        settings.Presets["pi"] = new PresetTargetConfig
+        {
+            Enabled = true,
+            Order = 1,
+            Models =
+            [
+                new ModelOption { Id = "deepseek/deepseek-flash" },
+                new ModelOption { Id = "sonnet:high" },
+            ],
+            LastModelId = "sonnet:high",
+        };
+        store.SaveSettings(settings);
+
+        var loaded = store.Load();
+        var agy = loaded.Targets.Single(t => t.Id == "antigravity");
+        Assert.Single(agy.Models);
+        Assert.Equal("gemini-4-neon-high", agy.Models[0].Id);
+        Assert.Equal("Gemini 4 Neon (High)", agy.Models[0].Label);
+        Assert.Equal("gemini-4-neon-high", agy.LastModelId);
+
+        var pi = loaded.Targets.Single(t => t.Id == "pi");
+        Assert.Equal(["deepseek/deepseek-flash", "sonnet:high"], pi.Models.Select(m => m.Id).ToArray());
+        Assert.Equal("sonnet:high", pi.LastModelId);
     }
 
     [Fact]
