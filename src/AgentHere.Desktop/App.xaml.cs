@@ -43,6 +43,8 @@ public partial class App : System.Windows.Application
         base.OnStartup(e);
 
         var startInBackground = e.Args.Contains("--background", StringComparer.OrdinalIgnoreCase);
+        var initialSettingsTabIndex = TryParseOpenSettingsTabIndex(e.Args);
+        var repairResultPath = TryParseFlagValue(e.Args, "--explorer-repair-result=");
 
         ExplorerActivationRequest? initialActivation;
         try
@@ -141,6 +143,14 @@ public partial class App : System.Windows.Application
             else if (!startInBackground)
             {
                 _launcherWindow.ShowQuickLaunch(Environment.CurrentDirectory);
+            }
+
+            if (initialSettingsTabIndex.HasValue || !string.IsNullOrWhiteSpace(repairResultPath))
+            {
+                var repairResult = ExplorerIntegrationService.TryConsumeDetachedRepairResult(repairResultPath);
+                OpenSettingsWindow(
+                    initialSettingsTabIndex ?? (repairResult is not null ? 2 : 0),
+                    repairResult);
             }
         }
         catch (Exception exception)
@@ -419,7 +429,11 @@ public partial class App : System.Windows.Application
         SaveSettingsSafe(updatedSettings);
     }
 
-    private void OpenSettingsWindow()
+    private void OpenSettingsWindow() => OpenSettingsWindow(0, null);
+
+    private void OpenSettingsWindow(
+        int initialTabIndex,
+        ExplorerIntegrationRepairResult? initialExplorerRepairResult)
     {
         if (_configStore is null || _config is null)
         {
@@ -431,6 +445,11 @@ public partial class App : System.Windows.Application
             if (_settingsWindow.WindowState == WindowState.Minimized)
             {
                 _settingsWindow.WindowState = WindowState.Normal;
+            }
+
+            if (initialTabIndex > 0)
+            {
+                _settingsWindow.SelectSection(initialTabIndex);
             }
 
             WindowPlacementHelper.ForceForeground(_settingsWindow);
@@ -452,12 +471,57 @@ public partial class App : System.Windows.Application
             onOpenLogDirectory: AppLogStore.OpenLogDirectory,
             onBuildDiagnosticsReport: BuildDiagnosticsReport,
             onDiscoverModels: (target, exeOverride, ct) =>
-                _modelDiscoveryService!.DiscoverAsync(target, exeOverride, ct));
+                _modelDiscoveryService!.DiscoverAsync(target, exeOverride, ct),
+            onRequestShutdownForRepair: ExitApplication,
+            initialTabIndex: initialTabIndex,
+            initialExplorerRepairResult: initialExplorerRepairResult);
         window.Closed += (_, _) => _settingsWindow = null;
 
         _settingsWindow = window;
         window.Show();
         WindowPlacementHelper.ForceForeground(window);
+    }
+
+    private static int? TryParseOpenSettingsTabIndex(string[] args)
+    {
+        foreach (var arg in args)
+        {
+            if (string.Equals(arg, "--open-settings", StringComparison.OrdinalIgnoreCase))
+            {
+                return 0;
+            }
+
+            if (arg.StartsWith("--open-settings=", StringComparison.OrdinalIgnoreCase))
+            {
+                var section = arg["--open-settings=".Length..].Trim();
+                return section.ToLowerInvariant() switch
+                {
+                    "agents" => 0,
+                    "templates" => 1,
+                    "general" => 2,
+                    "appearance" => 3,
+                    "terminal" => 4,
+                    "about" => 5,
+                    _ => 0,
+                };
+            }
+        }
+
+        return null;
+    }
+
+    private static string? TryParseFlagValue(string[] args, string prefix)
+    {
+        foreach (var arg in args)
+        {
+            if (arg.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
+            {
+                var value = arg[prefix.Length..].Trim().Trim('"');
+                return string.IsNullOrWhiteSpace(value) ? null : value;
+            }
+        }
+
+        return null;
     }
 
     private void HandleSaveSettingsFromWindow(AppSettings settings)

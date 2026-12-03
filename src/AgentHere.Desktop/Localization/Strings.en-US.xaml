@@ -337,10 +337,14 @@
     <sys:String x:Key="Str_Settings_Status_ContextMenuTitleSaved">✓ Saved context menu title</sys:String>
     <sys:String x:Key="Str_Settings_Status_ContextMenuTitleDiscarded">Discarded context menu title edits</sys:String>
     <sys:String x:Key="Str_Settings_Status_ExplorerIntegrationChecked">✓ Refreshed context menu status</sys:String>
+    <sys:String x:Key="Str_Settings_Status_ExplorerIntegrationWorking">Registering context menu…</sys:String>
+    <sys:String x:Key="Str_Settings_Status_ExplorerIntegrationWorkingProgress">Registering context menu… {0}%</sys:String>
+    <sys:String x:Key="Str_Settings_Status_ExplorerIntegrationRestarting">Restarting app to finish registration…</sys:String>
     <sys:String x:Key="Str_Settings_Status_ExplorerIntegrationRepaired">✓ Context menu registered. Restart File Explorer if it does not appear immediately.</sys:String>
     <sys:String x:Key="Str_Settings_Status_ExplorerIntegrationRepairFailed">Registration failed: {0}</sys:String>
     <sys:String x:Key="Str_Settings_Status_ExplorerIntegrationDevMode">Enable Windows Developer Mode or app sideloading in Settings and try again.</sys:String>
     <sys:String x:Key="Str_Settings_Status_ExplorerIntegrationMissingFiles">Context menu registration files are missing in the current folder.</sys:String>
+    <sys:String x:Key="Str_Settings_Status_ExplorerRestarting">Restarting File Explorer…</sys:String>
     <sys:String x:Key="Str_Settings_Status_ExplorerRestarted">✓ Restarted File Explorer</sys:String>
     <sys:String x:Key="Str_Settings_Status_ExplorerRestartFailed">Failed to restart File Explorer: {0}</sys:String>
     <sys:String x:Key="Str_Settings_Status_DiagnosticsCopied">✓ Copied diagnostics to clipboard</sys:String>

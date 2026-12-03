@@ -337,10 +337,14 @@
     <sys:String x:Key="Str_Settings_Status_ContextMenuTitleSaved">✓ 已保存右键菜单名称</sys:String>
     <sys:String x:Key="Str_Settings_Status_ContextMenuTitleDiscarded">已还原右键菜单名称修改</sys:String>
     <sys:String x:Key="Str_Settings_Status_ExplorerIntegrationChecked">✓ 已刷新右键集成状态</sys:String>
+    <sys:String x:Key="Str_Settings_Status_ExplorerIntegrationWorking">正在注册右键菜单…</sys:String>
+    <sys:String x:Key="Str_Settings_Status_ExplorerIntegrationWorkingProgress">正在注册右键菜单… {0}%</sys:String>
+    <sys:String x:Key="Str_Settings_Status_ExplorerIntegrationRestarting">正在重启应用以完成重新注册…</sys:String>
     <sys:String x:Key="Str_Settings_Status_ExplorerIntegrationRepaired">✓ 右键菜单已注册；如未立即显示，可点击“重启资源管理器”</sys:String>
     <sys:String x:Key="Str_Settings_Status_ExplorerIntegrationRepairFailed">注册失败：{0}</sys:String>
     <sys:String x:Key="Str_Settings_Status_ExplorerIntegrationDevMode">请先在 Windows 设置中开启“开发者模式”或允许旁加载应用后重试。</sys:String>
     <sys:String x:Key="Str_Settings_Status_ExplorerIntegrationMissingFiles">当前目录缺少右键菜单注册组件。</sys:String>
+    <sys:String x:Key="Str_Settings_Status_ExplorerRestarting">正在重启文件资源管理器…</sys:String>
     <sys:String x:Key="Str_Settings_Status_ExplorerRestarted">✓ 已重启文件资源管理器</sys:String>
     <sys:String x:Key="Str_Settings_Status_ExplorerRestartFailed">重启资源管理器失败：{0}</sys:String>
     <sys:String x:Key="Str_Settings_Status_DiagnosticsCopied">✓ 已复制诊断信息到剪贴板</sys:String>

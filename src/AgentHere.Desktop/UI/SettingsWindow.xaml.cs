@@ -37,6 +37,7 @@ public partial class SettingsWindow : Window
     private readonly Action _onOpenLogDirectory;
     private readonly Func<string> _onBuildDiagnosticsReport;
     private readonly Func<TargetProfile, string?, CancellationToken, Task<ModelDiscoveryResult>> _onDiscoverModels;
+    private readonly Action _onRequestShutdownForRepair;
 
     private readonly ObservableCollection<EditablePresetItem> _presets = [];
     private readonly ObservableCollection<EditablePresetItem> _visiblePresets = [];
@@ -88,7 +89,10 @@ public partial class SettingsWindow : Window
         Action onOpenConfigDirectory,
         Action onOpenLogDirectory,
         Func<string> onBuildDiagnosticsReport,
-        Func<TargetProfile, string?, CancellationToken, Task<ModelDiscoveryResult>> onDiscoverModels)
+        Func<TargetProfile, string?, CancellationToken, Task<ModelDiscoveryResult>> onDiscoverModels,
+        Action onRequestShutdownForRepair,
+        int initialTabIndex = 0,
+        ExplorerIntegrationRepairResult? initialExplorerRepairResult = null)
     {
         _configDirectory = configDirectory;
         _themeManager = themeManager;
@@ -102,6 +106,7 @@ public partial class SettingsWindow : Window
         _onOpenLogDirectory = onOpenLogDirectory;
         _onBuildDiagnosticsReport = onBuildDiagnosticsReport;
         _onDiscoverModels = onDiscoverModels;
+        _onRequestShutdownForRepair = onRequestShutdownForRepair;
 
         _sidebarStatusClearTimer = new DispatcherTimer
         {
@@ -136,8 +141,14 @@ public partial class SettingsWindow : Window
 
         UpdateModalShadow(_themeManager.IsDark);
         LoadSnapshotIntoUi(initialConfig);
-        SelectTab(0);
+        SelectTab(Math.Clamp(initialTabIndex, 0, 5));
+        if (initialExplorerRepairResult is not null)
+        {
+            ShowExplorerRepairResultToast(initialExplorerRepairResult);
+        }
     }
+
+    internal void SelectSection(int index) => SelectTab(Math.Clamp(index, 0, 5));
 
     protected override void OnSourceInitialized(EventArgs e)
     {
@@ -450,6 +461,19 @@ public partial class SettingsWindow : Window
             ShowSidebarStatus(Loc.Format("Str_Settings_Templates_Status_SaveFailed", exception.Message), isError: true);
             return false;
         }
+    }
+
+    private void ShowSidebarProgress(string message)
+    {
+        _sidebarStatusClearTimer.Stop();
+        StatusToastText.Text = message;
+        StatusToastHost.Visibility = Visibility.Visible;
+        StatusToastHost.IsHitTestVisible = false;
+        StatusToastDismissButton.Visibility = Visibility.Collapsed;
+        StatusToastShadowLayer.SetResourceReference(Border.BackgroundProperty, "BgPopup");
+        StatusToastBanner.SetResourceReference(Border.BackgroundProperty, "BgPopup");
+        StatusToastBanner.SetResourceReference(Border.BorderBrushProperty, "BorderOuter");
+        StatusToastText.SetResourceReference(TextBlock.ForegroundProperty, "TextPrimary");
     }
 
     private void ShowSidebarStatus(string message, bool isError)
@@ -1412,33 +1436,69 @@ public partial class SettingsWindow : Window
 
         _isRepairingExplorerIntegration = true;
         RenderExplorerIntegrationStatus();
+        ShowSidebarProgress(Loc.Get("Str_Settings_Status_ExplorerIntegrationWorking"));
+
+        var progress = new Progress<ExplorerIntegrationProgress>(update =>
+        {
+            if (_isRepairingExplorerIntegration)
+            {
+                ShowSidebarProgress(Loc.Format(
+                    "Str_Settings_Status_ExplorerIntegrationWorkingProgress",
+                    update.Percentage));
+            }
+        });
+
         try
         {
-            var result = await ExplorerIntegrationService.RepairAsync();
-            RefreshExplorerIntegrationStatus();
-            if (result.Success)
+            var result = await ExplorerIntegrationService.RepairAsync(
+                allowInProcessPackageRemoval: false,
+                progress: progress);
+            if (result.RequiresDetachedRepair)
             {
-                ShowSidebarStatus(Loc.Get("Str_Settings_Status_ExplorerIntegrationRepaired"), isError: false);
-            }
-            else if (result.ErrorCode == "dev-mode-required")
-            {
-                ShowSidebarStatus(Loc.Get("Str_Settings_Status_ExplorerIntegrationDevMode"), isError: true);
-            }
-            else if (result.ErrorCode == "missing-files")
-            {
-                ShowSidebarStatus(Loc.Get("Str_Settings_Status_ExplorerIntegrationMissingFiles"), isError: true);
-            }
-            else
-            {
+                ShowSidebarProgress(Loc.Get("Str_Settings_Status_ExplorerIntegrationRestarting"));
+                await Task.Delay(250);
+                if (ExplorerIntegrationService.TryLaunchDetachedRepair(out var launchError))
+                {
+                    _onRequestShutdownForRepair();
+                    return;
+                }
+
+                RefreshExplorerIntegrationStatus();
                 ShowSidebarStatus(
-                    Loc.Format("Str_Settings_Status_ExplorerIntegrationRepairFailed", result.ErrorDetail ?? string.Empty),
+                    Loc.Format("Str_Settings_Status_ExplorerIntegrationRepairFailed", launchError ?? string.Empty),
                     isError: true);
+                return;
             }
+
+            RefreshExplorerIntegrationStatus();
+            ShowExplorerRepairResultToast(result);
         }
         finally
         {
             _isRepairingExplorerIntegration = false;
             RenderExplorerIntegrationStatus();
+        }
+    }
+
+    private void ShowExplorerRepairResultToast(ExplorerIntegrationRepairResult result)
+    {
+        if (result.Success)
+        {
+            ShowSidebarStatus(Loc.Get("Str_Settings_Status_ExplorerIntegrationRepaired"), isError: false);
+        }
+        else if (result.ErrorCode == "dev-mode-required")
+        {
+            ShowSidebarStatus(Loc.Get("Str_Settings_Status_ExplorerIntegrationDevMode"), isError: true);
+        }
+        else if (result.ErrorCode == "missing-files")
+        {
+            ShowSidebarStatus(Loc.Get("Str_Settings_Status_ExplorerIntegrationMissingFiles"), isError: true);
+        }
+        else
+        {
+            ShowSidebarStatus(
+                Loc.Format("Str_Settings_Status_ExplorerIntegrationRepairFailed", result.ErrorDetail ?? string.Empty),
+                isError: true);
         }
     }
 
@@ -1460,6 +1520,7 @@ public partial class SettingsWindow : Window
 
         _isRepairingExplorerIntegration = true;
         RenderExplorerIntegrationStatus();
+        ShowSidebarProgress(Loc.Get("Str_Settings_Status_ExplorerRestarting"));
         try
         {
             await ExplorerIntegrationService.RestartExplorerAsync();
