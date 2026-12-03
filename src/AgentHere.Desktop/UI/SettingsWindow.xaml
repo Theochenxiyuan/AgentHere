@@ -927,6 +927,131 @@
                                Foreground="{DynamicResource TextPrimary}"
                                Margin="0,0,0,14" />
 
+                    <!-- Explorer Integration Status Card -->
+                    <Border Background="{DynamicResource BgElevated}"
+                            BorderBrush="{DynamicResource BorderSubtle}"
+                            BorderThickness="1"
+                            CornerRadius="8"
+                            Padding="16,13"
+                            Margin="0,0,0,10">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                            </Grid.RowDefinitions>
+                            <Grid Grid.Row="0">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="12" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                        <TextBlock Text="{DynamicResource Str_Settings_General_ExplorerIntegration_Title}"
+                                                   FontSize="13"
+                                                   FontWeight="Medium"
+                                                   Foreground="{DynamicResource TextPrimary}"
+                                                   VerticalAlignment="Center" />
+                                        <Border x:Name="ExplorerIntegrationBadge"
+                                                Background="{DynamicResource SuccessBg}"
+                                                BorderBrush="{DynamicResource SuccessBorder}"
+                                                BorderThickness="1"
+                                                CornerRadius="4"
+                                                Padding="6,1.5"
+                                                Margin="8,0,0,0"
+                                                VerticalAlignment="Center">
+                                            <TextBlock x:Name="ExplorerIntegrationBadgeText"
+                                                       FontSize="11"
+                                                       FontWeight="Medium"
+                                                       Foreground="{DynamicResource SuccessFg}" />
+                                        </Border>
+                                    </StackPanel>
+                                    <TextBlock x:Name="ExplorerIntegrationDescText"
+                                               Foreground="{DynamicResource TextSecondary}"
+                                               FontSize="12"
+                                               TextWrapping="Wrap"
+                                               Margin="0,4,0,0" />
+                                </StackPanel>
+                            </Grid>
+                            <StackPanel Grid.Row="1"
+                                        Orientation="Horizontal"
+                                        HorizontalAlignment="Right"
+                                        Margin="0,10,0,0">
+                                <Button x:Name="RecheckExplorerIntegrationButton"
+                                        Style="{StaticResource SecondaryButtonStyle}"
+                                        Content="{DynamicResource Str_Settings_General_ExplorerIntegration_Recheck}"
+                                        Padding="10,5.5"
+                                        Margin="0,0,6,0"
+                                        Click="OnRecheckExplorerIntegrationClick" />
+                                <Button x:Name="RepairExplorerIntegrationButton"
+                                        Style="{StaticResource SecondaryButtonStyle}"
+                                        Content="{DynamicResource Str_Settings_General_ExplorerIntegration_Repair}"
+                                        Padding="10,5.5"
+                                        Margin="0,0,6,0"
+                                        Click="OnRepairExplorerIntegrationClick" />
+                                <Button x:Name="RestartExplorerButton"
+                                        Style="{StaticResource SecondaryButtonStyle}"
+                                        Content="{DynamicResource Str_Settings_General_ExplorerIntegration_RestartExplorer}"
+                                        Padding="10,5.5"
+                                        Click="OnRestartExplorerClick" />
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+
+                    <!-- Explorer Context Menu Title Card -->
+                    <Border Background="{DynamicResource BgElevated}"
+                            BorderBrush="{DynamicResource BorderSubtle}"
+                            BorderThickness="1"
+                            CornerRadius="8"
+                            Padding="16,13"
+                            Margin="0,0,0,10">
+                        <StackPanel>
+                            <TextBlock Text="{DynamicResource Str_Settings_General_ContextMenuTitle_Title}"
+                                       FontSize="13"
+                                       FontWeight="Medium"
+                                       Foreground="{DynamicResource TextPrimary}" />
+                            <TextBlock Text="{DynamicResource Str_Settings_General_ContextMenuTitle_Desc}"
+                                       Foreground="{DynamicResource TextSecondary}"
+                                       FontSize="12"
+                                       TextWrapping="Wrap"
+                                       Margin="0,3,0,10" />
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="8" />
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="6" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <Grid Grid.Column="0">
+                                    <TextBox x:Name="ContextMenuTitleBox"
+                                             Style="{StaticResource InputTextBoxStyle}"
+                                             MaxLength="64"
+                                             TextChanged="OnContextMenuTitleDraftChanged" />
+                                    <TextBlock x:Name="ContextMenuTitlePlaceholder"
+                                               Text="{DynamicResource Str_Settings_General_ContextMenuTitle_Placeholder}"
+                                               Foreground="{DynamicResource TextMuted}"
+                                               FontSize="12"
+                                               Margin="10,0,0,0"
+                                               VerticalAlignment="Center"
+                                               IsHitTestVisible="False" />
+                                </Grid>
+                                <Button x:Name="DiscardContextMenuTitleButton"
+                                        Grid.Column="2"
+                                        Style="{StaticResource SecondaryButtonStyle}"
+                                        Content="{DynamicResource Str_Settings_Btn_Revert}"
+                                        Padding="11,6"
+                                        Click="OnDiscardContextMenuTitleClick" />
+                                <Button x:Name="SaveContextMenuTitleButton"
+                                        Grid.Column="4"
+                                        Style="{StaticResource PrimaryButtonStyle}"
+                                        Content="{DynamicResource Str_Settings_Terminal_Save}"
+                                        Padding="13,6"
+                                        Click="OnSaveContextMenuTitleClick" />
+                            </Grid>
+                        </StackPanel>
+                    </Border>
+
                     <!-- Launcher Placement Card -->
                     <Border Background="{DynamicResource BgElevated}"
                             BorderBrush="{DynamicResource BorderSubtle}"

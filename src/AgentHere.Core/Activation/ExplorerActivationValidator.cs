@@ -45,12 +45,22 @@ public static class ExplorerActivationValidator
             throw new InvalidDataException("Explorer activation request is missing timestamp.");
         }
 
+        if (request.TotalSelectedCount is < 0)
+        {
+            throw new InvalidDataException("Explorer activation request has an invalid totalSelectedCount.");
+        }
+
+        int? normalizedTotalSelectedCount = request.TotalSelectedCount is > 0
+            ? Math.Max(request.TotalSelectedCount.Value, selectedPaths.Length)
+            : null;
+
         return request with
         {
             WorkingDirectory = workingDirectory,
             SelectedPaths = selectedPaths,
             InvocationKind = request.InvocationKind.Trim(),
             Timestamp = request.Timestamp.ToUniversalTime(),
+            TotalSelectedCount = normalizedTotalSelectedCount,
         };
     }
 

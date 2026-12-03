@@ -9,6 +9,7 @@ struct ExplorerSelectionContext
 {
     std::wstring workingDirectory;
     std::vector<std::wstring> selectedPaths;
+    DWORD totalSelectedCount{0};
     POINT cursorPosition{};
     bool hasCursorPosition{false};
     HWND explorerWindow{nullptr};

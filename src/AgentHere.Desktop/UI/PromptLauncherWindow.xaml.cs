@@ -181,6 +181,16 @@ public partial class PromptLauncherWindow : Window
             validated.SelectedPaths);
 
         PrepareContext(normalized.WorkingDirectory, normalized.SelectedPaths);
+
+        if (validated.TotalSelectedCount is int totalCount &&
+            totalCount > normalized.SelectedPaths.Count &&
+            normalized.SelectedPaths.Count >= ExplorerActivationProtocol.MaximumSelectedPathCount)
+        {
+            ShowStatusBanner(
+                Loc.Format("Str_Launcher_SelectionTruncated", normalized.SelectedPaths.Count, totalCount),
+                isWarning: true);
+        }
+
         ShowAndFocus(validated.CursorPosition, validated.ExplorerWindowHandle);
     }
 
@@ -279,6 +289,7 @@ public partial class PromptLauncherWindow : Window
 
     private void HideLauncher()
     {
+        FileDropOverlay.Visibility = Visibility.Collapsed;
         CloseAllPopups();
         CloseTemplatePanel();
         if (IsVisible)
@@ -835,8 +846,11 @@ public partial class PromptLauncherWindow : Window
         FocusPromptInput();
     }
 
-    private void ShowStatusBanner(string message)
+    private void ShowStatusBanner(string message, bool isWarning = false)
     {
+        StatusBanner.SetResourceReference(Border.BackgroundProperty, isWarning ? "WarningBg" : "DangerBg");
+        StatusBanner.SetResourceReference(Border.BorderBrushProperty, isWarning ? "WarningBorder" : "DangerBorder");
+        StatusBannerText.SetResourceReference(TextBlock.ForegroundProperty, isWarning ? "WarningFg" : "DangerFg");
         StatusBannerText.Text = message;
         StatusBanner.Visibility = Visibility.Visible;
     }
@@ -1010,6 +1024,133 @@ public partial class PromptLauncherWindow : Window
             CloseAllPopups();
             DragMove();
         }
+    }
+
+    private void OnWindowPreviewDragOver(object sender, System.Windows.DragEventArgs e)
+    {
+        if (e.Data.GetDataPresent(System.Windows.DataFormats.FileDrop))
+        {
+            e.Effects = System.Windows.DragDropEffects.Copy;
+            FileDropOverlay.Visibility = Visibility.Visible;
+            e.Handled = true;
+        }
+        else
+        {
+            FileDropOverlay.Visibility = Visibility.Collapsed;
+        }
+    }
+
+    private void OnWindowPreviewDragLeave(object sender, System.Windows.DragEventArgs e)
+    {
+        var position = e.GetPosition(LauncherCardBorder);
+        if (position.X <= 0 ||
+            position.Y <= 0 ||
+            position.X >= LauncherCardBorder.ActualWidth ||
+            position.Y >= LauncherCardBorder.ActualHeight)
+        {
+            FileDropOverlay.Visibility = Visibility.Collapsed;
+        }
+    }
+
+    private void OnWindowPreviewDrop(object sender, System.Windows.DragEventArgs e)
+    {
+        FileDropOverlay.Visibility = Visibility.Collapsed;
+        if (!e.Data.GetDataPresent(System.Windows.DataFormats.FileDrop))
+        {
+            return;
+        }
+
+        if (e.Data.GetData(System.Windows.DataFormats.FileDrop) is string[] droppedPaths &&
+            droppedPaths.Length > 0)
+        {
+            AppendDroppedPaths(droppedPaths);
+            e.Handled = true;
+        }
+    }
+
+    private void AppendDroppedPaths(IEnumerable<string> droppedPaths)
+    {
+        var existing = new HashSet<string>(
+            _capsules.Select(c => c.FullPath),
+            StringComparer.OrdinalIgnoreCase);
+        var normalizedCwd = NormalizeLocalPath(_workingDirectory);
+
+        var candidates = new List<string>();
+        foreach (var raw in droppedPaths)
+        {
+            if (string.IsNullOrWhiteSpace(raw))
+            {
+                continue;
+            }
+
+            string normalized;
+            try
+            {
+                normalized = NormalizeLocalPath(raw);
+            }
+            catch (Exception exception) when (exception is ArgumentException or NotSupportedException or PathTooLongException)
+            {
+                continue;
+            }
+
+            if (!File.Exists(normalized) && !Directory.Exists(normalized))
+            {
+                continue;
+            }
+
+            if (string.Equals(normalized, normalizedCwd, StringComparison.OrdinalIgnoreCase))
+            {
+                continue;
+            }
+
+            if (existing.Add(normalized))
+            {
+                candidates.Add(normalized);
+            }
+        }
+
+        if (candidates.Count == 0)
+        {
+            FocusPromptInput();
+            return;
+        }
+
+        var availableSlots = Math.Max(0, ExplorerActivationProtocol.MaximumSelectedPathCount - _capsules.Count);
+        var toAdd = candidates.Take(availableSlots).ToList();
+
+        foreach (var path in toAdd)
+        {
+            var isDir = Directory.Exists(path);
+            var display = ContextSelectionNormalizer.ToContextDisplayPath(_workingDirectory, path);
+            _capsules.Add(new ContextCapsuleItem(
+                FullPath: path,
+                DisplayPath: isDir ? display + "\\" : display,
+                IsDirectory: isDir));
+        }
+
+        CapsulesScrollViewer.Visibility = _capsules.Count > 0
+            ? Visibility.Visible
+            : Visibility.Collapsed;
+
+        if (candidates.Count > availableSlots)
+        {
+            var attemptedTotal = _capsules.Count + (candidates.Count - availableSlots);
+            ShowStatusBanner(
+                Loc.Format("Str_Launcher_SelectionTruncated", ExplorerActivationProtocol.MaximumSelectedPathCount, attemptedTotal),
+                isWarning: true);
+        }
+
+        UpdateActionButtons();
+        FocusPromptInput();
+    }
+
+    private static string NormalizeLocalPath(string path)
+    {
+        var full = Path.GetFullPath(path.Trim());
+        var root = Path.GetPathRoot(full);
+        return string.Equals(full, root, StringComparison.OrdinalIgnoreCase)
+            ? full
+            : Path.TrimEndingDirectorySeparator(full);
     }
 
     private void OnRemoveCapsuleClick(object sender, RoutedEventArgs e)

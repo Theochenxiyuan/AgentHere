@@ -1,0 +1,119 @@
+using System.ComponentModel;
+using System.Windows;
+using System.Windows.Input;
+using System.Windows.Threading;
+using AgentHere.Desktop.Shell;
+
+namespace AgentHere.Desktop.UI;
+
+public partial class TrayContextMenuWindow : Window
+{
+    private readonly ThemeManager _themeManager;
+    private readonly Action _onOpenSettings;
+    private readonly Action _onExit;
+    private bool _suppressDeactivateHide;
+
+    internal TrayContextMenuWindow(
+        ThemeManager themeManager,
+        Action onOpenSettings,
+        Action onExit)
+    {
+        _themeManager = themeManager;
+        _onOpenSettings = onOpenSettings;
+        _onExit = onExit;
+
+        InitializeComponent();
+        ApplyThemeEffects(_themeManager.IsDark);
+        _themeManager.ThemeChanged += OnThemeChanged;
+        Closed += (_, _) => _themeManager.ThemeChanged -= OnThemeChanged;
+    }
+
+    public bool AllowClose { get; set; }
+
+    public void ShowAtCursor()
+    {
+        _suppressDeactivateHide = true;
+        try
+        {
+            if (!IsVisible)
+            {
+                Left = -20000;
+                Top = -20000;
+                Show();
+            }
+
+            UpdateLayout();
+            WindowPlacementHelper.PlaceContextMenuNearCursor(this);
+            WindowPlacementHelper.ForceForeground(this);
+
+            _ = Dispatcher.BeginInvoke(
+                DispatcherPriority.Input,
+                new Action(() =>
+                {
+                    WindowPlacementHelper.PlaceContextMenuNearCursor(this);
+                    WindowPlacementHelper.ForceForeground(this);
+                    _suppressDeactivateHide = false;
+                }));
+        }
+        catch
+        {
+            _suppressDeactivateHide = false;
+            throw;
+        }
+    }
+
+    public void HideMenu()
+    {
+        if (IsVisible)
+        {
+            Hide();
+        }
+    }
+
+    private void OnThemeChanged(bool isDark) => ApplyThemeEffects(isDark);
+
+    private void ApplyThemeEffects(bool isDark)
+    {
+        MenuShadowEffect.Opacity = isDark ? 0.46 : 0.16;
+    }
+
+    private void OnWindowDeactivated(object? sender, EventArgs e)
+    {
+        if (_suppressDeactivateHide)
+        {
+            return;
+        }
+
+        HideMenu();
+    }
+
+    private void OnWindowPreviewKeyDown(object sender, System.Windows.Input.KeyEventArgs e)
+    {
+        if (e.Key == Key.Escape)
+        {
+            HideMenu();
+            e.Handled = true;
+        }
+    }
+
+    private void OnWindowClosing(object? sender, CancelEventArgs e)
+    {
+        if (!AllowClose)
+        {
+            e.Cancel = true;
+            HideMenu();
+        }
+    }
+
+    private void OnSettingsClick(object sender, RoutedEventArgs e)
+    {
+        HideMenu();
+        _onOpenSettings();
+    }
+
+    private void OnExitClick(object sender, RoutedEventArgs e)
+    {
+        HideMenu();
+        _onExit();
+    }
+}

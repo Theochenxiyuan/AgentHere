@@ -14,6 +14,8 @@
     <sys:String x:Key="Str_Launcher_Menu_Settings">设置...</sys:String>
     <sys:String x:Key="Str_Launcher_Menu_Exit">退出应用</sys:String>
     <sys:String x:Key="Str_Launcher_RemoveItemToolTip">移除此项</sys:String>
+    <sys:String x:Key="Str_Launcher_DropFilesHint">松开以添加文件或文件夹</sys:String>
+    <sys:String x:Key="Str_Launcher_SelectionTruncated">选中项过多，已载入前 {0} 项（共 {1} 项）。</sys:String>
     <sys:String x:Key="Str_Launcher_PromptPlaceholder">输入指令，输入 / 使用模板…</sys:String>
     <sys:String x:Key="Str_Launcher_TargetDropdownToolTip">切换 Agent (Tab)</sys:String>
     <sys:String x:Key="Str_Launcher_LaunchModeDropdownToolTip">切换启动模式 (Alt+L)</sys:String>
@@ -264,6 +266,26 @@
     <sys:String x:Key="Str_Settings_General_Exit_AutoClose">自动关闭</sys:String>
     <sys:String x:Key="Str_Settings_General_Exit_AutoCloseToolTip">不暂停，直接退出并跟随终端自身关闭策略</sys:String>
     <sys:String x:Key="Str_Settings_General_HideOnDeactivate_Title">失焦时自动隐藏发射框</sys:String>
+    <sys:String x:Key="Str_Settings_General_ExplorerIntegration_Title">右键菜单集成</sys:String>
+    <sys:String x:Key="Str_Settings_General_ExplorerIntegration_Badge_Ready">已就绪</sys:String>
+    <sys:String x:Key="Str_Settings_General_ExplorerIntegration_Badge_Mismatch">路径不一致</sys:String>
+    <sys:String x:Key="Str_Settings_General_ExplorerIntegration_Badge_NotRegistered">未注册</sys:String>
+    <sys:String x:Key="Str_Settings_General_ExplorerIntegration_Badge_MissingFiles">缺少组件</sys:String>
+    <sys:String x:Key="Str_Settings_General_ExplorerIntegration_Desc_Ready">右键菜单已正常注册。</sys:String>
+    <sys:String x:Key="Str_Settings_General_ExplorerIntegration_Desc_Mismatch">当前注册指向其他目录，建议重新注册。</sys:String>
+    <sys:String x:Key="Str_Settings_General_ExplorerIntegration_Desc_NotRegistered">尚未注册到文件资源管理器。</sys:String>
+    <sys:String x:Key="Str_Settings_General_ExplorerIntegration_Desc_MissingFiles">当前目录未找到右键菜单集成组件，请使用已安装的程序目录运行。</sys:String>
+    <sys:String x:Key="Str_Settings_General_ExplorerIntegration_Recheck">重新检测</sys:String>
+    <sys:String x:Key="Str_Settings_General_ExplorerIntegration_Repair">修复注册</sys:String>
+    <sys:String x:Key="Str_Settings_General_ExplorerIntegration_Register">立即注册</sys:String>
+    <sys:String x:Key="Str_Settings_General_ExplorerIntegration_Repairing">处理中…</sys:String>
+    <sys:String x:Key="Str_Settings_General_ExplorerIntegration_RestartExplorer">重启资源管理器</sys:String>
+    <sys:String x:Key="Str_Settings_General_ExplorerIntegration_RestartConfirmTitle">重启文件资源管理器</sys:String>
+    <sys:String x:Key="Str_Settings_General_ExplorerIntegration_RestartConfirmMessage">重启资源管理器会刷新右键菜单，已打开的文件夹窗口将会关闭。确定继续吗？</sys:String>
+    <sys:String x:Key="Str_Settings_General_ExplorerIntegration_RestartConfirmAction">立即重启</sys:String>
+    <sys:String x:Key="Str_Settings_General_ContextMenuTitle_Title">右键菜单名称</sys:String>
+    <sys:String x:Key="Str_Settings_General_ContextMenuTitle_Desc">自定义在文件资源管理器右键菜单中显示的名称，留空使用默认名称。</sys:String>
+    <sys:String x:Key="Str_Settings_General_ContextMenuTitle_Placeholder">Ask Agent Here（默认）</sys:String>
     <sys:String x:Key="Str_Settings_General_HideOnDeactivate_Desc">关闭后，点击其他窗口时发射框会保持显示。</sys:String>
     <sys:String x:Key="Str_Settings_General_ShowTray_Title">显示系统托盘图标</sys:String>
     <sys:String x:Key="Str_Settings_General_ShowTray_Desc">关闭后程序仍会在后台运行。</sys:String>
@@ -300,6 +322,15 @@
     <sys:String x:Key="Str_Settings_Status_TerminalProbeNotFound">未检测到目标程序</sys:String>
     <sys:String x:Key="Str_Settings_Status_ExitChanged">✓ 非交互结束后已设为「{0}」</sys:String>
     <sys:String x:Key="Str_Settings_Status_Reloaded">✓ 已从磁盘重读配置</sys:String>
+    <sys:String x:Key="Str_Settings_Status_ContextMenuTitleSaved">✓ 已保存右键菜单名称</sys:String>
+    <sys:String x:Key="Str_Settings_Status_ContextMenuTitleDiscarded">已还原右键菜单名称修改</sys:String>
+    <sys:String x:Key="Str_Settings_Status_ExplorerIntegrationChecked">✓ 已刷新右键集成状态</sys:String>
+    <sys:String x:Key="Str_Settings_Status_ExplorerIntegrationRepaired">✓ 右键菜单已注册；如未立即显示，可点击“重启资源管理器”</sys:String>
+    <sys:String x:Key="Str_Settings_Status_ExplorerIntegrationRepairFailed">注册失败：{0}</sys:String>
+    <sys:String x:Key="Str_Settings_Status_ExplorerIntegrationDevMode">请先在 Windows 设置中开启“开发者模式”或允许旁加载应用后重试。</sys:String>
+    <sys:String x:Key="Str_Settings_Status_ExplorerIntegrationMissingFiles">当前目录缺少右键菜单注册组件。</sys:String>
+    <sys:String x:Key="Str_Settings_Status_ExplorerRestarted">✓ 已重启文件资源管理器</sys:String>
+    <sys:String x:Key="Str_Settings_Status_ExplorerRestartFailed">重启资源管理器失败：{0}</sys:String>
 
     <!-- Execution & Discovery Messages -->
     <sys:String x:Key="Str_Discovery_Source_LocalService">本地 OpenCode 服务</sys:String>

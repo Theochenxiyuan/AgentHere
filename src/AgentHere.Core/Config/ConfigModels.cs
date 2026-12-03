@@ -236,10 +236,14 @@ public sealed record PromptTemplate
 
 public sealed record AppSettings
 {
+    public const string DefaultContextMenuTitle = "Ask Agent Here";
+    public const int MaxContextMenuTitleLength = 64;
+
     public string? LastTargetId { get; init; }
     public bool ShowTrayIcon { get; init; } = true;
     public bool AutoStart { get; init; }
     public bool HideOnDeactivate { get; init; } = true;
+    public string? ContextMenuTitle { get; init; }
     public string ThemeMode { get; init; } = AppThemeModes.System;
     public string Language { get; init; } = AppLanguageModes.System;
     public string LauncherPlacementMode { get; init; } = LauncherPlacementModes.AnchorCenter;
@@ -251,6 +255,22 @@ public sealed record AppSettings
     public string TerminalWindowBehavior { get; init; } = TerminalWindowBehaviors.NewTab;
     public string NonInteractiveExitBehavior { get; init; } = NonInteractiveExitBehaviors.AlwaysHold;
     public Dictionary<string, PresetTargetConfig> Presets { get; init; } = new(StringComparer.OrdinalIgnoreCase);
+
+    public static string? NormalizeContextMenuTitle(string? value)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+        {
+            return null;
+        }
+
+        var trimmed = value.Trim();
+        if (trimmed.Length > MaxContextMenuTitleLength)
+        {
+            trimmed = trimmed[..MaxContextMenuTitleLength].TrimEnd();
+        }
+
+        return string.IsNullOrWhiteSpace(trimmed) ? null : trimmed;
+    }
 
     public string? GetTerminalPathOverride(string terminalId)
     {

@@ -182,7 +182,14 @@ std::string SerializeRequest(const ExplorerSelectionContext& context, const std:
     json.append(JsonEscape(context.invocationKind));
     json.append(L"\",\"timestamp\":\"");
     json.append(CreateTimestamp());
-    json.append(L"\"}");
+    json.append(L"\"");
+    if (context.totalSelectedCount > context.selectedPaths.size())
+    {
+        json.append(L",\"totalSelectedCount\":");
+        json.append(std::to_wstring(context.totalSelectedCount));
+    }
+
+    json.append(L"}");
     return ToUtf8(json);
 }
 

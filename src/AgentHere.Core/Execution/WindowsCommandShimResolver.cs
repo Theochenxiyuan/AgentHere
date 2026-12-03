@@ -19,15 +19,121 @@ public interface ICommandEnvironment
     string? GetEnvironmentVariable(string name);
 }
 
+public static class EnvironmentPathMerger
+{
+    public static string Merge(params string?[] pathValues)
+    {
+        if (pathValues is null || pathValues.Length == 0)
+        {
+            return string.Empty;
+        }
+
+        var result = new List<string>();
+        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+        foreach (var rawValue in pathValues)
+        {
+            if (string.IsNullOrWhiteSpace(rawValue))
+            {
+                continue;
+            }
+
+            var segments = rawValue.Split(
+                Path.PathSeparator,
+                StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+            foreach (var segment in segments)
+            {
+                var cleaned = segment.Trim().Trim('"');
+                if (string.IsNullOrWhiteSpace(cleaned))
+                {
+                    continue;
+                }
+
+                var key = NormalizeDedupeKey(cleaned);
+                if (seen.Add(key))
+                {
+                    result.Add(cleaned);
+                }
+            }
+        }
+
+        return string.Join(Path.PathSeparator, result);
+    }
+
+    private static string NormalizeDedupeKey(string directory)
+    {
+        var trimmed = directory.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+        if (trimmed.Length == 2 && trimmed[1] == ':')
+        {
+            return trimmed + Path.DirectorySeparatorChar;
+        }
+
+        return trimmed.Length == 0 ? directory : trimmed;
+    }
+}
+
 public sealed class SystemCommandEnvironment : ICommandEnvironment
 {
+    private const long RefreshThrottleMs = 2000;
+    private readonly Lock _refreshLock = new();
+    private long _lastPathRefreshTick;
+
     public static SystemCommandEnvironment Instance { get; } = new();
 
     public bool FileExists(string path) => File.Exists(path);
 
     public string ReadAllText(string path) => File.ReadAllText(path);
 
-    public string? GetEnvironmentVariable(string name) => Environment.GetEnvironmentVariable(name);
+    public string? GetEnvironmentVariable(string name)
+    {
+        if (OperatingSystem.IsWindows() &&
+            string.Equals(name, "PATH", StringComparison.OrdinalIgnoreCase))
+        {
+            return RefreshProcessPath(force: false);
+        }
+
+        return Environment.GetEnvironmentVariable(name);
+    }
+
+    public string RefreshProcessPath(bool force = false)
+    {
+        var processPath = Environment.GetEnvironmentVariable("PATH", EnvironmentVariableTarget.Process) ?? string.Empty;
+        if (!OperatingSystem.IsWindows())
+        {
+            return processPath;
+        }
+
+        lock (_refreshLock)
+        {
+            var now = Environment.TickCount64;
+            if (!force && _lastPathRefreshTick != 0 && now - _lastPathRefreshTick < RefreshThrottleMs)
+            {
+                return processPath;
+            }
+
+            try
+            {
+                var machinePath = Environment.GetEnvironmentVariable("PATH", EnvironmentVariableTarget.Machine);
+                var userPath = Environment.GetEnvironmentVariable("PATH", EnvironmentVariableTarget.User);
+                var merged = EnvironmentPathMerger.Merge(machinePath, userPath, processPath);
+                _lastPathRefreshTick = now;
+
+                if (!string.IsNullOrWhiteSpace(merged) &&
+                    !string.Equals(merged, processPath, StringComparison.Ordinal))
+                {
+                    Environment.SetEnvironmentVariable("PATH", merged, EnvironmentVariableTarget.Process);
+                    return merged;
+                }
+
+                return string.IsNullOrWhiteSpace(merged) ? processPath : merged;
+            }
+            catch (Exception)
+            {
+                _lastPathRefreshTick = now;
+                return processPath;
+            }
+        }
+    }
 }
 
 public sealed partial class WindowsCommandShimResolver
@@ -41,6 +147,14 @@ public sealed partial class WindowsCommandShimResolver
     }
 
     public ICommandEnvironment CommandEnvironment => _env;
+
+    public void RefreshEnvironment()
+    {
+        if (_env is SystemCommandEnvironment systemEnv)
+        {
+            _ = systemEnv.RefreshProcessPath(force: true);
+        }
+    }
 
     public ResolvedCommand Resolve(string executable)
     {

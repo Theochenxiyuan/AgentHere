@@ -1,60 +1,55 @@
 using System.Drawing;
 using System.Windows.Forms;
-using AgentHere.Desktop.Localization;
+using AgentHere.Desktop.UI;
 
 namespace AgentHere.Desktop.Shell;
 
 internal sealed class TrayIconController : IDisposable
 {
-    private readonly LanguageManager _languageManager;
     private readonly NotifyIcon _notifyIcon;
-    private readonly ContextMenuStrip _menu;
-    private readonly ToolStripMenuItem _settingsItem;
-    private readonly ToolStripMenuItem _exitItem;
+    private readonly TrayContextMenuWindow _menuWindow;
     private readonly Icon _icon;
     private bool _disposed;
 
     public TrayIconController(
-        LanguageManager languageManager,
+        ThemeManager themeManager,
         Action onOpenSettings,
         Action onExit,
         Action? onActivateQuickLaunch = null)
     {
-        _languageManager = languageManager;
         _icon = AppIconFactory.CreateDrawingIcon(32);
-
-        _menu = new ContextMenuStrip();
-        _settingsItem = new ToolStripMenuItem(Loc.Get("Str_Tray_Settings"), null, (_, _) => onOpenSettings());
-        _exitItem = new ToolStripMenuItem(Loc.Get("Str_Tray_Exit"), null, (_, _) => onExit());
-        _menu.Items.Add(_settingsItem);
-        _menu.Items.Add(new ToolStripSeparator());
-        _menu.Items.Add(_exitItem);
+        _menuWindow = new TrayContextMenuWindow(
+            themeManager: themeManager,
+            onOpenSettings: onOpenSettings,
+            onExit: onExit);
 
         _notifyIcon = new NotifyIcon
         {
             Icon = _icon,
             Text = "AgentHere",
-            ContextMenuStrip = _menu,
             Visible = false,
         };
 
+        _notifyIcon.MouseUp += OnNotifyIconMouseUp;
+
         if (onActivateQuickLaunch is not null)
         {
-            _notifyIcon.DoubleClick += (_, _) => onActivateQuickLaunch();
+            _notifyIcon.DoubleClick += (_, _) =>
+            {
+                _menuWindow.HideMenu();
+                onActivateQuickLaunch();
+            };
         }
-
-        _languageManager.LanguageChanged += OnLanguageChanged;
     }
 
-    private void OnLanguageChanged(string _)
+    private void OnNotifyIconMouseUp(object? sender, MouseEventArgs e)
     {
-        if (_disposed)
+        if (_disposed || e.Button != MouseButtons.Right)
         {
             return;
         }
 
-        _settingsItem.Text = Loc.Get("Str_Tray_Settings");
-        _exitItem.Text = Loc.Get("Str_Tray_Exit");
+        _menuWindow.ShowAtCursor();
     }
 
     public void SetVisible(bool visible)
@@ -65,6 +60,10 @@ internal sealed class TrayIconController : IDisposable
         }
 
         _notifyIcon.Visible = visible;
+        if (!visible)
+        {
+            _menuWindow.HideMenu();
+        }
     }
 
     public void Dispose()
@@ -75,10 +74,11 @@ internal sealed class TrayIconController : IDisposable
         }
 
         _disposed = true;
-        _languageManager.LanguageChanged -= OnLanguageChanged;
+        _notifyIcon.MouseUp -= OnNotifyIconMouseUp;
         _notifyIcon.Visible = false;
         _notifyIcon.Dispose();
-        _menu.Dispose();
+        _menuWindow.AllowClose = true;
+        _menuWindow.Close();
         _icon.Dispose();
     }
 }

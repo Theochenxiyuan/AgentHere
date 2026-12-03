@@ -10,13 +10,19 @@
         ResizeMode="NoResize"
         ShowInTaskbar="False"
         Topmost="True"
+        AllowDrop="True"
+        PreviewDragEnter="OnWindowPreviewDragOver"
+        PreviewDragOver="OnWindowPreviewDragOver"
+        PreviewDragLeave="OnWindowPreviewDragLeave"
+        PreviewDrop="OnWindowPreviewDrop"
         PreviewKeyDown="OnWindowPreviewKeyDown"
         Deactivated="OnWindowDeactivated"
         Closing="OnWindowClosing">
 
     <!-- Outer margin gives DropShadow room without clipping -->
     <Grid Margin="18">
-        <Border Background="{DynamicResource BgSurface}"
+        <Border x:Name="LauncherCardBorder"
+                Background="{DynamicResource BgSurface}"
                 BorderBrush="{DynamicResource BorderOuter}"
                 BorderThickness="1"
                 CornerRadius="12">
@@ -318,6 +324,47 @@
                                FontFamily="Segoe UI, Microsoft YaHei UI"
                                FontSize="12"
                                TextWrapping="Wrap" />
+                </Border>
+
+                <!-- Drag-and-drop File Overlay -->
+                <Border x:Name="FileDropOverlay"
+                        Grid.Row="0"
+                        Grid.RowSpan="6"
+                        Background="{DynamicResource BgSurface}"
+                        BorderBrush="{DynamicResource BorderFocus}"
+                        BorderThickness="1.5"
+                        CornerRadius="11"
+                        Opacity="0.94"
+                        IsHitTestVisible="False"
+                        Visibility="Collapsed"
+                        Panel.ZIndex="10">
+                    <Border HorizontalAlignment="Center"
+                            VerticalAlignment="Center"
+                            Background="{DynamicResource BgChip}"
+                            BorderBrush="{DynamicResource BorderStrong}"
+                            BorderThickness="1"
+                            CornerRadius="8"
+                            Padding="16,9">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <Path Data="M7,2 L7,10 M3.5,6.5 L7,10 L10.5,6.5 M2.5,12.5 L11.5,12.5"
+                                  Stroke="{DynamicResource TextPrimary}"
+                                  StrokeThickness="1.35"
+                                  StrokeStartLineCap="Round"
+                                  StrokeEndLineCap="Round"
+                                  StrokeLineJoin="Round"
+                                  Width="14"
+                                  Height="14"
+                                  Stretch="Uniform"
+                                  VerticalAlignment="Center"
+                                  Margin="0,0,8,0" />
+                            <TextBlock Text="{DynamicResource Str_Launcher_DropFilesHint}"
+                                       Foreground="{DynamicResource TextPrimary}"
+                                       FontFamily="Segoe UI, Microsoft YaHei UI"
+                                       FontSize="13"
+                                       FontWeight="Medium"
+                                       VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Border>
                 </Border>
 
                 <!-- Row 5: Bottom Bar (Selectors + Monochrome Launch Buttons) -->

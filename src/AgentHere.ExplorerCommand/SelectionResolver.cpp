@@ -84,8 +84,12 @@ HRESULT GetExplorerDirectory(IUnknown* site, std::wstring& path) noexcept
     return SUCCEEDED(result) ? GetFileSystemPath(folderItem.get(), path) : result;
 }
 
-HRESULT GetSelectedPaths(IShellItemArray* selectedItems, std::vector<std::wstring>& paths) noexcept
+HRESULT GetSelectedPaths(
+    IShellItemArray* selectedItems,
+    std::vector<std::wstring>& paths,
+    DWORD& totalSelectedCount) noexcept
 {
+    totalSelectedCount = 0;
     if (selectedItems == nullptr)
     {
         return S_OK;
@@ -98,6 +102,7 @@ HRESULT GetSelectedPaths(IShellItemArray* selectedItems, std::vector<std::wstrin
         return result;
     }
 
+    totalSelectedCount = count;
     count = min(count, MaximumSelectedPathCount);
     paths.reserve(count);
     for (DWORD index = 0; index < count; ++index)
@@ -164,7 +169,10 @@ HRESULT ResolveSelectionContext(
             static_cast<void>(IUnknown_GetWindow(site, &context.explorerWindow));
         }
 
-        HRESULT result = GetSelectedPaths(selectedItems, context.selectedPaths);
+        HRESULT result = GetSelectedPaths(
+            selectedItems,
+            context.selectedPaths,
+            context.totalSelectedCount);
         if (FAILED(result))
         {
             return result;
@@ -190,6 +198,7 @@ HRESULT ResolveSelectionContext(
         if (treatAsDirectoryBackground)
         {
             context.selectedPaths.clear();
+            context.totalSelectedCount = 0;
         }
 
         return context.workingDirectory.empty() ? HRESULT_FROM_WIN32(ERROR_PATH_NOT_FOUND) : S_OK;

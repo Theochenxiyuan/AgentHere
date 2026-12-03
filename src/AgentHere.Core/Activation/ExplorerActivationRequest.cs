@@ -17,4 +17,5 @@ public sealed record ExplorerActivationRequest(
     ScreenPoint? CursorPosition,
     long ExplorerWindowHandle,
     string InvocationKind,
-    DateTimeOffset Timestamp);
+    DateTimeOffset Timestamp,
+    int? TotalSelectedCount = null);

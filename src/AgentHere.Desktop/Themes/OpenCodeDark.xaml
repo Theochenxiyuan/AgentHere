@@ -62,6 +62,9 @@
     <SolidColorBrush x:Key="DesktopBadgeBg" Color="#2038BDF8" />
     <SolidColorBrush x:Key="DesktopBadgeBorder" Color="#4538BDF8" />
     <SolidColorBrush x:Key="DesktopBadgeFg" Color="#FF7DD3FC" />
+    <SolidColorBrush x:Key="WarningBg" Color="#24F59E0B" />
+    <SolidColorBrush x:Key="WarningBorder" Color="#52F59E0B" />
+    <SolidColorBrush x:Key="WarningFg" Color="#FFFCD34D" />
     <SolidColorBrush x:Key="DangerBg" Color="#26EF4444" />
     <SolidColorBrush x:Key="DangerBorder" Color="#59EF4444" />
     <SolidColorBrush x:Key="DangerFg" Color="#FFFCA5A5" />

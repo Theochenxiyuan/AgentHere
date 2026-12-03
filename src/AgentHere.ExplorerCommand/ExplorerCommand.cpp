@@ -6,12 +6,68 @@
 #include <shlwapi.h>
 
 #include <atomic>
+#include <cwctype>
 #include <memory>
 #include <new>
 #include <string>
 
 namespace
 {
+constexpr wchar_t DefaultMenuTitle[] = L"Ask Agent Here";
+constexpr wchar_t SettingsRegistrySubKey[] = L"Software\\AgentHere";
+constexpr wchar_t ContextMenuTitleValueName[] = L"ContextMenuTitle";
+constexpr size_t MaxContextMenuTitleLength = 64;
+
+std::wstring LoadCustomMenuTitle()
+{
+    wchar_t buffer[128]{};
+    DWORD byteCount = sizeof(buffer);
+    const LSTATUS status = RegGetValueW(
+        HKEY_CURRENT_USER,
+        SettingsRegistrySubKey,
+        ContextMenuTitleValueName,
+        RRF_RT_REG_SZ,
+        nullptr,
+        buffer,
+        &byteCount);
+    if (status != ERROR_SUCCESS || byteCount < sizeof(wchar_t))
+    {
+        return DefaultMenuTitle;
+    }
+
+    buffer[ARRAYSIZE(buffer) - 1] = L'\0';
+    std::wstring value(buffer);
+
+    size_t start = 0;
+    while (start < value.size() && std::iswspace(value[start]) != 0)
+    {
+        ++start;
+    }
+
+    size_t end = value.size();
+    while (end > start && std::iswspace(value[end - 1]) != 0)
+    {
+        --end;
+    }
+
+    value = value.substr(start, end - start);
+    if (value.empty())
+    {
+        return DefaultMenuTitle;
+    }
+
+    if (value.size() > MaxContextMenuTitleLength)
+    {
+        value.resize(MaxContextMenuTitleLength);
+        while (!value.empty() && std::iswspace(value.back()) != 0)
+        {
+            value.pop_back();
+        }
+    }
+
+    return value.empty() ? DefaultMenuTitle : value;
+}
+
 class ExplorerCommand final : public IExplorerCommand, public IObjectWithSite, public IInitializeCommand
 {
 public:
@@ -75,7 +131,8 @@ public:
             return E_POINTER;
         }
 
-        return SHStrDupW(L"Ask Agent Here", title);
+        const std::wstring customTitle = LoadCustomMenuTitle();
+        return SHStrDupW(customTitle.c_str(), title);
     }
 
     IFACEMETHODIMP GetIcon(IShellItemArray*, PWSTR* icon) override

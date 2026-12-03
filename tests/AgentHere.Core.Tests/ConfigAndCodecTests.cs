@@ -435,6 +435,49 @@ public sealed class ConfigAndCodecTests : IDisposable
         Assert.Equal(@"D:\Projects\demo", decoded.WorkingDirectory);
         Assert.Equal([@"D:\Projects\demo\a.txt"], decoded.SelectedPaths);
         Assert.Equal(640, decoded.CursorPosition?.X);
+        Assert.Null(decoded.TotalSelectedCount);
+    }
+
+    [Fact]
+    public void ActivationCodec_RoundTripsTotalSelectedCountAndRejectsNegative()
+    {
+        var request = new ExplorerActivationRequest(
+            ProtocolVersion: 1,
+            RequestId: Guid.NewGuid(),
+            WorkingDirectory: @"D:\Projects\demo",
+            SelectedPaths: [@"D:\Projects\demo\a.txt"],
+            CursorPosition: null,
+            ExplorerWindowHandle: 0,
+            InvocationKind: "Selection",
+            Timestamp: DateTimeOffset.UtcNow,
+            TotalSelectedCount: 85);
+
+        var bytes = ExplorerActivationCodec.Serialize(request);
+        var decoded = ExplorerActivationCodec.Deserialize(bytes);
+
+        Assert.Equal(85, decoded.TotalSelectedCount);
+
+        var invalid = request with { TotalSelectedCount = -1 };
+        Assert.Throws<InvalidDataException>(() => ExplorerActivationValidator.Normalize(invalid));
+    }
+
+    [Fact]
+    public void ContextMenuTitle_NormalizesAndPersists()
+    {
+        Assert.Null(AppSettings.NormalizeContextMenuTitle(null));
+        Assert.Null(AppSettings.NormalizeContextMenuTitle("   "));
+        Assert.Equal("问问 AI", AppSettings.NormalizeContextMenuTitle("  问问 AI  "));
+        Assert.Equal(64, AppSettings.NormalizeContextMenuTitle(new string('A', 80))!.Length);
+
+        var store = new LauncherConfigStore(_tempDir, new WindowsCommandShimResolver(new FakeEnv()));
+        var saved = store.SaveAll(
+            DefaultConfigFactory.CreateDefaultTemplates(),
+            DefaultConfigFactory.CreateDefaultSettings() with
+            {
+                ContextMenuTitle = "问问 AI",
+            });
+
+        Assert.Equal("问问 AI", saved.Settings.ContextMenuTitle);
     }
 
     public void Dispose()

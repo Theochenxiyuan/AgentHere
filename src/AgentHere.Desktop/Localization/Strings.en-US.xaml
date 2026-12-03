@@ -14,6 +14,8 @@
     <sys:String x:Key="Str_Launcher_Menu_Settings">Settings...</sys:String>
     <sys:String x:Key="Str_Launcher_Menu_Exit">Quit App</sys:String>
     <sys:String x:Key="Str_Launcher_RemoveItemToolTip">Remove item</sys:String>
+    <sys:String x:Key="Str_Launcher_DropFilesHint">Drop files or folders to add</sys:String>
+    <sys:String x:Key="Str_Launcher_SelectionTruncated">Too many items selected; loaded the first {0} of {1} items.</sys:String>
     <sys:String x:Key="Str_Launcher_PromptPlaceholder">Enter a prompt, or type / for templates…</sys:String>
     <sys:String x:Key="Str_Launcher_TargetDropdownToolTip">Switch Agent (Tab)</sys:String>
     <sys:String x:Key="Str_Launcher_LaunchModeDropdownToolTip">Switch launch mode (Alt+L)</sys:String>
@@ -264,6 +266,26 @@
     <sys:String x:Key="Str_Settings_General_Exit_AutoClose">Auto-close</sys:String>
     <sys:String x:Key="Str_Settings_General_Exit_AutoCloseToolTip">Exit immediately without pausing and follow terminal close behavior</sys:String>
     <sys:String x:Key="Str_Settings_General_HideOnDeactivate_Title">Hide launcher on focus loss</sys:String>
+    <sys:String x:Key="Str_Settings_General_ExplorerIntegration_Title">Context menu integration</sys:String>
+    <sys:String x:Key="Str_Settings_General_ExplorerIntegration_Badge_Ready">Ready</sys:String>
+    <sys:String x:Key="Str_Settings_General_ExplorerIntegration_Badge_Mismatch">Path mismatch</sys:String>
+    <sys:String x:Key="Str_Settings_General_ExplorerIntegration_Badge_NotRegistered">Not registered</sys:String>
+    <sys:String x:Key="Str_Settings_General_ExplorerIntegration_Badge_MissingFiles">Missing files</sys:String>
+    <sys:String x:Key="Str_Settings_General_ExplorerIntegration_Desc_Ready">Context menu integration is registered.</sys:String>
+    <sys:String x:Key="Str_Settings_General_ExplorerIntegration_Desc_Mismatch">Registered to a different folder. Re-register to point here.</sys:String>
+    <sys:String x:Key="Str_Settings_General_ExplorerIntegration_Desc_NotRegistered">Not yet registered in File Explorer.</sys:String>
+    <sys:String x:Key="Str_Settings_General_ExplorerIntegration_Desc_MissingFiles">Integration files were not found in the current folder.</sys:String>
+    <sys:String x:Key="Str_Settings_General_ExplorerIntegration_Recheck">Recheck</sys:String>
+    <sys:String x:Key="Str_Settings_General_ExplorerIntegration_Repair">Repair</sys:String>
+    <sys:String x:Key="Str_Settings_General_ExplorerIntegration_Register">Register</sys:String>
+    <sys:String x:Key="Str_Settings_General_ExplorerIntegration_Repairing">Working…</sys:String>
+    <sys:String x:Key="Str_Settings_General_ExplorerIntegration_RestartExplorer">Restart Explorer</sys:String>
+    <sys:String x:Key="Str_Settings_General_ExplorerIntegration_RestartConfirmTitle">Restart File Explorer</sys:String>
+    <sys:String x:Key="Str_Settings_General_ExplorerIntegration_RestartConfirmMessage">Restarting File Explorer refreshes the context menu and closes open folder windows. Continue?</sys:String>
+    <sys:String x:Key="Str_Settings_General_ExplorerIntegration_RestartConfirmAction">Restart now</sys:String>
+    <sys:String x:Key="Str_Settings_General_ContextMenuTitle_Title">Context menu title</sys:String>
+    <sys:String x:Key="Str_Settings_General_ContextMenuTitle_Desc">Customize the label shown in the File Explorer context menu. Leave blank for default.</sys:String>
+    <sys:String x:Key="Str_Settings_General_ContextMenuTitle_Placeholder">Ask Agent Here (default)</sys:String>
     <sys:String x:Key="Str_Settings_General_HideOnDeactivate_Desc">When turned off, the launcher stays visible when clicking other windows.</sys:String>
     <sys:String x:Key="Str_Settings_General_ShowTray_Title">Show system tray icon</sys:String>
     <sys:String x:Key="Str_Settings_General_ShowTray_Desc">The app continues running in the background when hidden.</sys:String>
@@ -300,6 +322,15 @@
     <sys:String x:Key="Str_Settings_Status_TerminalProbeNotFound">Target executable not found</sys:String>
     <sys:String x:Key="Str_Settings_Status_ExitChanged">✓ Non-interactive exit set to "{0}"</sys:String>
     <sys:String x:Key="Str_Settings_Status_Reloaded">✓ Reloaded configuration from disk</sys:String>
+    <sys:String x:Key="Str_Settings_Status_ContextMenuTitleSaved">✓ Saved context menu title</sys:String>
+    <sys:String x:Key="Str_Settings_Status_ContextMenuTitleDiscarded">Discarded context menu title edits</sys:String>
+    <sys:String x:Key="Str_Settings_Status_ExplorerIntegrationChecked">✓ Refreshed context menu status</sys:String>
+    <sys:String x:Key="Str_Settings_Status_ExplorerIntegrationRepaired">✓ Context menu registered. Restart File Explorer if it does not appear immediately.</sys:String>
+    <sys:String x:Key="Str_Settings_Status_ExplorerIntegrationRepairFailed">Registration failed: {0}</sys:String>
+    <sys:String x:Key="Str_Settings_Status_ExplorerIntegrationDevMode">Enable Windows Developer Mode or app sideloading in Settings and try again.</sys:String>
+    <sys:String x:Key="Str_Settings_Status_ExplorerIntegrationMissingFiles">Context menu registration files are missing in the current folder.</sys:String>
+    <sys:String x:Key="Str_Settings_Status_ExplorerRestarted">✓ Restarted File Explorer</sys:String>
+    <sys:String x:Key="Str_Settings_Status_ExplorerRestartFailed">Failed to restart File Explorer: {0}</sys:String>
 
     <!-- Execution & Discovery Messages -->
     <sys:String x:Key="Str_Discovery_Source_LocalService">local OpenCode service</sys:String>

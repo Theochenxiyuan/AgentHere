@@ -107,6 +107,7 @@ public partial class App : System.Windows.Application
             _themeManager.ApplyMode(_config.Settings.ThemeMode);
 
             AutoStartRegistration.Sync(_config.Settings.AutoStart);
+            ContextMenuTitleRegistration.Sync(_config.Settings.ContextMenuTitle);
 
             _launcherWindow = new PromptLauncherWindow(
                 themeManager: _themeManager,
@@ -121,7 +122,7 @@ public partial class App : System.Windows.Application
             _launcherWindow.PrewarmHidden();
 
             _trayIcon = new TrayIconController(
-                languageManager: _languageManager,
+                themeManager: _themeManager,
                 onOpenSettings: OpenSettingsWindow,
                 onExit: ExitApplication,
                 onActivateQuickLaunch: () => _launcherWindow?.ShowQuickLaunch(
@@ -562,6 +563,7 @@ public partial class App : System.Windows.Application
         _languageManager?.ApplyMode(snapshot.Settings.Language);
         _themeManager?.ApplyMode(snapshot.Settings.ThemeMode);
         AutoStartRegistration.Sync(snapshot.Settings.AutoStart);
+        ContextMenuTitleRegistration.Sync(snapshot.Settings.ContextMenuTitle);
         _trayIcon?.SetVisible(snapshot.Settings.ShowTrayIcon);
         _launcherWindow?.ApplyConfig(snapshot);
     }

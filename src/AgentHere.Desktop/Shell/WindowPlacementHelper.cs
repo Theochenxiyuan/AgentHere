@@ -121,6 +121,60 @@ internal static partial class WindowPlacementHelper
         }
     }
 
+    public static void PlaceContextMenuNearCursor(Window window)
+    {
+        if (!GetCursorPos(out var cursor))
+        {
+            cursor = new NativePoint();
+        }
+
+        var monitor = MonitorFromPoint(cursor, MonitorDefaultToNearest);
+        var info = new MonitorInfo { Size = Marshal.SizeOf<MonitorInfo>() };
+        if (!GetMonitorInfo(monitor, ref info))
+        {
+            return;
+        }
+
+        var dpi = GetMonitorDpi(monitor);
+        var scale = dpi / 96d;
+        var logicalWidth = window.ActualWidth > 0 ? window.ActualWidth : 180;
+        var logicalHeight = window.ActualHeight > 0 ? window.ActualHeight : 100;
+        var pixelWidth = Math.Max(1, (int)Math.Round(logicalWidth * scale));
+        var pixelHeight = Math.Max(1, (int)Math.Round(logicalHeight * scale));
+        var shadowPad = (int)Math.Round(10 * scale);
+        var gap = (int)Math.Round(6 * scale);
+
+        // Prefer opening above and aligned to cursor horizontally (standard Windows 11 tray behavior).
+        var preferredX = cursor.X - shadowPad;
+        if (preferredX + pixelWidth > info.Work.Right + shadowPad)
+        {
+            preferredX = cursor.X - pixelWidth + shadowPad;
+        }
+
+        var aboveY = cursor.Y - pixelHeight + shadowPad - gap;
+        var belowY = cursor.Y - shadowPad + gap;
+        var preferredY = aboveY >= info.Work.Top - shadowPad ? aboveY : belowY;
+
+        var minX = info.Work.Left - shadowPad;
+        var maxX = Math.Max(minX, info.Work.Right - pixelWidth + shadowPad);
+        var minY = info.Work.Top - shadowPad;
+        var maxY = Math.Max(minY, info.Work.Bottom - pixelHeight + shadowPad);
+
+        var x = Math.Clamp(preferredX, minX, maxX);
+        var y = Math.Clamp(preferredY, minY, maxY);
+
+        var handle = new WindowInteropHelper(window).Handle;
+        if (handle != IntPtr.Zero)
+        {
+            _ = SetWindowPos(handle, IntPtr.Zero, x, y, 0, 0, SwpNoSize | SwpNoZOrder | SwpNoActivate);
+        }
+        else
+        {
+            window.Left = x / scale;
+            window.Top = y / scale;
+        }
+    }
+
     public static void ForceForeground(Window window)
     {
         var handle = new WindowInteropHelper(window).Handle;

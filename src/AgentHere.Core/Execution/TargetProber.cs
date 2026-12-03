@@ -34,6 +34,8 @@ public sealed class TargetProber
         _protocolLocator = protocolLocator ?? NullProtocolCommandLocator.Instance;
     }
 
+    public void RefreshEnvironment() => _shimResolver.RefreshEnvironment();
+
     public CommandProbeResult Probe(TargetProfile target, string? executableOverride = null)
     {
         ArgumentNullException.ThrowIfNull(target);

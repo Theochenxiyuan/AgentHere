@@ -54,10 +54,11 @@ foreach ($package in $existingPackages) {
 
 New-Item -ItemType Directory -Path $artifactsRoot -Force | Out-Null
 if (Test-Path -LiteralPath $stagingDirectory) {
-    Remove-Item -LiteralPath $stagingDirectory -Recurse -Force
+    Get-ChildItem -LiteralPath $stagingDirectory -Force | Remove-Item -Recurse -Force
 }
-
-New-Item -ItemType Directory -Path $stagingDirectory -Force | Out-Null
+else {
+    New-Item -ItemType Directory -Path $stagingDirectory -Force | Out-Null
+}
 Copy-Item -Path (Join-Path $desktopOutput '*') -Destination $stagingDirectory -Recurse -Force
 Copy-Item -LiteralPath (Join-Path $nativeOutput 'AgentHere.ExplorerCommand.dll') -Destination $stagingDirectory -Force
 Copy-Item -LiteralPath (Join-Path $nativeOutput 'AgentHere.ico') -Destination $stagingDirectory -Force

@@ -44,6 +44,7 @@ public partial class SettingsWindow : Window
     private readonly DispatcherTimer _sidebarStatusClearTimer;
 
     private string? _lastTargetId;
+    private string? _committedContextMenuTitle;
     private string _selectedThemeMode = AppThemeModes.System;
     private string _selectedLanguageMode = AppLanguageModes.System;
     private string _selectedLauncherPlacementMode = LauncherPlacementModes.AnchorCenter;
@@ -59,6 +60,8 @@ public partial class SettingsWindow : Window
     private int _activeTabIndex;
     private bool _suppressFormEvents;
     private bool _isSyncingModels;
+    private bool _isRepairingExplorerIntegration;
+    private ExplorerIntegrationStatus? _explorerIntegrationStatus;
     private bool _restoreMaximizedOnSourceInit;
     private string? _activeModelSectionPresetId;
     private string? _activeDiscoveryFixedGroupName;
@@ -205,6 +208,7 @@ public partial class SettingsWindow : Window
 
         UpdatePresetDetail();
         UpdateTemplateEditor();
+        RenderExplorerIntegrationStatus();
         UpdateTerminalProbeBanners();
         RefreshLocalizedComboBoxes();
     }
@@ -243,6 +247,7 @@ public partial class SettingsWindow : Window
         try
         {
             _lastTargetId = snapshot.Settings.LastTargetId;
+            _committedContextMenuTitle = AppSettings.NormalizeContextMenuTitle(snapshot.Settings.ContextMenuTitle);
             _customTargetCount = snapshot.CustomTargets.Count;
             _selectedThemeMode = AppThemeModes.Normalize(snapshot.Settings.ThemeMode);
             _selectedLanguageMode = AppLanguageModes.Normalize(snapshot.Settings.Language);
@@ -277,6 +282,7 @@ public partial class SettingsWindow : Window
             SelectComboBoxByTag(WtWindowBehaviorComboBox, _selectedTerminalWindowBehavior);
             SelectComboBoxByTag(NonInteractiveExitComboBox, _selectedNonInteractiveExitBehavior);
 
+            ContextMenuTitleBox.Text = _committedContextMenuTitle ?? string.Empty;
             HideOnDeactivateToggle.IsChecked = snapshot.Settings.HideOnDeactivate;
             ShowTrayToggle.IsChecked = snapshot.Settings.ShowTrayIcon;
             AutoStartToggle.IsChecked = snapshot.Settings.AutoStart;
@@ -315,6 +321,8 @@ public partial class SettingsWindow : Window
 
         UpdatePresetDetail();
         UpdateTemplateEditor();
+        UpdateContextMenuTitleControls();
+        RefreshExplorerIntegrationStatus();
         UpdateTerminalSectionState();
         UpdateTerminalProbeBanners();
     }
@@ -372,6 +380,7 @@ public partial class SettingsWindow : Window
             ShowTrayIcon = ShowTrayToggle.IsChecked == true,
             AutoStart = AutoStartToggle.IsChecked == true,
             HideOnDeactivate = HideOnDeactivateToggle.IsChecked == true,
+            ContextMenuTitle = _committedContextMenuTitle,
             ThemeMode = _selectedThemeMode,
             Language = _selectedLanguageMode,
             LauncherPlacementMode = _selectedLauncherPlacementMode,
@@ -1301,6 +1310,216 @@ public partial class SettingsWindow : Window
         SelectComboBoxByTag(comboBox, tag);
     }
 
+    private void RefreshExplorerIntegrationStatus()
+    {
+        _explorerIntegrationStatus = ExplorerIntegrationService.Inspect();
+        RenderExplorerIntegrationStatus();
+    }
+
+    private void RenderExplorerIntegrationStatus()
+    {
+        var status = _explorerIntegrationStatus ?? ExplorerIntegrationService.Inspect();
+        _explorerIntegrationStatus = status;
+
+        string badgeKey;
+        string descKey;
+        string bgResource;
+        string borderResource;
+        string fgResource;
+
+        switch (status.State)
+        {
+            case ExplorerIntegrationState.Registered:
+                badgeKey = "Str_Settings_General_ExplorerIntegration_Badge_Ready";
+                descKey = "Str_Settings_General_ExplorerIntegration_Desc_Ready";
+                bgResource = "SuccessBg";
+                borderResource = "SuccessBorder";
+                fgResource = "SuccessFg";
+                break;
+            case ExplorerIntegrationState.PathMismatch:
+                badgeKey = "Str_Settings_General_ExplorerIntegration_Badge_Mismatch";
+                descKey = "Str_Settings_General_ExplorerIntegration_Desc_Mismatch";
+                bgResource = "WarningBg";
+                borderResource = "WarningBorder";
+                fgResource = "WarningFg";
+                break;
+            case ExplorerIntegrationState.NotRegistered:
+                badgeKey = "Str_Settings_General_ExplorerIntegration_Badge_NotRegistered";
+                descKey = "Str_Settings_General_ExplorerIntegration_Desc_NotRegistered";
+                bgResource = "WarningBg";
+                borderResource = "WarningBorder";
+                fgResource = "WarningFg";
+                break;
+            default:
+                badgeKey = "Str_Settings_General_ExplorerIntegration_Badge_MissingFiles";
+                descKey = "Str_Settings_General_ExplorerIntegration_Desc_MissingFiles";
+                bgResource = "NeutralBadgeBg";
+                borderResource = "NeutralBadgeBorder";
+                fgResource = "NeutralBadgeFg";
+                break;
+        }
+
+        ExplorerIntegrationBadge.SetResourceReference(Border.BackgroundProperty, bgResource);
+        ExplorerIntegrationBadge.SetResourceReference(Border.BorderBrushProperty, borderResource);
+        ExplorerIntegrationBadgeText.SetResourceReference(TextBlock.ForegroundProperty, fgResource);
+        ExplorerIntegrationBadgeText.Text = Loc.Get(badgeKey);
+        ExplorerIntegrationDescText.Text = Loc.Get(descKey);
+
+        RecheckExplorerIntegrationButton.IsEnabled = !_isRepairingExplorerIntegration;
+        RestartExplorerButton.IsEnabled = !_isRepairingExplorerIntegration;
+        RepairExplorerIntegrationButton.IsEnabled = !_isRepairingExplorerIntegration && status.CanRepair;
+        RepairExplorerIntegrationButton.Content = _isRepairingExplorerIntegration
+            ? Loc.Get("Str_Settings_General_ExplorerIntegration_Repairing")
+            : Loc.Get(status.State == ExplorerIntegrationState.NotRegistered
+                ? "Str_Settings_General_ExplorerIntegration_Register"
+                : "Str_Settings_General_ExplorerIntegration_Repair");
+    }
+
+    private void OnRecheckExplorerIntegrationClick(object sender, RoutedEventArgs e)
+    {
+        RefreshExplorerIntegrationStatus();
+        ShowSidebarStatus(Loc.Get("Str_Settings_Status_ExplorerIntegrationChecked"), isError: false);
+    }
+
+    private async void OnRepairExplorerIntegrationClick(object sender, RoutedEventArgs e)
+    {
+        if (_isRepairingExplorerIntegration)
+        {
+            return;
+        }
+
+        _isRepairingExplorerIntegration = true;
+        RenderExplorerIntegrationStatus();
+        try
+        {
+            var result = await ExplorerIntegrationService.RepairAsync();
+            RefreshExplorerIntegrationStatus();
+            if (result.Success)
+            {
+                ShowSidebarStatus(Loc.Get("Str_Settings_Status_ExplorerIntegrationRepaired"), isError: false);
+            }
+            else if (result.ErrorCode == "dev-mode-required")
+            {
+                ShowSidebarStatus(Loc.Get("Str_Settings_Status_ExplorerIntegrationDevMode"), isError: true);
+            }
+            else if (result.ErrorCode == "missing-files")
+            {
+                ShowSidebarStatus(Loc.Get("Str_Settings_Status_ExplorerIntegrationMissingFiles"), isError: true);
+            }
+            else
+            {
+                ShowSidebarStatus(
+                    Loc.Format("Str_Settings_Status_ExplorerIntegrationRepairFailed", result.ErrorDetail ?? string.Empty),
+                    isError: true);
+            }
+        }
+        finally
+        {
+            _isRepairingExplorerIntegration = false;
+            RenderExplorerIntegrationStatus();
+        }
+    }
+
+    private void OnRestartExplorerClick(object sender, RoutedEventArgs e)
+    {
+        ShowConfirmModal(
+            title: Loc.Get("Str_Settings_General_ExplorerIntegration_RestartConfirmTitle"),
+            message: Loc.Get("Str_Settings_General_ExplorerIntegration_RestartConfirmMessage"),
+            actionText: Loc.Get("Str_Settings_General_ExplorerIntegration_RestartConfirmAction"),
+            onConfirm: () => _ = RestartExplorerCoreAsync());
+    }
+
+    private async Task RestartExplorerCoreAsync()
+    {
+        if (_isRepairingExplorerIntegration)
+        {
+            return;
+        }
+
+        _isRepairingExplorerIntegration = true;
+        RenderExplorerIntegrationStatus();
+        try
+        {
+            await ExplorerIntegrationService.RestartExplorerAsync();
+            ShowSidebarStatus(Loc.Get("Str_Settings_Status_ExplorerRestarted"), isError: false);
+        }
+        catch (Exception exception)
+        {
+            ShowSidebarStatus(Loc.Format("Str_Settings_Status_ExplorerRestartFailed", exception.Message), isError: true);
+        }
+        finally
+        {
+            _isRepairingExplorerIntegration = false;
+            RenderExplorerIntegrationStatus();
+        }
+    }
+
+    private void OnContextMenuTitleDraftChanged(object sender, TextChangedEventArgs e)
+    {
+        if (_suppressFormEvents)
+        {
+            return;
+        }
+
+        UpdateContextMenuTitleControls();
+    }
+
+    private void OnDiscardContextMenuTitleClick(object sender, RoutedEventArgs e)
+    {
+        _suppressFormEvents = true;
+        try
+        {
+            ContextMenuTitleBox.Text = _committedContextMenuTitle ?? string.Empty;
+        }
+        finally
+        {
+            _suppressFormEvents = false;
+        }
+
+        UpdateContextMenuTitleControls();
+        ShowSidebarStatus(Loc.Get("Str_Settings_Status_ContextMenuTitleDiscarded"), isError: false);
+    }
+
+    private void OnSaveContextMenuTitleClick(object sender, RoutedEventArgs e)
+    {
+        var normalized = AppSettings.NormalizeContextMenuTitle(ContextMenuTitleBox.Text);
+        if (string.Equals(normalized, AppSettings.DefaultContextMenuTitle, StringComparison.Ordinal))
+        {
+            normalized = null;
+        }
+
+        _committedContextMenuTitle = normalized;
+        _suppressFormEvents = true;
+        try
+        {
+            ContextMenuTitleBox.Text = _committedContextMenuTitle ?? string.Empty;
+        }
+        finally
+        {
+            _suppressFormEvents = false;
+        }
+
+        UpdateContextMenuTitleControls();
+        _ = PersistSettings(Loc.Get("Str_Settings_Status_ContextMenuTitleSaved"));
+    }
+
+    private void UpdateContextMenuTitleControls()
+    {
+        var draftNormalized = AppSettings.NormalizeContextMenuTitle(ContextMenuTitleBox.Text);
+        if (string.Equals(draftNormalized, AppSettings.DefaultContextMenuTitle, StringComparison.Ordinal))
+        {
+            draftNormalized = null;
+        }
+
+        ContextMenuTitlePlaceholder.Visibility = string.IsNullOrEmpty(ContextMenuTitleBox.Text)
+            ? Visibility.Visible
+            : Visibility.Collapsed;
+
+        var isDirty = !string.Equals(draftNormalized, _committedContextMenuTitle, StringComparison.Ordinal);
+        DiscardContextMenuTitleButton.IsEnabled = isDirty;
+        SaveContextMenuTitleButton.IsEnabled = isDirty;
+    }
+
     private void OnGeneralToggleClick(object sender, RoutedEventArgs e)
     {
         if (_suppressFormEvents)
@@ -1411,6 +1630,7 @@ public partial class SettingsWindow : Window
 
     private void OnRedetectAllPresetsClick(object sender, RoutedEventArgs e)
     {
+        _targetProber.RefreshEnvironment();
         var detectedCount = 0;
         foreach (var item in _presets)
         {
@@ -2325,6 +2545,10 @@ public partial class SettingsWindow : Window
             else if (_activeTabIndex == 1 && SaveTemplateButton.IsEnabled)
             {
                 OnSaveTemplateClick(sender, e);
+            }
+            else if (_activeTabIndex == 2 && SaveContextMenuTitleButton.IsEnabled)
+            {
+                OnSaveContextMenuTitleClick(sender, e);
             }
             else if (_activeTabIndex == 4)
             {

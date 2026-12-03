@@ -566,4 +566,17 @@ public sealed class ShimAndCommandBuilderTests
             new InvocationPayload(@"D:\Work\demo", [], "ignored", "claude", LaunchMode.OpenAgent, ModelId: "haiku", CliLaunchModeId: "interactive"));
         Assert.Equal(["--model", "haiku"], claudeOpenOnly.Arguments);
     }
+
+    [Fact]
+    public void EnvironmentPathMerger_MergesAndDeduplicatesCaseInsensitively()
+    {
+        var merged = EnvironmentPathMerger.Merge(
+            @"C:\Windows\System32; C:\Tools\ ;""D:\Apps\Bin""",
+            @"c:\tools;C:\Users\demo\.local\bin;;",
+            @"D:\Apps\Bin\;C:\Custom\Extra");
+
+        Assert.Equal(
+            @"C:\Windows\System32;C:\Tools\;D:\Apps\Bin;C:\Users\demo\.local\bin;C:\Custom\Extra",
+            merged);
+    }
 }
