@@ -29,6 +29,7 @@ public partial class App : System.Windows.Application
     private TerminalHostProber? _terminalHostProber;
     private TerminalLauncher? _terminalLauncher;
     private HerdrTerminalLauncher? _herdrTerminalLauncher;
+    private KeroTerminalLauncher? _keroTerminalLauncher;
     private OpenCodeDesktopLauncher? _openCodeDesktopLauncher;
     private OpenChamberDesktopLauncher? _openChamberDesktopLauncher;
     private DesktopDeepLinkLauncher? _desktopDeepLinkLauncher;
@@ -93,6 +94,7 @@ public partial class App : System.Windows.Application
             _configStore = new LauncherConfigStore(shimResolver: shimResolver, protocolLocator: protocolLocator);
             _terminalLauncher = new TerminalLauncher(shimResolver, _terminalHostProber);
             _herdrTerminalLauncher = new HerdrTerminalLauncher(_terminalHostProber, shimResolver);
+            _keroTerminalLauncher = new KeroTerminalLauncher(_terminalHostProber, shimResolver);
             _openCodeDesktopLauncher = new OpenCodeDesktopLauncher(_targetProber);
             _openChamberDesktopLauncher = new OpenChamberDesktopLauncher(_targetProber);
             _desktopDeepLinkLauncher = new DesktopDeepLinkLauncher(_targetProber);
@@ -227,6 +229,22 @@ public partial class App : System.Windows.Application
                 TerminalHostModes.AgentEnvironment,
                 StringComparison.OrdinalIgnoreCase))
         {
+            var agentEnv = AgentTerminalEnvironments.Normalize(_config.Settings.AgentTerminalEnvironment);
+            if (string.Equals(agentEnv, AgentTerminalEnvironments.Kero, StringComparison.OrdinalIgnoreCase))
+            {
+                if (_keroTerminalLauncher is not null)
+                {
+                    await _keroTerminalLauncher.LaunchAsync(
+                        target,
+                        effectivePayload,
+                        _config.Templates,
+                        _config.Settings,
+                        _languageManager?.EffectiveLanguage);
+                }
+
+                return;
+            }
+
             if (_herdrTerminalLauncher is not null)
             {
                 await _herdrTerminalLauncher.LaunchAsync(

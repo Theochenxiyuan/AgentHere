@@ -237,8 +237,11 @@
     <sys:String x:Key="Str_Settings_Terminal_AgentEnv_Title">Agent environment</sys:String>
     <sys:String x:Key="Str_Settings_Terminal_HerdrPath_Label">Executable path override (optional)</sys:String>
     <sys:String x:Key="Str_Settings_Terminal_HerdrPath_Placeholder">Leave blank to auto-detect herdr-app.exe</sys:String>
+    <sys:String x:Key="Str_Settings_Terminal_KeroPath_Placeholder">Leave blank to auto-detect Kero.exe / kero.exe</sys:String>
     <sys:String x:Key="Str_Settings_Terminal_Probe_HerdrNotFound">Herdr not detected. Install it or specify herdr-app.exe</sys:String>
     <sys:String x:Key="Str_Settings_Terminal_Probe_HerdrOverrideNotFound">Specified Herdr executable not found: {0}</sys:String>
+    <sys:String x:Key="Str_Settings_Terminal_Probe_KeroNotFound">Kero not detected. Install it or specify Kero.exe / kero.exe</sys:String>
+    <sys:String x:Key="Str_Settings_Terminal_Probe_KeroOverrideNotFound">Specified Kero executable not found: {0}</sys:String>
     <sys:String x:Key="Str_Settings_Terminal_HerdrOpen_Title">Herdr open behavior</sys:String>
     <sys:String x:Key="Str_Settings_Terminal_HerdrOpen_ReuseSpaceTab">Reuse space tab</sys:String>
     <sys:String x:Key="Str_Settings_Terminal_HerdrOpen_ReuseSpaceTabToolTip">Open a new tab in a matching folder space, or create a new space</sys:String>
@@ -288,6 +291,8 @@
     <sys:String x:Key="Str_Settings_Status_TerminalPathSaved">✓ Saved terminal path settings</sys:String>
     <sys:String x:Key="Str_Settings_Status_TerminalPathDiscarded">Discarded terminal path edits</sys:String>
     <sys:String x:Key="Str_Settings_Status_AgentEnvChanged">✓ Agent environment set to "{0}"</sys:String>
+    <sys:String x:Key="Str_Settings_Status_AgentEnvPathSaved">✓ Saved {0} path settings</sys:String>
+    <sys:String x:Key="Str_Settings_Status_AgentEnvPathDiscarded">Discarded {0} path edits</sys:String>
     <sys:String x:Key="Str_Settings_Status_HerdrPathSaved">✓ Saved Herdr path settings</sys:String>
     <sys:String x:Key="Str_Settings_Status_HerdrPathDiscarded">Discarded Herdr path edits</sys:String>
     <sys:String x:Key="Str_Settings_Status_HerdrOpenChanged">✓ Herdr open mode set to "{0}"</sys:String>
@@ -336,4 +341,8 @@
     <sys:String x:Key="Str_Terminal_Err_HerdrCannotStart">Unable to start Herdr.</sys:String>
     <sys:String x:Key="Str_Terminal_Err_HerdrStartTimeout">Timed out waiting for Herdr to become ready. Please open Herdr and try again.</sys:String>
     <sys:String x:Key="Str_Terminal_Err_HerdrCommandFailed">Herdr failed to open session: {0}</sys:String>
+    <sys:String x:Key="Str_Terminal_Err_KeroOverrideNotFound">Specified Kero executable not found: {0}</sys:String>
+    <sys:String x:Key="Str_Terminal_Err_KeroNotDetected">Kero was not detected. Install it or specify Kero.exe / kero.exe in Settings → Terminal.</sys:String>
+    <sys:String x:Key="Str_Terminal_Err_KeroCannotStart">Unable to start Kero.</sys:String>
+    <sys:String x:Key="Str_Terminal_Err_KeroCommandFailed">Kero failed to open session: {0}</sys:String>
 </ResourceDictionary>

@@ -318,9 +318,15 @@ public static class ClassicTerminalTypes
 public static class AgentTerminalEnvironments
 {
     public const string Herdr = "herdr";
+    public const string Kero = "kero";
 
     public static string Normalize(string? value)
     {
+        if (string.Equals(value, Kero, StringComparison.OrdinalIgnoreCase))
+        {
+            return Kero;
+        }
+
         return Herdr;
     }
 }

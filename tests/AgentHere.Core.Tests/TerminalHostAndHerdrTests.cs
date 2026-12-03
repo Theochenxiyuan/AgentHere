@@ -166,6 +166,62 @@ public sealed class TerminalHostAndHerdrTests
     }
 
     [Fact]
+    public void KeroCommandBuilder_BuildsNewSessionArgumentsWithoutExplicitName()
+    {
+        var payload = new ExecutionPayload(
+            Cwd: @"D:\Work\demo",
+            FileName: @"C:\Tools\claude.exe",
+            Arguments: ["--model", "sonnet", "--", "修复 \"bug\"\n第二行"],
+            TargetDisplayName: "Claude Code");
+
+        var args = KeroCommandBuilder.BuildNewSessionArguments(payload);
+
+        Assert.Equal(
+            [
+                "new",
+                "--dir", @"D:\Work\demo",
+                "--focus",
+                "--",
+                @"C:\Tools\claude.exe",
+                "--model",
+                "sonnet",
+                "--",
+                "修复 \"bug\"\n第二行",
+            ],
+            args);
+        Assert.DoesNotContain("-n", args);
+        Assert.DoesNotContain("--name", args);
+    }
+
+    [Fact]
+    public void KeroCommandBuilder_ExtractsErrorMessageAndLinkTarget()
+    {
+        Assert.Equal("kerod is unreachable", KeroCommandBuilder.TryExtractErrorMessage("kero: kerod is unreachable\n"));
+        Assert.Equal("failed to start", KeroCommandBuilder.TryExtractErrorMessage("  failed to start  "));
+        Assert.Null(KeroCommandBuilder.TryExtractErrorMessage("   "));
+
+        Assert.Equal(["focus", "s_abc123"], KeroCommandBuilder.BuildFocusSessionArguments("  s_abc123  "));
+        Assert.Equal("s_abc123", KeroCommandBuilder.TryParseCreatedSessionId("  s_abc123\r\nextra  "));
+        Assert.Null(KeroCommandBuilder.TryParseCreatedSessionId("  \r\n "));
+
+        const string targetFile = "C:\\Users\\demo\\AppData\\Local\\Programs\\Kero\\Kero.exe\n102400\n1710000000\n";
+        Assert.Equal(
+            @"C:\Users\demo\AppData\Local\Programs\Kero\Kero.exe",
+            KeroCommandBuilder.TryReadTargetExecutableFromLinkFile(targetFile));
+        Assert.Null(KeroCommandBuilder.TryReadTargetExecutableFromLinkFile("  \r\n  "));
+    }
+
+    [Fact]
+    public void AgentTerminalEnvironments_NormalizesHerdrAndKero()
+    {
+        Assert.Equal(AgentTerminalEnvironments.Herdr, AgentTerminalEnvironments.Normalize(null));
+        Assert.Equal(AgentTerminalEnvironments.Herdr, AgentTerminalEnvironments.Normalize("herdr"));
+        Assert.Equal(AgentTerminalEnvironments.Herdr, AgentTerminalEnvironments.Normalize("unknown"));
+        Assert.Equal(AgentTerminalEnvironments.Kero, AgentTerminalEnvironments.Normalize("kero"));
+        Assert.Equal(AgentTerminalEnvironments.Kero, AgentTerminalEnvironments.Normalize("KERO"));
+    }
+
+    [Fact]
     public void ConfigStore_RoundTripsTerminalHostSettingsAndPathOverrides()
     {
         var tempDir = Path.Combine(Path.GetTempPath(), $"AgentHere_TerminalHostTests_{Guid.NewGuid():N}");
@@ -176,12 +232,13 @@ public sealed class TerminalHostAndHerdrTests
             {
                 TerminalHostMode = TerminalHostModes.AgentEnvironment,
                 ClassicTerminalType = ClassicTerminalTypes.Tabby,
-                AgentTerminalEnvironment = AgentTerminalEnvironments.Herdr,
+                AgentTerminalEnvironment = AgentTerminalEnvironments.Kero,
                 HerdrOpenBehavior = HerdrOpenBehaviors.NewSpace,
                 TerminalPathOverrides = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
                 {
                     [ClassicTerminalTypes.Tabby] = "  C:\\Tools\\Tabby.exe  ",
                     [AgentTerminalEnvironments.Herdr] = "  C:\\Apps\\herdr-app.exe  ",
+                    [AgentTerminalEnvironments.Kero] = "  C:\\Apps\\Kero\\Kero.exe  ",
                     [ClassicTerminalTypes.WezTerm] = "   ",
                 },
             };
@@ -191,10 +248,11 @@ public sealed class TerminalHostAndHerdrTests
 
             Assert.Equal(TerminalHostModes.AgentEnvironment, loaded.TerminalHostMode);
             Assert.Equal(ClassicTerminalTypes.Tabby, loaded.ClassicTerminalType);
-            Assert.Equal(AgentTerminalEnvironments.Herdr, loaded.AgentTerminalEnvironment);
+            Assert.Equal(AgentTerminalEnvironments.Kero, loaded.AgentTerminalEnvironment);
             Assert.Equal(HerdrOpenBehaviors.NewSpace, loaded.HerdrOpenBehavior);
             Assert.Equal(@"C:\Tools\Tabby.exe", loaded.GetTerminalPathOverride(ClassicTerminalTypes.Tabby));
             Assert.Equal(@"C:\Apps\herdr-app.exe", loaded.GetTerminalPathOverride(AgentTerminalEnvironments.Herdr));
+            Assert.Equal(@"C:\Apps\Kero\Kero.exe", loaded.GetTerminalPathOverride(AgentTerminalEnvironments.Kero));
             Assert.Null(loaded.GetTerminalPathOverride(ClassicTerminalTypes.WezTerm));
         }
         finally

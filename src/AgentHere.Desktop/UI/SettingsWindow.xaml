@@ -1523,6 +1523,8 @@
                                               SelectionChanged="OnAgentTerminalEnvSelectionChanged">
                                         <ComboBoxItem Tag="herdr"
                                                       Content="Herdr" />
+                                        <ComboBoxItem Tag="kero"
+                                                      Content="Kero" />
                                     </ComboBox>
                                 </Grid>
 
@@ -1537,8 +1539,8 @@
                                                TextWrapping="Wrap" />
                                 </Border>
 
-                                <!-- Herdr Path Override Form -->
-                                <StackPanel x:Name="HerdrPathFormSection" Margin="0,12,0,0">
+                                <!-- Agent Environment Path Override Form -->
+                                <StackPanel x:Name="AgentEnvPathFormSection" Margin="0,12,0,0">
                                     <TextBlock Style="{StaticResource FieldLabelStyle}"
                                                Text="{DynamicResource Str_Settings_Terminal_HerdrPath_Label}" />
                                     <Grid>
@@ -1550,11 +1552,11 @@
                                             <ColumnDefinition Width="Auto" />
                                         </Grid.ColumnDefinitions>
                                         <Grid Grid.Column="0">
-                                            <TextBox x:Name="HerdrExeOverrideBox"
+                                            <TextBox x:Name="AgentEnvExeOverrideBox"
                                                      Style="{StaticResource InputTextBoxStyle}"
                                                      FontFamily="Cascadia Mono, Consolas, Microsoft YaHei UI"
-                                                     TextChanged="OnHerdrPathDraftChanged" />
-                                            <TextBlock x:Name="HerdrExeOverridePlaceholder"
+                                                     TextChanged="OnAgentEnvPathDraftChanged" />
+                                            <TextBlock x:Name="AgentEnvExeOverridePlaceholder"
                                                        Text="{DynamicResource Str_Settings_Terminal_HerdrPath_Placeholder}"
                                                        Foreground="{DynamicResource TextMuted}"
                                                        FontSize="11.5"
@@ -1566,28 +1568,28 @@
                                                 Style="{StaticResource SecondaryButtonStyle}"
                                                 Content="{DynamicResource Str_Settings_Terminal_Browse}"
                                                 Padding="11,6"
-                                                Click="OnBrowseHerdrPathClick" />
+                                                Click="OnBrowseAgentEnvPathClick" />
                                         <Button Grid.Column="4"
                                                 Style="{StaticResource SecondaryButtonStyle}"
                                                 Content="{DynamicResource Str_Settings_Terminal_Probe}"
                                                 Padding="11,6"
-                                                Click="OnProbeHerdrPathClick" />
+                                                Click="OnProbeAgentEnvPathClick" />
                                     </Grid>
 
                                     <StackPanel Orientation="Horizontal"
                                                 HorizontalAlignment="Right"
                                                 Margin="0,10,0,0">
-                                        <Button x:Name="DiscardHerdrPathButton"
+                                        <Button x:Name="DiscardAgentEnvPathButton"
                                                 Style="{StaticResource SecondaryButtonStyle}"
                                                 Content="{DynamicResource Str_Settings_Terminal_Discard}"
                                                 Padding="12,5.5"
                                                 Margin="0,0,8,0"
-                                                Click="OnDiscardHerdrPathClick" />
-                                        <Button x:Name="SaveHerdrPathButton"
+                                                Click="OnDiscardAgentEnvPathClick" />
+                                        <Button x:Name="SaveAgentEnvPathButton"
                                                 Style="{StaticResource PrimaryButtonStyle}"
                                                 Content="{DynamicResource Str_Settings_Terminal_Save}"
                                                 Padding="14,5.5"
-                                                Click="OnSaveHerdrPathClick" />
+                                                Click="OnSaveAgentEnvPathClick" />
                                     </StackPanel>
                                 </StackPanel>
                             </StackPanel>

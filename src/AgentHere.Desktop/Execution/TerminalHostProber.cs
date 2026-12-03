@@ -71,6 +71,15 @@ internal sealed class TerminalHostProber
         };
     }
 
+    public TerminalHostProbeResult LocateAgentEnvironment(string agentEnvironment, string? overridePath)
+    {
+        return AgentTerminalEnvironments.Normalize(agentEnvironment) switch
+        {
+            AgentTerminalEnvironments.Kero => LocateKeroApp(overridePath),
+            _ => LocateHerdrApp(overridePath),
+        };
+    }
+
     public TerminalHostProbeResult LocateHerdrApp(string? overridePath)
     {
         var normalizedOverride = NormalizeUserPath(overridePath);
@@ -87,6 +96,99 @@ internal sealed class TerminalHostProber
                 Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".herdr", "herdr-app.exe"),
                 Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "herdr-app", "herdr-app.exe"),
             ]);
+    }
+
+    public TerminalHostProbeResult LocateKeroApp(string? overridePath)
+    {
+        var normalizedOverride = NormalizeUserPath(overridePath);
+        if (!string.IsNullOrWhiteSpace(normalizedOverride))
+        {
+            var overrideLocated = ResolveExecutableOrPath(normalizedOverride);
+            return new TerminalHostProbeResult(overrideLocated is not null, overrideLocated, HasOverride: true);
+        }
+
+        var appDataKeroBin = Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
+            "kero",
+            "bin");
+        var linkedGuiExe = TryReadLinkedKeroTarget(appDataKeroBin);
+        if (!string.IsNullOrWhiteSpace(linkedGuiExe))
+        {
+            return new TerminalHostProbeResult(true, linkedGuiExe, HasOverride: false);
+        }
+
+        var knownGuiPaths = new[]
+        {
+            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Programs", "Kero", "Kero.exe"),
+            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Programs", "kero", "kero.exe"),
+            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Kero", "Kero.exe"),
+            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "Kero", "Kero.exe"),
+            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86), "Kero", "Kero.exe"),
+        };
+
+        foreach (var candidate in knownGuiPaths)
+        {
+            if (File.Exists(candidate))
+            {
+                return new TerminalHostProbeResult(true, candidate, HasOverride: false);
+            }
+        }
+
+        foreach (var command in new[] { "kero.exe", "kero" })
+        {
+            var fromPath = _shimResolver.LocateExecutable(command);
+            if (!string.IsNullOrWhiteSpace(fromPath))
+            {
+                return new TerminalHostProbeResult(true, ResolveKeroGuiExecutable(fromPath), HasOverride: false);
+            }
+        }
+
+        var cliCopyPath = Path.Combine(appDataKeroBin, "kero.exe");
+        if (File.Exists(cliCopyPath))
+        {
+            return new TerminalHostProbeResult(true, ResolveKeroGuiExecutable(cliCopyPath), HasOverride: false);
+        }
+
+        return new TerminalHostProbeResult(false, null, HasOverride: false);
+    }
+
+    public static string ResolveKeroGuiExecutable(string executablePath)
+    {
+        if (string.IsNullOrWhiteSpace(executablePath))
+        {
+            return executablePath;
+        }
+
+        var dir = Path.GetDirectoryName(executablePath);
+        if (string.IsNullOrWhiteSpace(dir))
+        {
+            return executablePath;
+        }
+
+        var linked = TryReadLinkedKeroTarget(dir);
+        return !string.IsNullOrWhiteSpace(linked) ? linked : executablePath;
+    }
+
+    private static string? TryReadLinkedKeroTarget(string directory)
+    {
+        try
+        {
+            var targetFile = Path.Combine(directory, "kero.target");
+            if (!File.Exists(targetFile))
+            {
+                return null;
+            }
+
+            var content = File.ReadAllText(targetFile);
+            var targetExe = KeroCommandBuilder.TryReadTargetExecutableFromLinkFile(content);
+            return !string.IsNullOrWhiteSpace(targetExe) && File.Exists(targetExe)
+                ? targetExe
+                : null;
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
+        {
+            return null;
+        }
     }
 
     private TerminalHostProbeResult LocateFromCandidates(

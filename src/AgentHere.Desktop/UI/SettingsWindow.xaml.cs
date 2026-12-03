@@ -271,7 +271,7 @@ public partial class SettingsWindow : Window
             ClassicTerminalExeOverrideBox.Text = GetCommittedTerminalOverride(_selectedClassicTerminalType);
 
             SelectComboBoxByTag(AgentTerminalEnvComboBox, _selectedAgentTerminalEnvironment);
-            HerdrExeOverrideBox.Text = GetCommittedTerminalOverride(AgentTerminalEnvironments.Herdr);
+            AgentEnvExeOverrideBox.Text = GetCommittedTerminalOverride(_selectedAgentTerminalEnvironment);
             SelectComboBoxByTag(HerdrOpenBehaviorComboBox, _selectedHerdrOpenBehavior);
 
             SelectComboBoxByTag(WtWindowBehaviorComboBox, _selectedTerminalWindowBehavior);
@@ -914,29 +914,39 @@ public partial class SettingsWindow : Window
         }
 
         _selectedAgentTerminalEnvironment = normalized;
+        _suppressFormEvents = true;
+        try
+        {
+            AgentEnvExeOverrideBox.Text = GetCommittedTerminalOverride(_selectedAgentTerminalEnvironment);
+        }
+        finally
+        {
+            _suppressFormEvents = false;
+        }
+
         UpdateTerminalSectionState();
         UpdateTerminalProbeBanners();
-        _ = PersistSettings(Loc.Format("Str_Settings_Status_AgentEnvChanged", "Herdr"));
+        _ = PersistSettings(Loc.Format("Str_Settings_Status_AgentEnvChanged", GetAgentEnvDisplayName(_selectedAgentTerminalEnvironment)));
     }
 
-    private void OnHerdrPathDraftChanged(object sender, TextChangedEventArgs e)
+    private void OnAgentEnvPathDraftChanged(object sender, TextChangedEventArgs e)
     {
         UpdateTerminalPlaceholdersAndButtons();
     }
 
-    private void OnBrowseHerdrPathClick(object sender, RoutedEventArgs e)
+    private void OnBrowseAgentEnvPathClick(object sender, RoutedEventArgs e)
     {
-        var selected = BrowseForExecutable(HerdrExeOverrideBox.Text);
+        var selected = BrowseForExecutable(AgentEnvExeOverrideBox.Text);
         if (string.IsNullOrWhiteSpace(selected))
         {
             return;
         }
 
-        HerdrExeOverrideBox.Text = selected;
+        AgentEnvExeOverrideBox.Text = selected;
         UpdateAgentEnvProbeBanner(useDraft: true);
     }
 
-    private void OnProbeHerdrPathClick(object sender, RoutedEventArgs e)
+    private void OnProbeAgentEnvPathClick(object sender, RoutedEventArgs e)
     {
         var probe = UpdateAgentEnvProbeBanner(useDraft: true);
         if (probe.Found && !string.IsNullOrWhiteSpace(probe.LocatedPath))
@@ -949,12 +959,12 @@ public partial class SettingsWindow : Window
         }
     }
 
-    private void OnDiscardHerdrPathClick(object sender, RoutedEventArgs e)
+    private void OnDiscardAgentEnvPathClick(object sender, RoutedEventArgs e)
     {
         _suppressFormEvents = true;
         try
         {
-            HerdrExeOverrideBox.Text = GetCommittedTerminalOverride(AgentTerminalEnvironments.Herdr);
+            AgentEnvExeOverrideBox.Text = GetCommittedTerminalOverride(_selectedAgentTerminalEnvironment);
         }
         finally
         {
@@ -963,18 +973,20 @@ public partial class SettingsWindow : Window
 
         UpdateTerminalPlaceholdersAndButtons();
         UpdateAgentEnvProbeBanner(useDraft: false);
-        ShowSidebarStatus(Loc.Get("Str_Settings_Status_HerdrPathDiscarded"), isError: false);
+        ShowSidebarStatus(
+            Loc.Format("Str_Settings_Status_AgentEnvPathDiscarded", GetAgentEnvDisplayName(_selectedAgentTerminalEnvironment)),
+            isError: false);
     }
 
-    private void OnSaveHerdrPathClick(object sender, RoutedEventArgs e)
+    private void OnSaveAgentEnvPathClick(object sender, RoutedEventArgs e)
     {
-        var trimmed = HerdrExeOverrideBox.Text.Trim();
-        SetCommittedTerminalOverride(AgentTerminalEnvironments.Herdr, trimmed);
+        var trimmed = AgentEnvExeOverrideBox.Text.Trim();
+        SetCommittedTerminalOverride(_selectedAgentTerminalEnvironment, trimmed);
 
         _suppressFormEvents = true;
         try
         {
-            HerdrExeOverrideBox.Text = trimmed;
+            AgentEnvExeOverrideBox.Text = trimmed;
         }
         finally
         {
@@ -983,7 +995,8 @@ public partial class SettingsWindow : Window
 
         UpdateTerminalPlaceholdersAndButtons();
         UpdateAgentEnvProbeBanner(useDraft: false);
-        _ = PersistSettings(Loc.Get("Str_Settings_Status_HerdrPathSaved"));
+        _ = PersistSettings(
+            Loc.Format("Str_Settings_Status_AgentEnvPathSaved", GetAgentEnvDisplayName(_selectedAgentTerminalEnvironment)));
     }
 
     private void OnHerdrOpenBehaviorSelectionChanged(object sender, SelectionChangedEventArgs e)
@@ -1010,11 +1023,19 @@ public partial class SettingsWindow : Window
     {
         var isClassic = _selectedTerminalHostMode == TerminalHostModes.Classic;
         var isWindowsTerminal = isClassic && _selectedClassicTerminalType == ClassicTerminalTypes.WindowsTerminal;
+        var isHerdr = !isClassic && _selectedAgentTerminalEnvironment == AgentTerminalEnvironments.Herdr;
 
         ClassicTerminalSection.Visibility = isClassic ? Visibility.Visible : Visibility.Collapsed;
         AgentEnvSection.Visibility = isClassic ? Visibility.Collapsed : Visibility.Visible;
 
         WtWindowBehaviorCard.Visibility = isWindowsTerminal ? Visibility.Visible : Visibility.Collapsed;
+        HerdrOpenBehaviorCard.Visibility = isHerdr ? Visibility.Visible : Visibility.Collapsed;
+
+        AgentEnvExeOverridePlaceholder.SetResourceReference(
+            TextBlock.TextProperty,
+            _selectedAgentTerminalEnvironment == AgentTerminalEnvironments.Kero
+                ? "Str_Settings_Terminal_KeroPath_Placeholder"
+                : "Str_Settings_Terminal_HerdrPath_Placeholder");
 
         UpdateTerminalPlaceholdersAndButtons();
     }
@@ -1033,17 +1054,17 @@ public partial class SettingsWindow : Window
         DiscardClassicTerminalPathButton.IsEnabled = classicDirty;
         SaveClassicTerminalPathButton.IsEnabled = classicDirty;
 
-        var draftHerdr = HerdrExeOverrideBox.Text;
-        HerdrExeOverridePlaceholder.Visibility = string.IsNullOrEmpty(draftHerdr)
+        var draftAgentEnv = AgentEnvExeOverrideBox.Text;
+        AgentEnvExeOverridePlaceholder.Visibility = string.IsNullOrEmpty(draftAgentEnv)
             ? Visibility.Visible
             : Visibility.Collapsed;
 
-        var herdrDirty = !string.Equals(
-            draftHerdr.Trim(),
-            GetCommittedTerminalOverride(AgentTerminalEnvironments.Herdr),
+        var agentEnvDirty = !string.Equals(
+            draftAgentEnv.Trim(),
+            GetCommittedTerminalOverride(_selectedAgentTerminalEnvironment),
             StringComparison.Ordinal);
-        DiscardHerdrPathButton.IsEnabled = herdrDirty;
-        SaveHerdrPathButton.IsEnabled = herdrDirty;
+        DiscardAgentEnvPathButton.IsEnabled = agentEnvDirty;
+        SaveAgentEnvPathButton.IsEnabled = agentEnvDirty;
     }
 
     private void UpdateTerminalProbeBanners()
@@ -1088,9 +1109,9 @@ public partial class SettingsWindow : Window
     private TerminalHostProbeResult UpdateAgentEnvProbeBanner(bool useDraft)
     {
         var overridePath = useDraft
-            ? HerdrExeOverrideBox.Text.Trim()
-            : GetCommittedTerminalOverride(AgentTerminalEnvironments.Herdr);
-        var probe = _terminalHostProber.LocateHerdrApp(overridePath);
+            ? AgentEnvExeOverrideBox.Text.Trim()
+            : GetCommittedTerminalOverride(_selectedAgentTerminalEnvironment);
+        var probe = _terminalHostProber.LocateAgentEnvironment(_selectedAgentTerminalEnvironment, overridePath);
         ApplyProbeBannerStyle(AgentEnvProbeBanner, AgentEnvProbeText, probe.Found);
         if (probe.Found && !string.IsNullOrWhiteSpace(probe.LocatedPath))
         {
@@ -1098,15 +1119,26 @@ public partial class SettingsWindow : Window
         }
         else if (probe.HasOverride)
         {
-            AgentEnvProbeText.Text = Loc.Format("Str_Settings_Terminal_Probe_HerdrOverrideNotFound", overridePath);
+            var overrideKey = _selectedAgentTerminalEnvironment == AgentTerminalEnvironments.Kero
+                ? "Str_Settings_Terminal_Probe_KeroOverrideNotFound"
+                : "Str_Settings_Terminal_Probe_HerdrOverrideNotFound";
+            AgentEnvProbeText.Text = Loc.Format(overrideKey, overridePath);
         }
         else
         {
-            AgentEnvProbeText.Text = Loc.Get("Str_Settings_Terminal_Probe_HerdrNotFound");
+            var notFoundKey = _selectedAgentTerminalEnvironment == AgentTerminalEnvironments.Kero
+                ? "Str_Settings_Terminal_Probe_KeroNotFound"
+                : "Str_Settings_Terminal_Probe_HerdrNotFound";
+            AgentEnvProbeText.Text = Loc.Get(notFoundKey);
         }
 
         return probe;
     }
+
+    private static string GetAgentEnvDisplayName(string agentEnv) =>
+        string.Equals(agentEnv, AgentTerminalEnvironments.Kero, StringComparison.OrdinalIgnoreCase)
+            ? "Kero"
+            : "Herdr";
 
     private string GetCommittedTerminalOverride(string terminalId) =>
         _committedTerminalPathOverrides.TryGetValue(terminalId, out var path) ? path : string.Empty;
@@ -2300,9 +2332,9 @@ public partial class SettingsWindow : Window
                 {
                     OnSaveClassicTerminalPathClick(sender, e);
                 }
-                else if (_selectedTerminalHostMode == TerminalHostModes.AgentEnvironment && SaveHerdrPathButton.IsEnabled)
+                else if (_selectedTerminalHostMode == TerminalHostModes.AgentEnvironment && SaveAgentEnvPathButton.IsEnabled)
                 {
-                    OnSaveHerdrPathClick(sender, e);
+                    OnSaveAgentEnvPathClick(sender, e);
                 }
             }
 
