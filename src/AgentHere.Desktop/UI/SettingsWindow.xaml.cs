@@ -28,6 +28,7 @@ public partial class SettingsWindow : Window
     private readonly ThemeManager _themeManager;
     private readonly LanguageManager _languageManager;
     private readonly TargetProber _targetProber;
+    private readonly TerminalHostProber _terminalHostProber;
     private readonly Action<AppSettings> _onSaveSettings;
     private readonly Action<IReadOnlyList<PromptTemplate>> _onSaveTemplates;
     private readonly Func<LauncherConfigSnapshot> _onReloadFromDisk;
@@ -46,6 +47,11 @@ public partial class SettingsWindow : Window
     private string _selectedThemeMode = AppThemeModes.System;
     private string _selectedLanguageMode = AppLanguageModes.System;
     private string _selectedLauncherPlacementMode = LauncherPlacementModes.AnchorCenter;
+    private string _selectedTerminalHostMode = TerminalHostModes.Classic;
+    private string _selectedClassicTerminalType = ClassicTerminalTypes.WindowsTerminal;
+    private string _selectedAgentTerminalEnvironment = AgentTerminalEnvironments.Herdr;
+    private Dictionary<string, string> _committedTerminalPathOverrides = new(StringComparer.OrdinalIgnoreCase);
+    private string _selectedHerdrOpenBehavior = HerdrOpenBehaviors.ReuseSpaceTab;
     private string _selectedTerminalWindowBehavior = TerminalWindowBehaviors.NewTab;
     private string _selectedNonInteractiveExitBehavior = NonInteractiveExitBehaviors.AlwaysHold;
     private PresetFilterMode _presetFilter = PresetFilterMode.All;
@@ -53,6 +59,7 @@ public partial class SettingsWindow : Window
     private int _activeTabIndex;
     private bool _suppressFormEvents;
     private bool _isSyncingModels;
+    private bool _restoreMaximizedOnSourceInit;
     private string? _activeModelSectionPresetId;
     private string? _activeDiscoveryFixedGroupName;
     private CancellationTokenSource? _modelSyncCts;
@@ -64,6 +71,7 @@ public partial class SettingsWindow : Window
         ThemeManager themeManager,
         LanguageManager languageManager,
         TargetProber targetProber,
+        TerminalHostProber terminalHostProber,
         Action<AppSettings> onSaveSettings,
         Action<IReadOnlyList<PromptTemplate>> onSaveTemplates,
         Func<LauncherConfigSnapshot> onReloadFromDisk,
@@ -74,6 +82,7 @@ public partial class SettingsWindow : Window
         _themeManager = themeManager;
         _languageManager = languageManager;
         _targetProber = targetProber;
+        _terminalHostProber = terminalHostProber;
         _onSaveSettings = onSaveSettings;
         _onSaveTemplates = onSaveTemplates;
         _onReloadFromDisk = onReloadFromDisk;
@@ -87,11 +96,15 @@ public partial class SettingsWindow : Window
         _sidebarStatusClearTimer.Tick += (_, _) =>
         {
             _sidebarStatusClearTimer.Stop();
-            SidebarStatusBanner.Visibility = Visibility.Collapsed;
+            StatusToastHost.Visibility = Visibility.Collapsed;
         };
 
         InitializeComponent();
         Icon = AppIconFactory.CreateWpfIcon(32);
+
+        var savedWindowState = SettingsWindowStateStore.Load();
+        WindowPlacementHelper.ApplySettingsWindowPlacement(this, savedWindowState, Width, Height);
+        _restoreMaximizedOnSourceInit = savedWindowState?.IsMaximized == true;
 
         PresetsListBox.ItemsSource = _visiblePresets;
         TemplatesListBox.ItemsSource = _templates;
@@ -101,6 +114,7 @@ public partial class SettingsWindow : Window
 
         _themeManager.ThemeChanged += OnThemeChanged;
         _languageManager.LanguageChanged += OnLanguageChanged;
+        Closing += OnWindowClosing;
         Closed += OnWindowClosed;
 
         UpdateModalShadow(_themeManager.IsDark);
@@ -112,6 +126,11 @@ public partial class SettingsWindow : Window
     {
         base.OnSourceInitialized(e);
         ApplyDwmTitleBarTheme(_themeManager.IsDark);
+        if (_restoreMaximizedOnSourceInit)
+        {
+            _restoreMaximizedOnSourceInit = false;
+            WindowState = WindowState.Maximized;
+        }
     }
 
     private void OnThemeChanged(bool isDark)
@@ -128,6 +147,7 @@ public partial class SettingsWindow : Window
         var opacity = isDark ? 0.55 : 0.22;
         ModelSyncModalShadow.Opacity = opacity;
         ConfirmModalShadow.Opacity = opacity;
+        StatusToastShadow.Opacity = isDark ? 0.42 : 0.16;
     }
 
     private void OnLanguageChanged(string effectiveLanguage)
@@ -185,6 +205,13 @@ public partial class SettingsWindow : Window
 
         UpdatePresetDetail();
         UpdateTemplateEditor();
+        UpdateTerminalProbeBanners();
+        RefreshLocalizedComboBoxes();
+    }
+
+    private void OnWindowClosing(object? sender, CancelEventArgs e)
+    {
+        SettingsWindowStateStore.SaveFromWindow(this);
     }
 
     private void OnWindowClosed(object? sender, EventArgs e)
@@ -220,6 +247,13 @@ public partial class SettingsWindow : Window
             _selectedThemeMode = AppThemeModes.Normalize(snapshot.Settings.ThemeMode);
             _selectedLanguageMode = AppLanguageModes.Normalize(snapshot.Settings.Language);
             _selectedLauncherPlacementMode = LauncherPlacementModes.Normalize(snapshot.Settings.LauncherPlacementMode);
+            _selectedTerminalHostMode = TerminalHostModes.Normalize(snapshot.Settings.TerminalHostMode);
+            _selectedClassicTerminalType = ClassicTerminalTypes.Normalize(snapshot.Settings.ClassicTerminalType);
+            _selectedAgentTerminalEnvironment = AgentTerminalEnvironments.Normalize(snapshot.Settings.AgentTerminalEnvironment);
+            _committedTerminalPathOverrides = snapshot.Settings.TerminalPathOverrides is not null
+                ? new Dictionary<string, string>(snapshot.Settings.TerminalPathOverrides, StringComparer.OrdinalIgnoreCase)
+                : new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            _selectedHerdrOpenBehavior = HerdrOpenBehaviors.Normalize(snapshot.Settings.HerdrOpenBehavior);
             _selectedTerminalWindowBehavior = TerminalWindowBehaviors.Normalize(snapshot.Settings.TerminalWindowBehavior);
             _selectedNonInteractiveExitBehavior = NonInteractiveExitBehaviors.Normalize(snapshot.Settings.NonInteractiveExitBehavior);
 
@@ -227,21 +261,21 @@ public partial class SettingsWindow : Window
             ThemeDarkRadio.IsChecked = _selectedThemeMode == AppThemeModes.Dark;
             ThemeLightRadio.IsChecked = _selectedThemeMode == AppThemeModes.Light;
 
-            LanguageSystemRadio.IsChecked = _selectedLanguageMode == AppLanguageModes.System;
-            LanguageZhRadio.IsChecked = _selectedLanguageMode == AppLanguageModes.ZhCn;
-            LanguageEnRadio.IsChecked = _selectedLanguageMode == AppLanguageModes.EnUs;
+            SelectComboBoxByTag(LanguageComboBox, _selectedLanguageMode);
+            SelectComboBoxByTag(LauncherPlacementComboBox, _selectedLauncherPlacementMode);
 
-            PlacementAnchorCenterRadio.IsChecked = _selectedLauncherPlacementMode == LauncherPlacementModes.AnchorCenter;
-            PlacementNearCursorRadio.IsChecked = _selectedLauncherPlacementMode == LauncherPlacementModes.NearCursor;
-            PlacementPrimaryCenterRadio.IsChecked = _selectedLauncherPlacementMode == LauncherPlacementModes.PrimaryCenter;
+            HostModeClassicRadio.IsChecked = _selectedTerminalHostMode == TerminalHostModes.Classic;
+            HostModeAgentEnvRadio.IsChecked = _selectedTerminalHostMode == TerminalHostModes.AgentEnvironment;
 
-            WtWindowNewTabRadio.IsChecked = _selectedTerminalWindowBehavior == TerminalWindowBehaviors.NewTab;
-            WtWindowNewWindowRadio.IsChecked = _selectedTerminalWindowBehavior == TerminalWindowBehaviors.NewWindow;
-            WtWindowSplitPaneRadio.IsChecked = _selectedTerminalWindowBehavior == TerminalWindowBehaviors.SplitPane;
+            SelectComboBoxByTag(ClassicTerminalTypeComboBox, _selectedClassicTerminalType);
+            ClassicTerminalExeOverrideBox.Text = GetCommittedTerminalOverride(_selectedClassicTerminalType);
 
-            ExitAlwaysHoldRadio.IsChecked = _selectedNonInteractiveExitBehavior == NonInteractiveExitBehaviors.AlwaysHold;
-            ExitHoldOnErrorRadio.IsChecked = _selectedNonInteractiveExitBehavior == NonInteractiveExitBehaviors.HoldOnError;
-            ExitAutoCloseRadio.IsChecked = _selectedNonInteractiveExitBehavior == NonInteractiveExitBehaviors.AutoClose;
+            SelectComboBoxByTag(AgentTerminalEnvComboBox, _selectedAgentTerminalEnvironment);
+            HerdrExeOverrideBox.Text = GetCommittedTerminalOverride(AgentTerminalEnvironments.Herdr);
+            SelectComboBoxByTag(HerdrOpenBehaviorComboBox, _selectedHerdrOpenBehavior);
+
+            SelectComboBoxByTag(WtWindowBehaviorComboBox, _selectedTerminalWindowBehavior);
+            SelectComboBoxByTag(NonInteractiveExitComboBox, _selectedNonInteractiveExitBehavior);
 
             HideOnDeactivateToggle.IsChecked = snapshot.Settings.HideOnDeactivate;
             ShowTrayToggle.IsChecked = snapshot.Settings.ShowTrayIcon;
@@ -281,6 +315,8 @@ public partial class SettingsWindow : Window
 
         UpdatePresetDetail();
         UpdateTemplateEditor();
+        UpdateTerminalSectionState();
+        UpdateTerminalProbeBanners();
     }
 
     private void SelectTab(int index)
@@ -339,6 +375,11 @@ public partial class SettingsWindow : Window
             ThemeMode = _selectedThemeMode,
             Language = _selectedLanguageMode,
             LauncherPlacementMode = _selectedLauncherPlacementMode,
+            TerminalHostMode = _selectedTerminalHostMode,
+            ClassicTerminalType = _selectedClassicTerminalType,
+            AgentTerminalEnvironment = _selectedAgentTerminalEnvironment,
+            TerminalPathOverrides = new Dictionary<string, string>(_committedTerminalPathOverrides, StringComparer.OrdinalIgnoreCase),
+            HerdrOpenBehavior = _selectedHerdrOpenBehavior,
             TerminalWindowBehavior = _selectedTerminalWindowBehavior,
             NonInteractiveExitBehavior = _selectedNonInteractiveExitBehavior,
             Presets = presetMap,
@@ -385,22 +426,37 @@ public partial class SettingsWindow : Window
     private void ShowSidebarStatus(string message, bool isError)
     {
         _sidebarStatusClearTimer.Stop();
-        SidebarStatusText.Text = message;
-        SidebarStatusBanner.Visibility = Visibility.Visible;
+        StatusToastText.Text = message;
+        StatusToastHost.Visibility = Visibility.Visible;
 
         if (isError)
         {
-            SidebarStatusBanner.SetResourceReference(Border.BackgroundProperty, "DangerBg");
-            SidebarStatusBanner.SetResourceReference(Border.BorderBrushProperty, "DangerBorder");
-            SidebarStatusText.SetResourceReference(TextBlock.ForegroundProperty, "DangerFg");
+            StatusToastHost.IsHitTestVisible = true;
+            StatusToastDismissButton.Visibility = Visibility.Visible;
+            StatusToastShadowLayer.SetResourceReference(Border.BackgroundProperty, "DangerBg");
+            StatusToastBanner.SetResourceReference(Border.BackgroundProperty, "DangerBg");
+            StatusToastBanner.SetResourceReference(Border.BorderBrushProperty, "DangerBorder");
+            StatusToastText.SetResourceReference(TextBlock.ForegroundProperty, "DangerFg");
+            _sidebarStatusClearTimer.Interval = TimeSpan.FromSeconds(5.5);
+            _sidebarStatusClearTimer.Start();
         }
         else
         {
-            SidebarStatusBanner.SetResourceReference(Border.BackgroundProperty, "BgElevated");
-            SidebarStatusBanner.SetResourceReference(Border.BorderBrushProperty, "BorderSubtle");
-            SidebarStatusText.SetResourceReference(TextBlock.ForegroundProperty, "TextSecondary");
+            StatusToastHost.IsHitTestVisible = false;
+            StatusToastDismissButton.Visibility = Visibility.Collapsed;
+            StatusToastShadowLayer.SetResourceReference(Border.BackgroundProperty, "BgPopup");
+            StatusToastBanner.SetResourceReference(Border.BackgroundProperty, "BgPopup");
+            StatusToastBanner.SetResourceReference(Border.BorderBrushProperty, "BorderOuter");
+            StatusToastText.SetResourceReference(TextBlock.ForegroundProperty, "TextPrimary");
+            _sidebarStatusClearTimer.Interval = TimeSpan.FromSeconds(2.6);
             _sidebarStatusClearTimer.Start();
         }
+    }
+
+    private void OnDismissStatusToastClick(object sender, RoutedEventArgs e)
+    {
+        _sidebarStatusClearTimer.Stop();
+        StatusToastHost.Visibility = Visibility.Collapsed;
     }
 
     private void SetTemplateValidationError(string? message)
@@ -690,26 +746,38 @@ public partial class SettingsWindow : Window
         _ = PersistSettings(Loc.Get("Str_Settings_Status_ThemeChanged"));
     }
 
-    private void OnLanguageRadioChecked(object sender, RoutedEventArgs e)
+    private void OnLanguageSelectionChanged(object sender, SelectionChangedEventArgs e)
     {
-        if (_suppressFormEvents || sender is not System.Windows.Controls.RadioButton { Tag: string mode })
+        if (_suppressFormEvents || GetSelectedComboBoxTag(LanguageComboBox) is not string mode)
         {
             return;
         }
 
-        _selectedLanguageMode = AppLanguageModes.Normalize(mode);
+        var normalized = AppLanguageModes.Normalize(mode);
+        if (string.Equals(normalized, _selectedLanguageMode, StringComparison.OrdinalIgnoreCase))
+        {
+            return;
+        }
+
+        _selectedLanguageMode = normalized;
         _languageManager.ApplyMode(_selectedLanguageMode);
         _ = PersistSettings(Loc.Get("Str_Settings_Status_LanguageChanged"));
     }
 
-    private void OnLauncherPlacementRadioChecked(object sender, RoutedEventArgs e)
+    private void OnLauncherPlacementSelectionChanged(object sender, SelectionChangedEventArgs e)
     {
-        if (_suppressFormEvents || sender is not System.Windows.Controls.RadioButton { Tag: string mode })
+        if (_suppressFormEvents || GetSelectedComboBoxTag(LauncherPlacementComboBox) is not string mode)
         {
             return;
         }
 
-        _selectedLauncherPlacementMode = LauncherPlacementModes.Normalize(mode);
+        var normalized = LauncherPlacementModes.Normalize(mode);
+        if (string.Equals(normalized, _selectedLauncherPlacementMode, StringComparison.OrdinalIgnoreCase))
+        {
+            return;
+        }
+
+        _selectedLauncherPlacementMode = normalized;
         var label = _selectedLauncherPlacementMode switch
         {
             LauncherPlacementModes.NearCursor => Loc.Get("Str_Settings_Appearance_Placement_NearCursor"),
@@ -719,14 +787,412 @@ public partial class SettingsWindow : Window
         _ = PersistSettings(Loc.Format("Str_Settings_Status_PlacementChanged", label));
     }
 
-    private void OnTerminalWindowBehaviorRadioChecked(object sender, RoutedEventArgs e)
+    private void OnTerminalHostModeRadioChecked(object sender, RoutedEventArgs e)
     {
-        if (_suppressFormEvents || sender is not System.Windows.Controls.RadioButton { Tag: string behavior })
+        if (_suppressFormEvents || sender is not System.Windows.Controls.RadioButton { Tag: string mode })
         {
             return;
         }
 
-        _selectedTerminalWindowBehavior = TerminalWindowBehaviors.Normalize(behavior);
+        _selectedTerminalHostMode = TerminalHostModes.Normalize(mode);
+        UpdateTerminalSectionState();
+        UpdateTerminalProbeBanners();
+        var label = _selectedTerminalHostMode == TerminalHostModes.AgentEnvironment
+            ? Loc.Get("Str_Settings_Terminal_HostMode_AgentEnv")
+            : Loc.Get("Str_Settings_Terminal_HostMode_Classic");
+        _ = PersistSettings(Loc.Format("Str_Settings_Status_TerminalHostModeChanged", label));
+    }
+
+    private void OnClassicTerminalTypeSelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (_suppressFormEvents || GetSelectedComboBoxTag(ClassicTerminalTypeComboBox) is not string type)
+        {
+            return;
+        }
+
+        var normalized = ClassicTerminalTypes.Normalize(type);
+        if (string.Equals(normalized, _selectedClassicTerminalType, StringComparison.OrdinalIgnoreCase))
+        {
+            return;
+        }
+
+        _selectedClassicTerminalType = normalized;
+        _suppressFormEvents = true;
+        try
+        {
+            ClassicTerminalExeOverrideBox.Text = GetCommittedTerminalOverride(_selectedClassicTerminalType);
+        }
+        finally
+        {
+            _suppressFormEvents = false;
+        }
+
+        UpdateTerminalSectionState();
+        UpdateTerminalProbeBanners();
+        var label = GetStandardTerminalDisplayName(_selectedClassicTerminalType);
+        _ = PersistSettings(Loc.Format("Str_Settings_Status_ClassicTerminalChanged", label));
+    }
+
+    private void OnClassicTerminalPathDraftChanged(object sender, TextChangedEventArgs e)
+    {
+        UpdateTerminalPlaceholdersAndButtons();
+    }
+
+    private void OnBrowseClassicTerminalPathClick(object sender, RoutedEventArgs e)
+    {
+        var selected = BrowseForExecutable(ClassicTerminalExeOverrideBox.Text);
+        if (string.IsNullOrWhiteSpace(selected))
+        {
+            return;
+        }
+
+        ClassicTerminalExeOverrideBox.Text = selected;
+        UpdateClassicTerminalProbeBanner(useDraft: true);
+    }
+
+    private void OnProbeClassicTerminalPathClick(object sender, RoutedEventArgs e)
+    {
+        var probe = UpdateClassicTerminalProbeBanner(useDraft: true);
+        if (probe.Found && !string.IsNullOrWhiteSpace(probe.LocatedPath))
+        {
+            ShowSidebarStatus(Loc.Get("Str_Settings_Status_TerminalProbeFound"), isError: false);
+        }
+        else
+        {
+            ShowSidebarStatus(Loc.Get("Str_Settings_Status_TerminalProbeNotFound"), isError: true);
+        }
+    }
+
+    private void OnDiscardClassicTerminalPathClick(object sender, RoutedEventArgs e)
+    {
+        _suppressFormEvents = true;
+        try
+        {
+            ClassicTerminalExeOverrideBox.Text = GetCommittedTerminalOverride(_selectedClassicTerminalType);
+        }
+        finally
+        {
+            _suppressFormEvents = false;
+        }
+
+        UpdateTerminalPlaceholdersAndButtons();
+        UpdateClassicTerminalProbeBanner(useDraft: false);
+        ShowSidebarStatus(Loc.Get("Str_Settings_Status_TerminalPathDiscarded"), isError: false);
+    }
+
+    private void OnSaveClassicTerminalPathClick(object sender, RoutedEventArgs e)
+    {
+        var trimmed = ClassicTerminalExeOverrideBox.Text.Trim();
+        SetCommittedTerminalOverride(_selectedClassicTerminalType, trimmed);
+
+        _suppressFormEvents = true;
+        try
+        {
+            ClassicTerminalExeOverrideBox.Text = trimmed;
+        }
+        finally
+        {
+            _suppressFormEvents = false;
+        }
+
+        UpdateTerminalPlaceholdersAndButtons();
+        UpdateClassicTerminalProbeBanner(useDraft: false);
+        _ = PersistSettings(Loc.Get("Str_Settings_Status_TerminalPathSaved"));
+    }
+
+    private void OnAgentTerminalEnvSelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (_suppressFormEvents || GetSelectedComboBoxTag(AgentTerminalEnvComboBox) is not string env)
+        {
+            return;
+        }
+
+        var normalized = AgentTerminalEnvironments.Normalize(env);
+        if (string.Equals(normalized, _selectedAgentTerminalEnvironment, StringComparison.OrdinalIgnoreCase))
+        {
+            return;
+        }
+
+        _selectedAgentTerminalEnvironment = normalized;
+        UpdateTerminalSectionState();
+        UpdateTerminalProbeBanners();
+        _ = PersistSettings(Loc.Format("Str_Settings_Status_AgentEnvChanged", "Herdr"));
+    }
+
+    private void OnHerdrPathDraftChanged(object sender, TextChangedEventArgs e)
+    {
+        UpdateTerminalPlaceholdersAndButtons();
+    }
+
+    private void OnBrowseHerdrPathClick(object sender, RoutedEventArgs e)
+    {
+        var selected = BrowseForExecutable(HerdrExeOverrideBox.Text);
+        if (string.IsNullOrWhiteSpace(selected))
+        {
+            return;
+        }
+
+        HerdrExeOverrideBox.Text = selected;
+        UpdateAgentEnvProbeBanner(useDraft: true);
+    }
+
+    private void OnProbeHerdrPathClick(object sender, RoutedEventArgs e)
+    {
+        var probe = UpdateAgentEnvProbeBanner(useDraft: true);
+        if (probe.Found && !string.IsNullOrWhiteSpace(probe.LocatedPath))
+        {
+            ShowSidebarStatus(Loc.Get("Str_Settings_Status_TerminalProbeFound"), isError: false);
+        }
+        else
+        {
+            ShowSidebarStatus(Loc.Get("Str_Settings_Status_TerminalProbeNotFound"), isError: true);
+        }
+    }
+
+    private void OnDiscardHerdrPathClick(object sender, RoutedEventArgs e)
+    {
+        _suppressFormEvents = true;
+        try
+        {
+            HerdrExeOverrideBox.Text = GetCommittedTerminalOverride(AgentTerminalEnvironments.Herdr);
+        }
+        finally
+        {
+            _suppressFormEvents = false;
+        }
+
+        UpdateTerminalPlaceholdersAndButtons();
+        UpdateAgentEnvProbeBanner(useDraft: false);
+        ShowSidebarStatus(Loc.Get("Str_Settings_Status_HerdrPathDiscarded"), isError: false);
+    }
+
+    private void OnSaveHerdrPathClick(object sender, RoutedEventArgs e)
+    {
+        var trimmed = HerdrExeOverrideBox.Text.Trim();
+        SetCommittedTerminalOverride(AgentTerminalEnvironments.Herdr, trimmed);
+
+        _suppressFormEvents = true;
+        try
+        {
+            HerdrExeOverrideBox.Text = trimmed;
+        }
+        finally
+        {
+            _suppressFormEvents = false;
+        }
+
+        UpdateTerminalPlaceholdersAndButtons();
+        UpdateAgentEnvProbeBanner(useDraft: false);
+        _ = PersistSettings(Loc.Get("Str_Settings_Status_HerdrPathSaved"));
+    }
+
+    private void OnHerdrOpenBehaviorSelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (_suppressFormEvents || GetSelectedComboBoxTag(HerdrOpenBehaviorComboBox) is not string behavior)
+        {
+            return;
+        }
+
+        var normalized = HerdrOpenBehaviors.Normalize(behavior);
+        if (string.Equals(normalized, _selectedHerdrOpenBehavior, StringComparison.OrdinalIgnoreCase))
+        {
+            return;
+        }
+
+        _selectedHerdrOpenBehavior = normalized;
+        var label = _selectedHerdrOpenBehavior switch
+        {
+            HerdrOpenBehaviors.NewSpace => Loc.Get("Str_Settings_Terminal_HerdrOpen_NewSpace"),
+            HerdrOpenBehaviors.SplitRight => Loc.Get("Str_Settings_Terminal_HerdrOpen_SplitRight"),
+            _ => Loc.Get("Str_Settings_Terminal_HerdrOpen_ReuseSpaceTab"),
+        };
+        _ = PersistSettings(Loc.Format("Str_Settings_Status_HerdrOpenChanged", label));
+    }
+
+    private void UpdateTerminalSectionState()
+    {
+        var isClassic = _selectedTerminalHostMode == TerminalHostModes.Classic;
+        var isWindowsTerminal = isClassic && _selectedClassicTerminalType == ClassicTerminalTypes.WindowsTerminal;
+
+        ClassicTerminalSection.Visibility = isClassic ? Visibility.Visible : Visibility.Collapsed;
+        AgentEnvSection.Visibility = isClassic ? Visibility.Collapsed : Visibility.Visible;
+
+        WtWindowBehaviorCard.Visibility = isWindowsTerminal ? Visibility.Visible : Visibility.Collapsed;
+
+        UpdateTerminalPlaceholdersAndButtons();
+    }
+
+    private void UpdateTerminalPlaceholdersAndButtons()
+    {
+        var draftClassic = ClassicTerminalExeOverrideBox.Text;
+        ClassicTerminalExeOverridePlaceholder.Visibility = string.IsNullOrEmpty(draftClassic)
+            ? Visibility.Visible
+            : Visibility.Collapsed;
+
+        var classicDirty = !string.Equals(
+            draftClassic.Trim(),
+            GetCommittedTerminalOverride(_selectedClassicTerminalType),
+            StringComparison.Ordinal);
+        DiscardClassicTerminalPathButton.IsEnabled = classicDirty;
+        SaveClassicTerminalPathButton.IsEnabled = classicDirty;
+
+        var draftHerdr = HerdrExeOverrideBox.Text;
+        HerdrExeOverridePlaceholder.Visibility = string.IsNullOrEmpty(draftHerdr)
+            ? Visibility.Visible
+            : Visibility.Collapsed;
+
+        var herdrDirty = !string.Equals(
+            draftHerdr.Trim(),
+            GetCommittedTerminalOverride(AgentTerminalEnvironments.Herdr),
+            StringComparison.Ordinal);
+        DiscardHerdrPathButton.IsEnabled = herdrDirty;
+        SaveHerdrPathButton.IsEnabled = herdrDirty;
+    }
+
+    private void UpdateTerminalProbeBanners()
+    {
+        _ = UpdateClassicTerminalProbeBanner(useDraft: true);
+        _ = UpdateAgentEnvProbeBanner(useDraft: true);
+    }
+
+    private TerminalHostProbeResult UpdateClassicTerminalProbeBanner(bool useDraft)
+    {
+        var overridePath = useDraft
+            ? ClassicTerminalExeOverrideBox.Text.Trim()
+            : GetCommittedTerminalOverride(_selectedClassicTerminalType);
+        var probe = _terminalHostProber.LocateStandardTerminal(_selectedClassicTerminalType, overridePath);
+        ApplyProbeBannerStyle(ClassicTerminalProbeBanner, ClassicTerminalProbeText, probe.Found);
+
+        if (probe.Found && !string.IsNullOrWhiteSpace(probe.LocatedPath))
+        {
+            ClassicTerminalProbeText.Text = Loc.Format("Str_Settings_Terminal_Probe_Detected", probe.LocatedPath);
+        }
+        else if (probe.HasOverride)
+        {
+            ClassicTerminalProbeText.Text = Loc.Format(
+                "Str_Settings_Terminal_Probe_OverrideNotFound",
+                GetStandardTerminalDisplayName(_selectedClassicTerminalType),
+                overridePath);
+        }
+        else if (_selectedClassicTerminalType == ClassicTerminalTypes.WindowsTerminal)
+        {
+            ClassicTerminalProbeText.Text = Loc.Get("Str_Settings_Terminal_Probe_WtNotFound");
+        }
+        else
+        {
+            ClassicTerminalProbeText.Text = Loc.Format(
+                "Str_Settings_Terminal_Probe_NotFound",
+                GetStandardTerminalDisplayName(_selectedClassicTerminalType));
+        }
+
+        return probe;
+    }
+
+    private TerminalHostProbeResult UpdateAgentEnvProbeBanner(bool useDraft)
+    {
+        var overridePath = useDraft
+            ? HerdrExeOverrideBox.Text.Trim()
+            : GetCommittedTerminalOverride(AgentTerminalEnvironments.Herdr);
+        var probe = _terminalHostProber.LocateHerdrApp(overridePath);
+        ApplyProbeBannerStyle(AgentEnvProbeBanner, AgentEnvProbeText, probe.Found);
+        if (probe.Found && !string.IsNullOrWhiteSpace(probe.LocatedPath))
+        {
+            AgentEnvProbeText.Text = Loc.Format("Str_Settings_Terminal_Probe_Detected", probe.LocatedPath);
+        }
+        else if (probe.HasOverride)
+        {
+            AgentEnvProbeText.Text = Loc.Format("Str_Settings_Terminal_Probe_HerdrOverrideNotFound", overridePath);
+        }
+        else
+        {
+            AgentEnvProbeText.Text = Loc.Get("Str_Settings_Terminal_Probe_HerdrNotFound");
+        }
+
+        return probe;
+    }
+
+    private string GetCommittedTerminalOverride(string terminalId) =>
+        _committedTerminalPathOverrides.TryGetValue(terminalId, out var path) ? path : string.Empty;
+
+    private void SetCommittedTerminalOverride(string terminalId, string value)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+        {
+            _committedTerminalPathOverrides.Remove(terminalId);
+        }
+        else
+        {
+            _committedTerminalPathOverrides[terminalId] = value.Trim();
+        }
+    }
+
+    private static string GetStandardTerminalDisplayName(string terminalType) => terminalType switch
+    {
+        ClassicTerminalTypes.WezTerm => "WezTerm",
+        ClassicTerminalTypes.Alacritty => "Alacritty",
+        ClassicTerminalTypes.Tabby => "Tabby",
+        ClassicTerminalTypes.Conhost => Loc.Get("Str_Settings_Terminal_ClassicApp_Conhost"),
+        _ => Loc.Get("Str_Settings_Terminal_ClassicApp_Wt"),
+    };
+
+    private static void ApplyProbeBannerStyle(Border banner, TextBlock text, bool isFound)
+    {
+        if (isFound)
+        {
+            banner.SetResourceReference(Border.BackgroundProperty, "SuccessBg");
+            banner.SetResourceReference(Border.BorderBrushProperty, "SuccessBorder");
+            text.SetResourceReference(TextBlock.ForegroundProperty, "SuccessFg");
+        }
+        else
+        {
+            banner.SetResourceReference(Border.BackgroundProperty, "NeutralBadgeBg");
+            banner.SetResourceReference(Border.BorderBrushProperty, "NeutralBadgeBorder");
+            text.SetResourceReference(TextBlock.ForegroundProperty, "NeutralBadgeFg");
+        }
+    }
+
+    private string? BrowseForExecutable(string? currentPath)
+    {
+        var dialog = new Microsoft.Win32.OpenFileDialog
+        {
+            Filter = Loc.Get("Str_Settings_Terminal_BrowseFilter"),
+            CheckFileExists = true,
+            Multiselect = false,
+        };
+
+        if (!string.IsNullOrWhiteSpace(currentPath))
+        {
+            try
+            {
+                var trimmed = currentPath.Trim().Trim('"');
+                var dir = System.IO.Path.GetDirectoryName(trimmed);
+                if (!string.IsNullOrWhiteSpace(dir) && System.IO.Directory.Exists(dir))
+                {
+                    dialog.InitialDirectory = dir;
+                }
+            }
+            catch
+            {
+            }
+        }
+
+        return dialog.ShowDialog(this) == true ? dialog.FileName : null;
+    }
+
+    private void OnTerminalWindowBehaviorSelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (_suppressFormEvents || GetSelectedComboBoxTag(WtWindowBehaviorComboBox) is not string behavior)
+        {
+            return;
+        }
+
+        var normalized = TerminalWindowBehaviors.Normalize(behavior);
+        if (string.Equals(normalized, _selectedTerminalWindowBehavior, StringComparison.OrdinalIgnoreCase))
+        {
+            return;
+        }
+
+        _selectedTerminalWindowBehavior = normalized;
         var label = _selectedTerminalWindowBehavior switch
         {
             TerminalWindowBehaviors.NewWindow => Loc.Get("Str_Settings_Terminal_WtWindow_NewWindow"),
@@ -736,14 +1202,20 @@ public partial class SettingsWindow : Window
         _ = PersistSettings(Loc.Format("Str_Settings_Status_WtWindowChanged", label));
     }
 
-    private void OnNonInteractiveExitRadioChecked(object sender, RoutedEventArgs e)
+    private void OnNonInteractiveExitSelectionChanged(object sender, SelectionChangedEventArgs e)
     {
-        if (_suppressFormEvents || sender is not System.Windows.Controls.RadioButton { Tag: string behavior })
+        if (_suppressFormEvents || GetSelectedComboBoxTag(NonInteractiveExitComboBox) is not string behavior)
         {
             return;
         }
 
-        _selectedNonInteractiveExitBehavior = NonInteractiveExitBehaviors.Normalize(behavior);
+        var normalized = NonInteractiveExitBehaviors.Normalize(behavior);
+        if (string.Equals(normalized, _selectedNonInteractiveExitBehavior, StringComparison.OrdinalIgnoreCase))
+        {
+            return;
+        }
+
+        _selectedNonInteractiveExitBehavior = normalized;
         var label = _selectedNonInteractiveExitBehavior switch
         {
             NonInteractiveExitBehaviors.HoldOnError => Loc.Get("Str_Settings_General_Exit_HoldOnError"),
@@ -751,6 +1223,53 @@ public partial class SettingsWindow : Window
             _ => Loc.Get("Str_Settings_General_Exit_AlwaysHold"),
         };
         _ = PersistSettings(Loc.Format("Str_Settings_Status_ExitChanged", label));
+    }
+
+    private static string? GetSelectedComboBoxTag(System.Windows.Controls.ComboBox comboBox) =>
+        (comboBox.SelectedItem as ComboBoxItem)?.Tag as string;
+
+    private static void SelectComboBoxByTag(System.Windows.Controls.ComboBox comboBox, string tag)
+    {
+        foreach (var item in comboBox.Items)
+        {
+            if (item is ComboBoxItem comboItem &&
+                comboItem.Tag is string itemTag &&
+                string.Equals(itemTag, tag, StringComparison.OrdinalIgnoreCase))
+            {
+                comboBox.SelectedItem = comboItem;
+                return;
+            }
+        }
+
+        if (comboBox.Items.Count > 0)
+        {
+            comboBox.SelectedIndex = 0;
+        }
+    }
+
+    private void RefreshLocalizedComboBoxes()
+    {
+        _suppressFormEvents = true;
+        try
+        {
+            RefreshSingleComboBox(LanguageComboBox, _selectedLanguageMode);
+            RefreshSingleComboBox(LauncherPlacementComboBox, _selectedLauncherPlacementMode);
+            RefreshSingleComboBox(ClassicTerminalTypeComboBox, _selectedClassicTerminalType);
+            RefreshSingleComboBox(WtWindowBehaviorComboBox, _selectedTerminalWindowBehavior);
+            RefreshSingleComboBox(NonInteractiveExitComboBox, _selectedNonInteractiveExitBehavior);
+            RefreshSingleComboBox(AgentTerminalEnvComboBox, _selectedAgentTerminalEnvironment);
+            RefreshSingleComboBox(HerdrOpenBehaviorComboBox, _selectedHerdrOpenBehavior);
+        }
+        finally
+        {
+            _suppressFormEvents = false;
+        }
+    }
+
+    private static void RefreshSingleComboBox(System.Windows.Controls.ComboBox comboBox, string tag)
+    {
+        comboBox.SelectedIndex = -1;
+        SelectComboBoxByTag(comboBox, tag);
     }
 
     private void OnGeneralToggleClick(object sender, RoutedEventArgs e)
@@ -1777,6 +2296,17 @@ public partial class SettingsWindow : Window
             else if (_activeTabIndex == 1 && SaveTemplateButton.IsEnabled)
             {
                 OnSaveTemplateClick(sender, e);
+            }
+            else if (_activeTabIndex == 4)
+            {
+                if (_selectedTerminalHostMode == TerminalHostModes.Classic && SaveClassicTerminalPathButton.IsEnabled)
+                {
+                    OnSaveClassicTerminalPathClick(sender, e);
+                }
+                else if (_selectedTerminalHostMode == TerminalHostModes.AgentEnvironment && SaveHerdrPathButton.IsEnabled)
+                {
+                    OnSaveHerdrPathClick(sender, e);
+                }
             }
 
             e.Handled = true;

@@ -217,6 +217,35 @@
     <sys:String x:Key="Str_Settings_Appearance_Placement_NearCursorToolTip">Appear near the mouse pointer while staying within screen bounds</sys:String>
     <sys:String x:Key="Str_Settings_Appearance_Placement_PrimaryCenter">Primary screen</sys:String>
     <sys:String x:Key="Str_Settings_Appearance_Placement_PrimaryCenterToolTip">Always center slightly above middle on the primary monitor</sys:String>
+    <sys:String x:Key="Str_Settings_Terminal_HostMode_Title">Launch environment</sys:String>
+    <sys:String x:Key="Str_Settings_Terminal_HostMode_Classic">Standard terminal</sys:String>
+    <sys:String x:Key="Str_Settings_Terminal_HostMode_AgentEnv">Agent environment</sys:String>
+    <sys:String x:Key="Str_Settings_Terminal_ClassicApp_Title">Standard terminal</sys:String>
+    <sys:String x:Key="Str_Settings_Terminal_ClassicApp_Wt">Windows Terminal</sys:String>
+    <sys:String x:Key="Str_Settings_Terminal_ClassicApp_Conhost">System Console (conhost)</sys:String>
+    <sys:String x:Key="Str_Settings_Terminal_PathOverride_Label">Executable path override (optional)</sys:String>
+    <sys:String x:Key="Str_Settings_Terminal_PathOverride_Placeholder">Leave blank to auto-detect executable</sys:String>
+    <sys:String x:Key="Str_Settings_Terminal_Browse">Browse</sys:String>
+    <sys:String x:Key="Str_Settings_Terminal_Probe">Probe</sys:String>
+    <sys:String x:Key="Str_Settings_Terminal_Discard">Discard</sys:String>
+    <sys:String x:Key="Str_Settings_Terminal_Save">Save</sys:String>
+    <sys:String x:Key="Str_Settings_Terminal_BrowseFilter">Executables (*.exe)|*.exe|All files (*.*)|*.*</sys:String>
+    <sys:String x:Key="Str_Settings_Terminal_Probe_Detected">Detected: {0}</sys:String>
+    <sys:String x:Key="Str_Settings_Terminal_Probe_WtNotFound">wt.exe not detected; will fall back to system console</sys:String>
+    <sys:String x:Key="Str_Settings_Terminal_Probe_NotFound">{0} not detected. Install it or specify a path below</sys:String>
+    <sys:String x:Key="Str_Settings_Terminal_Probe_OverrideNotFound">Specified {0} executable not found: {1}</sys:String>
+    <sys:String x:Key="Str_Settings_Terminal_AgentEnv_Title">Agent environment</sys:String>
+    <sys:String x:Key="Str_Settings_Terminal_HerdrPath_Label">Executable path override (optional)</sys:String>
+    <sys:String x:Key="Str_Settings_Terminal_HerdrPath_Placeholder">Leave blank to auto-detect herdr-app.exe</sys:String>
+    <sys:String x:Key="Str_Settings_Terminal_Probe_HerdrNotFound">Herdr not detected. Install it or specify herdr-app.exe</sys:String>
+    <sys:String x:Key="Str_Settings_Terminal_Probe_HerdrOverrideNotFound">Specified Herdr executable not found: {0}</sys:String>
+    <sys:String x:Key="Str_Settings_Terminal_HerdrOpen_Title">Herdr open behavior</sys:String>
+    <sys:String x:Key="Str_Settings_Terminal_HerdrOpen_ReuseSpaceTab">Reuse space tab</sys:String>
+    <sys:String x:Key="Str_Settings_Terminal_HerdrOpen_ReuseSpaceTabToolTip">Open a new tab in a matching folder space, or create a new space</sys:String>
+    <sys:String x:Key="Str_Settings_Terminal_HerdrOpen_NewSpace">New space</sys:String>
+    <sys:String x:Key="Str_Settings_Terminal_HerdrOpen_NewSpaceToolTip">Always create a new Space</sys:String>
+    <sys:String x:Key="Str_Settings_Terminal_HerdrOpen_SplitRight">Split right</sys:String>
+    <sys:String x:Key="Str_Settings_Terminal_HerdrOpen_SplitRightToolTip">Split to the right of the focused pane</sys:String>
     <sys:String x:Key="Str_Settings_Terminal_WtWindow_Title">Windows Terminal window</sys:String>
     <sys:String x:Key="Str_Settings_Terminal_WtWindow_Desc">Choose how CLI sessions open when launching in Windows Terminal.</sys:String>
     <sys:String x:Key="Str_Settings_Terminal_WtWindow_NewTab">New tab</sys:String>
@@ -256,6 +285,16 @@
     <sys:String x:Key="Str_Settings_Status_LanguageChanged">✓ Language updated</sys:String>
     <sys:String x:Key="Str_Settings_Status_PlacementChanged">✓ Launcher position set to "{0}"</sys:String>
     <sys:String x:Key="Str_Settings_Status_WtWindowChanged">✓ WT window mode set to "{0}"</sys:String>
+    <sys:String x:Key="Str_Settings_Status_TerminalHostModeChanged">✓ Launch environment set to "{0}"</sys:String>
+    <sys:String x:Key="Str_Settings_Status_ClassicTerminalChanged">✓ Standard terminal set to "{0}"</sys:String>
+    <sys:String x:Key="Str_Settings_Status_TerminalPathSaved">✓ Saved terminal path settings</sys:String>
+    <sys:String x:Key="Str_Settings_Status_TerminalPathDiscarded">Discarded terminal path edits</sys:String>
+    <sys:String x:Key="Str_Settings_Status_AgentEnvChanged">✓ Agent environment set to "{0}"</sys:String>
+    <sys:String x:Key="Str_Settings_Status_HerdrPathSaved">✓ Saved Herdr path settings</sys:String>
+    <sys:String x:Key="Str_Settings_Status_HerdrPathDiscarded">Discarded Herdr path edits</sys:String>
+    <sys:String x:Key="Str_Settings_Status_HerdrOpenChanged">✓ Herdr open mode set to "{0}"</sys:String>
+    <sys:String x:Key="Str_Settings_Status_TerminalProbeFound">✓ Executable detected</sys:String>
+    <sys:String x:Key="Str_Settings_Status_TerminalProbeNotFound">Target executable not found</sys:String>
     <sys:String x:Key="Str_Settings_Status_ExitChanged">✓ Non-interactive exit set to "{0}"</sys:String>
     <sys:String x:Key="Str_Settings_Status_Reloaded">✓ Reloaded configuration from disk</sys:String>
 
@@ -291,4 +330,12 @@
     <sys:String x:Key="Str_DesktopDeepLink_Err_OverrideNotFound">Specified {0} executable not found: {1}</sys:String>
     <sys:String x:Key="Str_DesktopDeepLink_Err_NotDetected">{0} was not detected. Install it or specify its path in Settings.</sys:String>
     <sys:String x:Key="Str_DesktopDeepLink_Err_CannotStart">Unable to launch {0}.</sys:String>
+
+    <sys:String x:Key="Str_Terminal_Err_TerminalNotDetected">{0} was not detected. Install it or specify its path in Settings → Terminal.</sys:String>
+    <sys:String x:Key="Str_Terminal_Err_TerminalOverrideNotFound">Specified {0} executable not found: {1}</sys:String>
+    <sys:String x:Key="Str_Terminal_Err_HerdrOverrideNotFound">Specified Herdr executable not found: {0}</sys:String>
+    <sys:String x:Key="Str_Terminal_Err_HerdrNotDetected">Herdr was not detected. Install it or specify herdr-app.exe in Settings → Terminal.</sys:String>
+    <sys:String x:Key="Str_Terminal_Err_HerdrCannotStart">Unable to start Herdr.</sys:String>
+    <sys:String x:Key="Str_Terminal_Err_HerdrStartTimeout">Timed out waiting for Herdr to become ready. Please open Herdr and try again.</sys:String>
+    <sys:String x:Key="Str_Terminal_Err_HerdrCommandFailed">Herdr failed to open session: {0}</sys:String>
 </ResourceDictionary>

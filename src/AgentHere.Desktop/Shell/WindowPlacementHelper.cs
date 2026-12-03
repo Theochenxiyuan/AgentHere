@@ -133,6 +133,78 @@ internal static partial class WindowPlacementHelper
         _ = window.Activate();
     }
 
+    public static void ApplySettingsWindowPlacement(
+        Window window,
+        SettingsWindowState? savedState,
+        double defaultWidth,
+        double defaultHeight)
+    {
+        if (savedState is not null)
+        {
+            var monitorWorkSize = GetNearestMonitorWorkSizeDips(savedState);
+            var maxSavedWidth = Math.Max(window.MinWidth, monitorWorkSize.Width - 24);
+            var maxSavedHeight = Math.Max(window.MinHeight, monitorWorkSize.Height - 24);
+            var width = Math.Clamp(savedState.Width, window.MinWidth, maxSavedWidth);
+            var height = Math.Clamp(savedState.Height, window.MinHeight, maxSavedHeight);
+
+            var minLeft = SystemParameters.VirtualScreenLeft - width + 120;
+            var maxLeft = SystemParameters.VirtualScreenLeft + SystemParameters.VirtualScreenWidth - 120;
+            var minTop = SystemParameters.VirtualScreenTop;
+            var maxTop = SystemParameters.VirtualScreenTop + SystemParameters.VirtualScreenHeight - 80;
+
+            window.WindowStartupLocation = WindowStartupLocation.Manual;
+            window.Width = width;
+            window.Height = height;
+
+            if (savedState.Left >= minLeft && savedState.Left <= maxLeft &&
+                savedState.Top >= minTop && savedState.Top <= maxTop)
+            {
+                window.Left = savedState.Left;
+                window.Top = savedState.Top;
+            }
+            else
+            {
+                var fallbackWork = SystemParameters.WorkArea;
+                window.Left = fallbackWork.Left + Math.Max(0, (fallbackWork.Width - width) / 2);
+                window.Top = fallbackWork.Top + Math.Max(0, (fallbackWork.Height - height) / 2);
+            }
+
+            return;
+        }
+
+        var primaryWork = SystemParameters.WorkArea;
+        var initialWidth = Math.Clamp(defaultWidth, window.MinWidth, Math.Max(window.MinWidth, primaryWork.Width - 24));
+        var initialHeight = Math.Clamp(defaultHeight, window.MinHeight, Math.Max(window.MinHeight, primaryWork.Height - 24));
+
+        window.WindowStartupLocation = WindowStartupLocation.Manual;
+        window.Width = initialWidth;
+        window.Height = initialHeight;
+        window.Left = primaryWork.Left + Math.Max(0, (primaryWork.Width - initialWidth) / 2);
+        window.Top = primaryWork.Top + Math.Max(0, (primaryWork.Height - initialHeight) / 2);
+    }
+
+    private static System.Windows.Size GetNearestMonitorWorkSizeDips(SettingsWindowState savedState)
+    {
+        var anchor = new NativePoint
+        {
+            X = (int)Math.Round(savedState.Left + (savedState.Width / 2)),
+            Y = (int)Math.Round(savedState.Top + (savedState.Height / 2)),
+        };
+
+        var monitor = MonitorFromPoint(anchor, MonitorDefaultToNearest);
+        var info = new MonitorInfo { Size = Marshal.SizeOf<MonitorInfo>() };
+        if (!GetMonitorInfo(monitor, ref info))
+        {
+            return new System.Windows.Size(SystemParameters.WorkArea.Width, SystemParameters.WorkArea.Height);
+        }
+
+        var dpi = GetMonitorDpi(monitor);
+        var scale = dpi / 96d;
+        return new System.Windows.Size(
+            (info.Work.Right - info.Work.Left) / scale,
+            (info.Work.Bottom - info.Work.Top) / scale);
+    }
+
     private static uint GetMonitorDpi(IntPtr monitor)
     {
         try

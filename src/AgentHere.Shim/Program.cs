@@ -117,6 +117,13 @@ internal static class Program
             }
         }
 
+        // Allow passing the payload path positionally without a '--' flag so
+        // terminal CLI wrappers (such as Tabby's yargs parser) do not swallow it.
+        if (args.Length == 1 && !string.IsNullOrWhiteSpace(args[0]) && !args[0].StartsWith('-'))
+        {
+            return args[0];
+        }
+
         return null;
     }
 

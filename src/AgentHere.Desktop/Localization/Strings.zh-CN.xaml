@@ -217,6 +217,35 @@
     <sys:String x:Key="Str_Settings_Appearance_Placement_NearCursorToolTip">在鼠标指针附近弹出，并自动避开屏幕边缘</sys:String>
     <sys:String x:Key="Str_Settings_Appearance_Placement_PrimaryCenter">主屏幕居中</sys:String>
     <sys:String x:Key="Str_Settings_Appearance_Placement_PrimaryCenterToolTip">始终在主显示器居中偏上弹出</sys:String>
+    <sys:String x:Key="Str_Settings_Terminal_HostMode_Title">启动环境</sys:String>
+    <sys:String x:Key="Str_Settings_Terminal_HostMode_Classic">常规终端</sys:String>
+    <sys:String x:Key="Str_Settings_Terminal_HostMode_AgentEnv">智能体环境</sys:String>
+    <sys:String x:Key="Str_Settings_Terminal_ClassicApp_Title">常规终端</sys:String>
+    <sys:String x:Key="Str_Settings_Terminal_ClassicApp_Wt">Windows Terminal</sys:String>
+    <sys:String x:Key="Str_Settings_Terminal_ClassicApp_Conhost">系统控制台 (conhost)</sys:String>
+    <sys:String x:Key="Str_Settings_Terminal_PathOverride_Label">程序路径覆盖（可选）</sys:String>
+    <sys:String x:Key="Str_Settings_Terminal_PathOverride_Placeholder">留空自动检测安装路径</sys:String>
+    <sys:String x:Key="Str_Settings_Terminal_Browse">浏览</sys:String>
+    <sys:String x:Key="Str_Settings_Terminal_Probe">检测</sys:String>
+    <sys:String x:Key="Str_Settings_Terminal_Discard">还原</sys:String>
+    <sys:String x:Key="Str_Settings_Terminal_Save">保存</sys:String>
+    <sys:String x:Key="Str_Settings_Terminal_BrowseFilter">可执行程序 (*.exe)|*.exe|所有文件 (*.*)|*.*</sys:String>
+    <sys:String x:Key="Str_Settings_Terminal_Probe_Detected">已检测到：{0}</sys:String>
+    <sys:String x:Key="Str_Settings_Terminal_Probe_WtNotFound">未检测到 wt.exe，启动时将使用系统默认控制台</sys:String>
+    <sys:String x:Key="Str_Settings_Terminal_Probe_NotFound">未检测到 {0}，请先安装或指定程序路径</sys:String>
+    <sys:String x:Key="Str_Settings_Terminal_Probe_OverrideNotFound">找不到指定的 {0} 程序：{1}</sys:String>
+    <sys:String x:Key="Str_Settings_Terminal_AgentEnv_Title">智能体环境</sys:String>
+    <sys:String x:Key="Str_Settings_Terminal_HerdrPath_Label">程序路径覆盖（可选）</sys:String>
+    <sys:String x:Key="Str_Settings_Terminal_HerdrPath_Placeholder">留空自动检测 herdr-app.exe</sys:String>
+    <sys:String x:Key="Str_Settings_Terminal_Probe_HerdrNotFound">未检测到 Herdr，请先安装或指定 herdr-app.exe 路径</sys:String>
+    <sys:String x:Key="Str_Settings_Terminal_Probe_HerdrOverrideNotFound">找不到指定的 Herdr 程序：{0}</sys:String>
+    <sys:String x:Key="Str_Settings_Terminal_HerdrOpen_Title">Herdr 打开方式</sys:String>
+    <sys:String x:Key="Str_Settings_Terminal_HerdrOpen_ReuseSpaceTab">同目录新标签</sys:String>
+    <sys:String x:Key="Str_Settings_Terminal_HerdrOpen_ReuseSpaceTabToolTip">同目录已有 Space 时新建标签页，否则新建 Space</sys:String>
+    <sys:String x:Key="Str_Settings_Terminal_HerdrOpen_NewSpace">新建 Space</sys:String>
+    <sys:String x:Key="Str_Settings_Terminal_HerdrOpen_NewSpaceToolTip">每次都在新的 Space 中打开</sys:String>
+    <sys:String x:Key="Str_Settings_Terminal_HerdrOpen_SplitRight">当前分屏</sys:String>
+    <sys:String x:Key="Str_Settings_Terminal_HerdrOpen_SplitRightToolTip">在当前焦点窗格右侧分屏打开</sys:String>
     <sys:String x:Key="Str_Settings_Terminal_WtWindow_Title">Windows Terminal 窗口策略</sys:String>
     <sys:String x:Key="Str_Settings_Terminal_WtWindow_Desc">使用 Windows Terminal 启动 CLI 时，控制新建标签页、独立窗口或分屏。</sys:String>
     <sys:String x:Key="Str_Settings_Terminal_WtWindow_NewTab">新建标签页</sys:String>
@@ -256,6 +285,16 @@
     <sys:String x:Key="Str_Settings_Status_LanguageChanged">✓ 已切换界面语言</sys:String>
     <sys:String x:Key="Str_Settings_Status_PlacementChanged">✓ 弹出位置已设为「{0}」</sys:String>
     <sys:String x:Key="Str_Settings_Status_WtWindowChanged">✓ WT 窗口策略已设为「{0}」</sys:String>
+    <sys:String x:Key="Str_Settings_Status_TerminalHostModeChanged">✓ 启动环境已切换为「{0}」</sys:String>
+    <sys:String x:Key="Str_Settings_Status_ClassicTerminalChanged">✓ 常规终端已切换为「{0}」</sys:String>
+    <sys:String x:Key="Str_Settings_Status_TerminalPathSaved">✓ 已保存终端路径配置</sys:String>
+    <sys:String x:Key="Str_Settings_Status_TerminalPathDiscarded">已还原终端路径修改</sys:String>
+    <sys:String x:Key="Str_Settings_Status_AgentEnvChanged">✓ 智能体环境已设为「{0}」</sys:String>
+    <sys:String x:Key="Str_Settings_Status_HerdrPathSaved">✓ 已保存 Herdr 路径配置</sys:String>
+    <sys:String x:Key="Str_Settings_Status_HerdrPathDiscarded">已还原 Herdr 路径修改</sys:String>
+    <sys:String x:Key="Str_Settings_Status_HerdrOpenChanged">✓ Herdr 打开方式已设为「{0}」</sys:String>
+    <sys:String x:Key="Str_Settings_Status_TerminalProbeFound">✓ 检测成功</sys:String>
+    <sys:String x:Key="Str_Settings_Status_TerminalProbeNotFound">未检测到目标程序</sys:String>
     <sys:String x:Key="Str_Settings_Status_ExitChanged">✓ 非交互结束后已设为「{0}」</sys:String>
     <sys:String x:Key="Str_Settings_Status_Reloaded">✓ 已从磁盘重读配置</sys:String>
 
@@ -291,4 +330,12 @@
     <sys:String x:Key="Str_DesktopDeepLink_Err_OverrideNotFound">找不到指定的 {0} 程序：{1}</sys:String>
     <sys:String x:Key="Str_DesktopDeepLink_Err_NotDetected">未检测到 {0}，请先安装，或在设置中指定程序路径。</sys:String>
     <sys:String x:Key="Str_DesktopDeepLink_Err_CannotStart">无法启动 {0}。</sys:String>
+
+    <sys:String x:Key="Str_Terminal_Err_TerminalNotDetected">未检测到 {0}，请先安装或在设置 → 终端中指定程序路径。</sys:String>
+    <sys:String x:Key="Str_Terminal_Err_TerminalOverrideNotFound">找不到指定的 {0} 程序：{1}</sys:String>
+    <sys:String x:Key="Str_Terminal_Err_HerdrOverrideNotFound">找不到指定的 Herdr 程序：{0}</sys:String>
+    <sys:String x:Key="Str_Terminal_Err_HerdrNotDetected">未检测到 Herdr，请先安装或在设置 → 终端中指定 herdr-app.exe 路径。</sys:String>
+    <sys:String x:Key="Str_Terminal_Err_HerdrCannotStart">无法启动 Herdr。</sys:String>
+    <sys:String x:Key="Str_Terminal_Err_HerdrStartTimeout">等待 Herdr 启动就绪超时，请先打开 Herdr 后重试。</sys:String>
+    <sys:String x:Key="Str_Terminal_Err_HerdrCommandFailed">Herdr 启动会话失败：{0}</sys:String>
 </ResourceDictionary>

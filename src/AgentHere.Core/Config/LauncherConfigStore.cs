@@ -327,6 +327,11 @@ public sealed class LauncherConfigStore
                 ThemeMode = AppThemeModes.Normalize(parsed.ThemeMode),
                 Language = AppLanguageModes.Normalize(parsed.Language),
                 LauncherPlacementMode = LauncherPlacementModes.Normalize(parsed.LauncherPlacementMode),
+                TerminalHostMode = TerminalHostModes.Normalize(parsed.TerminalHostMode),
+                ClassicTerminalType = ClassicTerminalTypes.Normalize(parsed.ClassicTerminalType),
+                AgentTerminalEnvironment = AgentTerminalEnvironments.Normalize(parsed.AgentTerminalEnvironment),
+                TerminalPathOverrides = NormalizePathOverrides(parsed.TerminalPathOverrides),
+                HerdrOpenBehavior = HerdrOpenBehaviors.Normalize(parsed.HerdrOpenBehavior),
                 TerminalWindowBehavior = TerminalWindowBehaviors.Normalize(parsed.TerminalWindowBehavior),
                 NonInteractiveExitBehavior = NonInteractiveExitBehaviors.Normalize(parsed.NonInteractiveExitBehavior),
                 Presets = parsed.Presets is not null
@@ -339,6 +344,25 @@ public sealed class LauncherConfigStore
             warnings.Add($"Failed to parse {SettingsFileName}: {exception.Message}");
             return DefaultConfigFactory.CreateDefaultSettings();
         }
+    }
+
+    private static Dictionary<string, string> NormalizePathOverrides(Dictionary<string, string>? raw)
+    {
+        var result = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        if (raw is null)
+        {
+            return result;
+        }
+
+        foreach (var (key, value) in raw)
+        {
+            if (!string.IsNullOrWhiteSpace(key) && !string.IsNullOrWhiteSpace(value))
+            {
+                result[key.Trim()] = value.Trim();
+            }
+        }
+
+        return result;
     }
 
     private static bool IsValidTarget(TargetProfile? target) =>

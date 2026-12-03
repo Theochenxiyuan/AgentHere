@@ -26,7 +26,9 @@ public partial class App : System.Windows.Application
     private LauncherConfigStore? _configStore;
     private LauncherConfigSnapshot? _config;
     private TargetProber? _targetProber;
+    private TerminalHostProber? _terminalHostProber;
     private TerminalLauncher? _terminalLauncher;
+    private HerdrTerminalLauncher? _herdrTerminalLauncher;
     private OpenCodeDesktopLauncher? _openCodeDesktopLauncher;
     private OpenChamberDesktopLauncher? _openChamberDesktopLauncher;
     private DesktopDeepLinkLauncher? _desktopDeepLinkLauncher;
@@ -87,8 +89,10 @@ public partial class App : System.Windows.Application
             var shimResolver = new WindowsCommandShimResolver();
             var protocolLocator = new WindowsProtocolCommandLocator();
             _targetProber = new TargetProber(shimResolver, shimResolver.CommandEnvironment, protocolLocator);
+            _terminalHostProber = new TerminalHostProber(shimResolver);
             _configStore = new LauncherConfigStore(shimResolver: shimResolver, protocolLocator: protocolLocator);
-            _terminalLauncher = new TerminalLauncher(shimResolver);
+            _terminalLauncher = new TerminalLauncher(shimResolver, _terminalHostProber);
+            _herdrTerminalLauncher = new HerdrTerminalLauncher(_terminalHostProber, shimResolver);
             _openCodeDesktopLauncher = new OpenCodeDesktopLauncher(_targetProber);
             _openChamberDesktopLauncher = new OpenChamberDesktopLauncher(_targetProber);
             _desktopDeepLinkLauncher = new DesktopDeepLinkLauncher(_targetProber);
@@ -218,13 +222,30 @@ public partial class App : System.Windows.Application
             return;
         }
 
+        if (string.Equals(
+                TerminalHostModes.Normalize(_config.Settings.TerminalHostMode),
+                TerminalHostModes.AgentEnvironment,
+                StringComparison.OrdinalIgnoreCase))
+        {
+            if (_herdrTerminalLauncher is not null)
+            {
+                await _herdrTerminalLauncher.LaunchAsync(
+                    target,
+                    effectivePayload,
+                    _config.Templates,
+                    _config.Settings,
+                    _languageManager?.EffectiveLanguage);
+            }
+
+            return;
+        }
+
         _terminalLauncher?.Launch(
             target,
             effectivePayload,
             _config.Templates,
-            _config.Settings.NonInteractiveExitBehavior,
-            _languageManager?.EffectiveLanguage,
-            _config.Settings.TerminalWindowBehavior);
+            _config.Settings,
+            _languageManager?.EffectiveLanguage);
     }
 
     private static void TryCopyTextToClipboard(string text)
@@ -396,6 +417,7 @@ public partial class App : System.Windows.Application
             themeManager: _themeManager!,
             languageManager: _languageManager!,
             targetProber: _targetProber!,
+            terminalHostProber: _terminalHostProber!,
             onSaveSettings: HandleSaveSettingsFromWindow,
             onSaveTemplates: HandleSaveTemplatesFromWindow,
             onReloadFromDisk: ReloadConfigurationFromDisk,

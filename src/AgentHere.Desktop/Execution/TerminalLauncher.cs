@@ -4,6 +4,7 @@ using System.Text;
 using System.Text.Json;
 using AgentHere.Core.Config;
 using AgentHere.Core.Execution;
+using AgentHere.Desktop.Localization;
 
 namespace AgentHere.Desktop.Execution;
 
@@ -12,24 +13,31 @@ internal sealed class TerminalLauncher
     private static readonly UTF8Encoding Utf8NoBom = new(false);
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
 
-    private readonly WindowsCommandShimResolver _shimResolver;
+    private readonly TerminalHostProber _hostProber;
     private readonly TargetCommandBuilder _commandBuilder;
 
-    public TerminalLauncher(WindowsCommandShimResolver? shimResolver = null)
+    public TerminalLauncher(
+        WindowsCommandShimResolver? shimResolver = null,
+        TerminalHostProber? hostProber = null)
     {
-        _shimResolver = shimResolver ?? new WindowsCommandShimResolver();
-        _commandBuilder = new TargetCommandBuilder(_shimResolver);
+        var resolvedShim = shimResolver ?? new WindowsCommandShimResolver();
+        _hostProber = hostProber ?? new TerminalHostProber(resolvedShim);
+        _commandBuilder = new TargetCommandBuilder(resolvedShim);
     }
 
     public void Launch(
         TargetProfile target,
         InvocationPayload invocation,
         IReadOnlyList<PromptTemplate> templates,
-        string? nonInteractiveExitBehavior = null,
-        string? language = null,
-        string? terminalWindowBehavior = null)
+        AppSettings settings,
+        string? language = null)
     {
-        var executionPayload = _commandBuilder.Build(target, invocation, templates, nonInteractiveExitBehavior, language);
+        var executionPayload = _commandBuilder.Build(
+            target,
+            invocation,
+            templates,
+            settings.NonInteractiveExitBehavior,
+            language);
         var payloadPath = WriteTemporaryPayload(executionPayload);
 
         var desktopExe = Environment.ProcessPath
@@ -43,15 +51,50 @@ internal sealed class TerminalLauncher
             throw new FileNotFoundException("Console shim executable was not found alongside AgentHere.Desktop.exe.", shimExe);
         }
 
-        var wtPath = FindWindowsTerminal();
+        TerminalLaunchPlan plan;
+        try
+        {
+            var terminalType = ClassicTerminalTypes.Normalize(settings.ClassicTerminalType);
+            var overridePath = settings.GetTerminalPathOverride(terminalType);
+            var probe = _hostProber.LocateStandardTerminal(terminalType, overridePath);
 
-        var plan = TerminalLaunchPlanBuilder.Build(
-            shimExe,
-            payloadPath,
-            executionPayload.Cwd,
-            executionPayload.TargetDisplayName,
-            wtPath,
-            terminalWindowBehavior);
+            if (probe.Found && !string.IsNullOrWhiteSpace(probe.LocatedPath))
+            {
+                plan = TerminalLaunchPlanBuilder.BuildForStandardTerminal(
+                    terminalType,
+                    probe.LocatedPath,
+                    shimExe,
+                    payloadPath,
+                    executionPayload.Cwd,
+                    executionPayload.TargetDisplayName,
+                    settings.TerminalWindowBehavior);
+            }
+            else if (string.Equals(terminalType, ClassicTerminalTypes.WindowsTerminal, StringComparison.OrdinalIgnoreCase) &&
+                     !probe.HasOverride)
+            {
+                // Auto-fallback to console shim when default Windows Terminal is not installed.
+                plan = TerminalLaunchPlanBuilder.Build(
+                    shimExe,
+                    payloadPath,
+                    executionPayload.Cwd,
+                    executionPayload.TargetDisplayName,
+                    windowsTerminalPath: null,
+                    settings.TerminalWindowBehavior);
+            }
+            else
+            {
+                var displayName = GetTerminalDisplayName(terminalType);
+                var message = probe.HasOverride
+                    ? Loc.Format("Str_Terminal_Err_TerminalOverrideNotFound", displayName, overridePath ?? string.Empty)
+                    : Loc.Format("Str_Terminal_Err_TerminalNotDetected", displayName);
+                throw new InvalidOperationException(message);
+            }
+        }
+        catch
+        {
+            TryDelete(payloadPath);
+            throw;
+        }
 
         var startInfo = new ProcessStartInfo
         {
@@ -84,21 +127,14 @@ internal sealed class TerminalLauncher
         }
     }
 
-    private string? FindWindowsTerminal()
+    private static string GetTerminalDisplayName(string terminalType) => terminalType switch
     {
-        var fromPath = _shimResolver.LocateExecutable("wt.exe");
-        if (!string.IsNullOrWhiteSpace(fromPath))
-        {
-            return fromPath;
-        }
-
-        var windowsAppsWt = Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-            "Microsoft",
-            "WindowsApps",
-            "wt.exe");
-        return File.Exists(windowsAppsWt) ? windowsAppsWt : null;
-    }
+        ClassicTerminalTypes.WezTerm => "WezTerm",
+        ClassicTerminalTypes.Alacritty => "Alacritty",
+        ClassicTerminalTypes.Tabby => "Tabby",
+        ClassicTerminalTypes.Conhost => Loc.Get("Str_Settings_Terminal_ClassicApp_Conhost"),
+        _ => "Windows Terminal",
+    };
 
     private static string WriteTemporaryPayload(ExecutionPayload payload)
     {

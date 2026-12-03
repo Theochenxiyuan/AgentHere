@@ -243,9 +243,108 @@ public sealed record AppSettings
     public string ThemeMode { get; init; } = AppThemeModes.System;
     public string Language { get; init; } = AppLanguageModes.System;
     public string LauncherPlacementMode { get; init; } = LauncherPlacementModes.AnchorCenter;
+    public string TerminalHostMode { get; init; } = TerminalHostModes.Classic;
+    public string ClassicTerminalType { get; init; } = ClassicTerminalTypes.WindowsTerminal;
+    public string AgentTerminalEnvironment { get; init; } = AgentTerminalEnvironments.Herdr;
+    public Dictionary<string, string> TerminalPathOverrides { get; init; } = new(StringComparer.OrdinalIgnoreCase);
+    public string HerdrOpenBehavior { get; init; } = HerdrOpenBehaviors.ReuseSpaceTab;
     public string TerminalWindowBehavior { get; init; } = TerminalWindowBehaviors.NewTab;
     public string NonInteractiveExitBehavior { get; init; } = NonInteractiveExitBehaviors.AlwaysHold;
     public Dictionary<string, PresetTargetConfig> Presets { get; init; } = new(StringComparer.OrdinalIgnoreCase);
+
+    public string? GetTerminalPathOverride(string terminalId)
+    {
+        if (string.IsNullOrWhiteSpace(terminalId) || TerminalPathOverrides is null)
+        {
+            return null;
+        }
+
+        return TerminalPathOverrides.TryGetValue(terminalId, out var path) && !string.IsNullOrWhiteSpace(path)
+            ? path.Trim()
+            : null;
+    }
+}
+
+public static class TerminalHostModes
+{
+    public const string Classic = "classic";
+    public const string AgentEnvironment = "agent-env";
+
+    public static string Normalize(string? value)
+    {
+        if (string.Equals(value, AgentEnvironment, StringComparison.OrdinalIgnoreCase))
+        {
+            return AgentEnvironment;
+        }
+
+        return Classic;
+    }
+}
+
+public static class ClassicTerminalTypes
+{
+    public const string WindowsTerminal = "windows-terminal";
+    public const string WezTerm = "wezterm";
+    public const string Alacritty = "alacritty";
+    public const string Tabby = "tabby";
+    public const string Conhost = "conhost";
+
+    public static string Normalize(string? value)
+    {
+        if (string.Equals(value, WezTerm, StringComparison.OrdinalIgnoreCase))
+        {
+            return WezTerm;
+        }
+
+        if (string.Equals(value, Alacritty, StringComparison.OrdinalIgnoreCase))
+        {
+            return Alacritty;
+        }
+
+        if (string.Equals(value, Tabby, StringComparison.OrdinalIgnoreCase))
+        {
+            return Tabby;
+        }
+
+        if (string.Equals(value, Conhost, StringComparison.OrdinalIgnoreCase))
+        {
+            return Conhost;
+        }
+
+        return WindowsTerminal;
+    }
+}
+
+public static class AgentTerminalEnvironments
+{
+    public const string Herdr = "herdr";
+
+    public static string Normalize(string? value)
+    {
+        return Herdr;
+    }
+}
+
+public static class HerdrOpenBehaviors
+{
+    public const string ReuseSpaceTab = "reuse-space-tab";
+    public const string NewSpace = "new-space";
+    public const string SplitRight = "split-right";
+
+    public static string Normalize(string? value)
+    {
+        if (string.Equals(value, NewSpace, StringComparison.OrdinalIgnoreCase))
+        {
+            return NewSpace;
+        }
+
+        if (string.Equals(value, SplitRight, StringComparison.OrdinalIgnoreCase))
+        {
+            return SplitRight;
+        }
+
+        return ReuseSpaceTab;
+    }
 }
 
 public static class TerminalWindowBehaviors
