@@ -6,18 +6,19 @@
 
 ## 核心特性
 
-- **Windows 11 原生右键集成**：通过 C++ `IExplorerCommand` COM 扩展与 Sparse Package 注册，在文件、文件夹及目录空白处直接显示 **Ask Agent Here** 菜单项，并通过命名管道将上下文秒级送达后台常驻实例。
+- **Windows 11 原生右键集成**：通过 C++ `IExplorerCommand` COM 扩展与 Sparse Package 注册，在文件、文件夹及目录空白处显示右键菜单项（默认 **Ask Agent Here**，支持自定义显示名称），并通过命名管道将上下文秒级送达后台常驻实例；设置页内建集成状态检测、一键修复注册与重启资源管理器。
 - **多 Agent 支持**：内置多种终端 CLI 与桌面客户端预设，支持在设置中启用/禁用、调整排序、覆盖路径、追加参数及配置常用模型，也可通过 `custom-targets.json` 扩展自定义目标。
-- **`/` 快捷模板系统**：输入 `/` 自动弹出命令联想，支持 `{{files}}`、`{{cwd}}`、`{{input}}` 占位符；内置 `/summarize`、`/explain`、`/refactor`、`/debug` 四个模板，支持增删改排与恢复默认。
-- **多模式与模型切换**：支持针对 CLI 切换交互 / 单次执行模式（如 `Interactive`、`Print`、`TUI`、`Mini`、`Run`、`Exec`），并支持从本地服务或 CLI 同步可用模型列表。
-- **Windows Terminal 策略控制**：支持新建标签页（`new-tab`）、新建窗口（`new-window`）或当前窗口分屏（`split-pane`），以及非交互任务结束后的终端保留策略（始终保留 / 仅出错时保留 / 自动关闭）。
-- **双主题与双语**：内置深色 / 浅色双套视觉主题（支持跟随 Windows 深浅色切换），支持简体中文与英文界面（默认跟随系统）。
+- **拖放上下文与 `/` 快捷模板**：支持将文件或文件夹直接拖放到发射框追加上下文；输入 `/` 自动弹出命令联想，支持 `{{files}}`、`{{cwd}}`、`{{input}}` 占位符，内置 `/summarize`、`/explain`、`/refactor`、`/debug` 四个模板并支持增删改排与恢复默认。
+- **多模式与模型切换**：支持针对 CLI 切换交互 / 单次执行模式（如 `Interactive`、`Print`、`TUI`、`Mini`、`Run`、`Exec`），支持从本地服务或 CLI 同步可用模型列表（OpenCode、Pi、OMP、Antigravity、Codex），并为 Claude Code 提供官方常用模型别名预设选择。
+- **多终端与智能体环境**：支持 **常规终端**（Windows Terminal、WezTerm、Alacritty、Tabby、系统控制台 `conhost`，均支持自定义程序路径）与 **智能体环境**（Herdr 支持同目录新标签 / 新建 Space 策略，以及 Kero）；支持 Windows Terminal 窗口策略（`new-tab`、`new-window`、`split-pane`）及非交互任务结束后的终端保留策略（始终保留 / 仅出错时保留 / 自动关闭）。
+- **外观、语言与弹出位置**：内置深色 / 浅色双套视觉主题（支持跟随 Windows 深浅色切换）、简体中文与英文界面（默认跟随系统），支持 4 种发射框弹出位置（当前屏幕居中、鼠标上方、鼠标下方、主屏幕居中）以及关闭失焦自动隐藏。
+- **诊断与更新**：支持查看日志目录、一键复制脱敏诊断信息、检查 GitHub Release 更新及一键恢复默认设置。
 
 ---
 
 ## 内置支持的 Agent
 
-### 终端 CLI（通过 Windows Terminal + `AgentHere.Shim` 启动）
+### 终端 CLI（通过常规终端 + `AgentHere.Shim` 或智能体环境启动）
 
 | Agent | 默认命令 | 支持启动模式 |
 | --- | --- | --- |
@@ -64,17 +65,23 @@
 ## 环境要求
 
 - **操作系统**：Windows 11（`10.0.22000.0` 及以上，x64）
-- **系统设置**：开启 Windows **开发者模式**（或允许旁加载应用），用于注册未签名的 Sparse Package 开发包
-- **开发工具**：
+- **终端环境**（用于启动终端 CLI 目标，任选其一）：Windows Terminal (`wt.exe`)、WezTerm、Alacritty、Tabby、Herdr、Kero，或系统自带控制台 (`conhost`)
+- **从源码构建与本地开发注册额外要求**：
   - [.NET 10 SDK](https://dotnet.microsoft.com/)
   - Visual Studio / Build Tools（需安装 **x64 C++ 生成工具**，用于编译 `AgentHere.ExplorerCommand`）
-  - Windows Terminal (`wt.exe`)（用于启动终端 CLI 目标）
+  - 开启 Windows **开发者模式**（或允许旁加载应用），用于注册未签名的 Sparse Package 开发包
 
 ---
 
-## 构建与安装
+## 安装与构建
 
-### 1. 完整构建
+### 直接安装（推荐）
+
+前往 [GitHub Releases](https://github.com/Theochenxiyuan/AgentHere/releases) 下载最新的 `AgentHere-Setup-<version>-win-x64.exe` 安装向导并运行。安装程序会自动导入包签名证书并注册文件资源管理器右键菜单。
+
+### 从源码构建与开发
+
+#### 1. 完整构建
 
 在项目根目录执行：
 
@@ -84,7 +91,7 @@ powershell -ExecutionPolicy Bypass -File .\scripts\build.ps1 -Configuration Rele
 
 该脚本会还原并编译 `.NET` 解决方案（`AgentHere.slnx`）、使用 MSBuild 编译 C++ COM 扩展 `AgentHere.ExplorerCommand.dll`、生成 `.ico` 图标，并运行单元测试（可加 `-SkipTests` 跳过测试）。
 
-### 2. 注册资源管理器右键菜单
+#### 2. 注册资源管理器右键菜单
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\scripts\install-explorer-integration.ps1 -Configuration Release
@@ -93,9 +100,9 @@ powershell -ExecutionPolicy Bypass -File .\scripts\install-explorer-integration.
 该脚本会自动构建（可通过 `-NoBuild` 跳过）、将产物整理到 `artifacts\explorer-integration\Release`，并注册 Sparse Package（`Package.appxmanifest`）。
 
 > [!NOTE]
-> 如果注册后右键菜单没有立即出现，请重启 **Windows 资源管理器（explorer.exe）** 或注销后重新登录。
+> 如果注册后右键菜单没有立即出现，可在设置页 **通用设置 → 右键菜单集成** 中点击 **重启资源管理器**，或手动重启 `explorer.exe` / 注销重登。
 
-### 3. 仅修改 .NET / UI 时的快速热更新
+#### 3. 仅修改 .NET / UI 时的快速热更新
 
 如果未改动 C++ 扩展、清单或图标，可以直接重新编译 `.NET` 并替换 `artifacts\explorer-integration\Release` 中的程序文件后后台拉起：
 
@@ -107,14 +114,14 @@ Copy-Item -Path 'src\AgentHere.Desktop\bin\Release\net10.0-windows10.0.22000.0\*
 Start-Process -FilePath '.\artifacts\explorer-integration\Release\AgentHere.Desktop.exe' -ArgumentList '--background'
 ```
 
-### 4. 运行单元测试
+#### 4. 运行单元测试
 
 ```powershell
 dotnet build AgentHere.slnx --configuration Release
 dotnet test AgentHere.slnx --configuration Release --no-build
 ```
 
-### 5. 卸载右键集成
+#### 5. 卸载右键集成
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\scripts\uninstall-explorer-integration.ps1
@@ -122,7 +129,7 @@ powershell -ExecutionPolicy Bypass -File .\scripts\uninstall-explorer-integratio
 
 卸载后如需彻底释放壳层扩展 DLL，可重启资源管理器或注销重登。
 
-### 6. 打包正式安装程序（Self-Contained + Sparse MSIX + Inno Setup）
+#### 6. 打包正式安装程序（Self-Contained + Sparse MSIX + Inno Setup）
 
 如果本机已安装 [Inno Setup 6](https://jrsoftware.org/isdl.php)（`winget install JRSoftware.InnoSetup`），可直接生成面向普通用户的 `.exe` 安装向导：
 
@@ -138,13 +145,18 @@ powershell -ExecutionPolicy Bypass -File .\scripts\package-release.ps1 -Version 
 
 ```text
 explorer-ai-launcher/
+├── .github/workflows/
+│   ├── ci.yml                        # CI 构建与单元测试工作流
+│   └── release.yml                   # Tag 触发的正式安装包构建与发布工作流
 ├── AgentHere.slnx                    # .NET 10 解决方案
 ├── Directory.Build.props             # 全局 C# 编译配置（Nullable、WarningsAsErrors）
 ├── scripts/
 │   ├── build.ps1                     # 全量构建脚本（.NET + C++ + 图标 + 测试）
 │   ├── install-explorer-integration.ps1   # Sparse Package 打包与注册脚本
 │   ├── uninstall-explorer-integration.ps1 # 卸载右键集成脚本
-│   └── new-launcher-icon.ps1         # 图标生成脚本
+│   ├── package-release.ps1           # 正式发布打包脚本（Self-Contained + MSIX + Inno Setup）
+│   ├── new-launcher-icon.ps1         # 图标生成脚本
+│   └── installer/AgentHere.iss       # Inno Setup 安装向导脚本
 ├── src/
 │   ├── AgentHere.Core/               # 核心库：激活协议、配置读写、模板渲染、命令与终端启动构建
 │   ├── AgentHere.Desktop/            # WPF + WinForms 托盘主程序、悬浮发射框与设置窗口
@@ -163,8 +175,10 @@ explorer-ai-launcher/
   - `settings.json`：通用偏好、主题、语言、终端策略与内置预设覆盖配置
   - `templates.json`：`/` 快捷模板定义
   - `custom-targets.json`：可选自定义 Agent 列表（会在发射框列表末尾加载）
-- **错误日志目录**：`%LOCALAPPDATA%\AgentHere\logs\`
+- **日志与本地状态目录**：`%LOCALAPPDATA%\AgentHere\`
+  - `logs\`：运行与异常日志
+  - `settings-window-state.json`：设置窗口尺寸与位置状态
 - **临时启动载荷**：`%TEMP%\AgentHere\payloads\`
 
 > [!TIP]
-> 手动编辑 `%APPDATA%\AgentHere\` 下的 JSON 文件后，可在设置页 **通用设置 → 配置文件** 中点击 **从磁盘重读** 立即生效。
+> 手动编辑 `%APPDATA%\AgentHere\` 下的 JSON 文件后，可在设置页 **数据与关于 → 配置文件** 中点击 **从磁盘重读** 立即生效。
