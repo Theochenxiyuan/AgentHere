@@ -39,6 +39,7 @@ public partial class PromptLauncherWindow : Window
     private string _selectedTargetId = "pi";
     private string _workingDirectory = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
     private bool _hideOnDeactivate = true;
+    private string _launcherPlacementMode = LauncherPlacementModes.AnchorCenter;
     private string _nonInteractiveExitBehavior = NonInteractiveExitBehaviors.AlwaysHold;
     private bool _isPrewarming;
     private bool _suppressDeactivateHide;
@@ -156,6 +157,7 @@ public partial class PromptLauncherWindow : Window
 
         _selectedTargetId = preferredId;
         _hideOnDeactivate = config.Settings.HideOnDeactivate;
+        _launcherPlacementMode = LauncherPlacementModes.Normalize(config.Settings.LauncherPlacementMode);
         _nonInteractiveExitBehavior = NonInteractiveExitBehaviors.Normalize(config.Settings.NonInteractiveExitBehavior);
         Topmost = true;
         ShowInTaskbar = false;
@@ -248,7 +250,7 @@ public partial class PromptLauncherWindow : Window
             }
 
             UpdateLayout();
-            WindowPlacementHelper.CenterOnAnchorMonitor(this, cursorPosition, explorerWindowHandle);
+            WindowPlacementHelper.PlaceLauncherWindow(this, cursorPosition, explorerWindowHandle, _launcherPlacementMode);
             WindowPlacementHelper.ForceForeground(this);
             FocusPromptInput();
 

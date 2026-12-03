@@ -26,7 +26,8 @@ internal sealed class TerminalLauncher
         InvocationPayload invocation,
         IReadOnlyList<PromptTemplate> templates,
         string? nonInteractiveExitBehavior = null,
-        string? language = null)
+        string? language = null,
+        string? terminalWindowBehavior = null)
     {
         var executionPayload = _commandBuilder.Build(target, invocation, templates, nonInteractiveExitBehavior, language);
         var payloadPath = WriteTemporaryPayload(executionPayload);
@@ -49,7 +50,8 @@ internal sealed class TerminalLauncher
             payloadPath,
             executionPayload.Cwd,
             executionPayload.TargetDisplayName,
-            wtPath);
+            wtPath,
+            terminalWindowBehavior);
 
         var startInfo = new ProcessStartInfo
         {

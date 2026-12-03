@@ -223,7 +223,8 @@ public partial class App : System.Windows.Application
             effectivePayload,
             _config.Templates,
             _config.Settings.NonInteractiveExitBehavior,
-            _languageManager?.EffectiveLanguage);
+            _languageManager?.EffectiveLanguage,
+            _config.Settings.TerminalWindowBehavior);
     }
 
     private static void TryCopyTextToClipboard(string text)

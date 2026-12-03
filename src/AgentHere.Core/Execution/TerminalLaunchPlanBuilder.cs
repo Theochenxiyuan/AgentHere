@@ -1,3 +1,5 @@
+using AgentHere.Core.Config;
+
 namespace AgentHere.Core.Execution;
 
 public static class TerminalLaunchPlanBuilder
@@ -7,7 +9,8 @@ public static class TerminalLaunchPlanBuilder
         string payloadFilePath,
         string workingDirectory,
         string targetDisplayName,
-        string? windowsTerminalPath)
+        string? windowsTerminalPath,
+        string? terminalWindowBehavior = null)
     {
         if (string.IsNullOrWhiteSpace(desktopExecutablePath))
         {
@@ -28,13 +31,20 @@ public static class TerminalLaunchPlanBuilder
             var wtSafeTitle = EscapeWtSemicolons(safeTitle);
             var wtSafeDesktopExe = EscapeWtSemicolons(desktopExecutablePath);
             var wtSafePayloadPath = EscapeWtSemicolons(payloadFilePath);
+            var normalizedBehavior = TerminalWindowBehaviors.Normalize(terminalWindowBehavior);
+            var (windowArg, subcommandArg) = normalizedBehavior switch
+            {
+                TerminalWindowBehaviors.NewWindow => ("new", "new-tab"),
+                TerminalWindowBehaviors.SplitPane => ("0", "split-pane"),
+                _ => ("0", "new-tab"),
+            };
 
             return new TerminalLaunchPlan(
                 FileName: windowsTerminalPath,
                 Arguments:
                 [
-                    "-w", "0",
-                    "new-tab",
+                    "-w", windowArg,
+                    subcommandArg,
                     "-d", wtSafeCwd,
                     "--title", wtSafeTitle,
                     "--",

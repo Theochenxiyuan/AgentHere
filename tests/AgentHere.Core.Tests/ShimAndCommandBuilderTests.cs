@@ -197,6 +197,37 @@ public sealed class ShimAndCommandBuilderTests
     }
 
     [Fact]
+    public void TerminalLaunchPlanBuilder_AppliesTerminalWindowBehaviorStrategies()
+    {
+        var newTabPlan = TerminalLaunchPlanBuilder.Build(
+            @"C:\App\AgentHere.Shim.exe",
+            @"C:\Temp\payload.json",
+            @"D:\Work\repo",
+            "Codex",
+            @"C:\WindowsApps\wt.exe",
+            TerminalWindowBehaviors.NewTab);
+        Assert.Equal(["-w", "0", "new-tab"], newTabPlan.Arguments.Take(3).ToArray());
+
+        var newWindowPlan = TerminalLaunchPlanBuilder.Build(
+            @"C:\App\AgentHere.Shim.exe",
+            @"C:\Temp\payload.json",
+            @"D:\Work\repo",
+            "Codex",
+            @"C:\WindowsApps\wt.exe",
+            TerminalWindowBehaviors.NewWindow);
+        Assert.Equal(["-w", "new", "new-tab"], newWindowPlan.Arguments.Take(3).ToArray());
+
+        var splitPanePlan = TerminalLaunchPlanBuilder.Build(
+            @"C:\App\AgentHere.Shim.exe",
+            @"C:\Temp\payload.json",
+            @"D:\Work\repo",
+            "Codex",
+            @"C:\WindowsApps\wt.exe",
+            TerminalWindowBehaviors.SplitPane);
+        Assert.Equal(["-w", "0", "split-pane"], splitPanePlan.Arguments.Take(3).ToArray());
+    }
+
+    [Fact]
     public void TargetCommandBuilder_OpenAgentMode_OmitsPromptArgumentsButKeepsExtraArgs()
     {
         var env = new FakeCommandEnvironment();

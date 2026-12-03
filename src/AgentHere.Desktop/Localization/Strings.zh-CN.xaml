@@ -115,9 +115,9 @@
     <sys:String x:Key="Str_Settings_Agents_Models_RemoveToolTip">移除此模型</sys:String>
     <sys:String x:Key="Str_Settings_Agents_Models_ManualPlaceholder">手动输入 provider/model，如 deepseek/deepseek-flash</sys:String>
     <sys:String x:Key="Str_Settings_Agents_Models_ManualPlaceholderFlat">手动输入模型 ID，如 gemini-4-neon-high</sys:String>
-    <sys:String x:Key="Str_Settings_Agents_Models_ManualPlaceholderCodex">手动输入模型 ID，如 gpt-6.1-sol 或 o3</sys:String>
+    <sys:String x:Key="Str_Settings_Agents_Models_ManualPlaceholderCodex">手动输入模型 ID，如 gpt-6.1-sol 或 gpt-6.1-terra</sys:String>
     <sys:String x:Key="Str_Settings_Agents_Models_ManualPlaceholderClaude">手动输入模型别名或完整 ID，如 sonnet、opus</sys:String>
-    <sys:String x:Key="Str_Settings_Agents_Models_ManualPlaceholderFlexible">手动输入模型 ID，如 openai/gpt-5.2 或 sonnet</sys:String>
+    <sys:String x:Key="Str_Settings_Agents_Models_ManualPlaceholderFlexible">手动输入模型 ID</sys:String>
     <sys:String x:Key="Str_Settings_Agents_Models_Add">添加</sys:String>
     <sys:String x:Key="Str_Settings_Agents_Models_SyncSummary">已从 {0} 获取到 {1} 个可用模型，按 Provider 分组显示：</sys:String>
     <sys:String x:Key="Str_Settings_Agents_Models_SyncSummaryGrouped">已从 {0} 获取到 {1} 个可用模型：</sys:String>
@@ -209,6 +209,22 @@
     <sys:String x:Key="Str_Settings_General_Language_Title">界面语言</sys:String>
     <sys:String x:Key="Str_Settings_General_Language_Desc">默认跟随 Windows 显示语言，切换后立即生效。</sys:String>
     <sys:String x:Key="Str_Settings_General_Language_System">跟随系统</sys:String>
+    <sys:String x:Key="Str_Settings_Appearance_Placement_Title">发射框弹出位置</sys:String>
+    <sys:String x:Key="Str_Settings_Appearance_Placement_Desc">控制呼出快捷发射框时窗口在屏幕上的出现位置。</sys:String>
+    <sys:String x:Key="Str_Settings_Appearance_Placement_AnchorCenter">当前屏幕居中</sys:String>
+    <sys:String x:Key="Str_Settings_Appearance_Placement_AnchorCenterToolTip">在鼠标或资源管理器所在屏幕居中偏上弹出</sys:String>
+    <sys:String x:Key="Str_Settings_Appearance_Placement_NearCursor">鼠标附近</sys:String>
+    <sys:String x:Key="Str_Settings_Appearance_Placement_NearCursorToolTip">在鼠标指针附近弹出，并自动避开屏幕边缘</sys:String>
+    <sys:String x:Key="Str_Settings_Appearance_Placement_PrimaryCenter">主屏幕居中</sys:String>
+    <sys:String x:Key="Str_Settings_Appearance_Placement_PrimaryCenterToolTip">始终在主显示器居中偏上弹出</sys:String>
+    <sys:String x:Key="Str_Settings_Terminal_WtWindow_Title">Windows Terminal 窗口策略</sys:String>
+    <sys:String x:Key="Str_Settings_Terminal_WtWindow_Desc">使用 Windows Terminal 启动 CLI 时，控制新建标签页、独立窗口或分屏。</sys:String>
+    <sys:String x:Key="Str_Settings_Terminal_WtWindow_NewTab">新建标签页</sys:String>
+    <sys:String x:Key="Str_Settings_Terminal_WtWindow_NewTabToolTip">在最近使用的 Windows Terminal 窗口中新建标签页</sys:String>
+    <sys:String x:Key="Str_Settings_Terminal_WtWindow_NewWindow">新建窗口</sys:String>
+    <sys:String x:Key="Str_Settings_Terminal_WtWindow_NewWindowToolTip">每次都打开一个新的 Windows Terminal 窗口</sys:String>
+    <sys:String x:Key="Str_Settings_Terminal_WtWindow_SplitPane">当前窗口分屏</sys:String>
+    <sys:String x:Key="Str_Settings_Terminal_WtWindow_SplitPaneToolTip">在最近使用的 Windows Terminal 窗口中分屏打开</sys:String>
     <sys:String x:Key="Str_Settings_General_Exit_Title">非交互任务结束后</sys:String>
     <sys:String x:Key="Str_Settings_General_Exit_Desc">适用于 Run / Print / Exec 等单次执行模式，控制结束后是否保留终端。</sys:String>
     <sys:String x:Key="Str_Settings_General_Exit_AlwaysHold">始终保留</sys:String>
@@ -238,6 +254,8 @@
     <sys:String x:Key="Str_Settings_Status_SaveFailed">保存失败：{0}</sys:String>
     <sys:String x:Key="Str_Settings_Status_ThemeChanged">✓ 已切换外观主题</sys:String>
     <sys:String x:Key="Str_Settings_Status_LanguageChanged">✓ 已切换界面语言</sys:String>
+    <sys:String x:Key="Str_Settings_Status_PlacementChanged">✓ 弹出位置已设为「{0}」</sys:String>
+    <sys:String x:Key="Str_Settings_Status_WtWindowChanged">✓ WT 窗口策略已设为「{0}」</sys:String>
     <sys:String x:Key="Str_Settings_Status_ExitChanged">✓ 非交互结束后已设为「{0}」</sys:String>
     <sys:String x:Key="Str_Settings_Status_Reloaded">✓ 已从磁盘重读配置</sys:String>
 

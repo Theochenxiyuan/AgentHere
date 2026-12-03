@@ -340,6 +340,8 @@ public static class DefaultConfigFactory
         HideOnDeactivate = true,
         ThemeMode = AppThemeModes.System,
         Language = AppLanguageModes.System,
+        LauncherPlacementMode = LauncherPlacementModes.AnchorCenter,
+        TerminalWindowBehavior = TerminalWindowBehaviors.NewTab,
         NonInteractiveExitBehavior = NonInteractiveExitBehaviors.AlwaysHold,
         Presets = new Dictionary<string, PresetTargetConfig>(StringComparer.OrdinalIgnoreCase),
     };

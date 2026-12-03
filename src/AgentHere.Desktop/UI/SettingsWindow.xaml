@@ -1159,7 +1159,8 @@
                             BorderBrush="{DynamicResource BorderSubtle}"
                             BorderThickness="1"
                             CornerRadius="8"
-                            Padding="16,13">
+                            Padding="16,13"
+                            Margin="0,0,0,10">
                         <Grid>
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" />
@@ -1208,6 +1209,67 @@
                             </Border>
                         </Grid>
                     </Border>
+
+                    <!-- Launcher Placement Card -->
+                    <Border Background="{DynamicResource BgElevated}"
+                            BorderBrush="{DynamicResource BorderSubtle}"
+                            BorderThickness="1"
+                            CornerRadius="8"
+                            Padding="16,13">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="16" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                                <TextBlock Text="{DynamicResource Str_Settings_Appearance_Placement_Title}"
+                                           FontSize="13"
+                                           FontWeight="Medium"
+                                           Foreground="{DynamicResource TextPrimary}" />
+                                <TextBlock Text="{DynamicResource Str_Settings_Appearance_Placement_Desc}"
+                                           Foreground="{DynamicResource TextSecondary}"
+                                           FontSize="12"
+                                           TextWrapping="Wrap"
+                                           Margin="0,3,0,0" />
+                            </StackPanel>
+                            <Border Grid.Column="2"
+                                    HorizontalAlignment="Right"
+                                    VerticalAlignment="Center"
+                                    Background="{DynamicResource BgSegmentTrack}"
+                                    BorderBrush="{DynamicResource BorderSubtle}"
+                                    BorderThickness="1"
+                                    CornerRadius="7"
+                                    Padding="2">
+                                <StackPanel Orientation="Horizontal">
+                                    <RadioButton x:Name="PlacementAnchorCenterRadio"
+                                                 GroupName="LauncherPlacementGroup"
+                                                 Style="{StaticResource SegmentedRadioStyle}"
+                                                 Padding="9,5"
+                                                 Content="{DynamicResource Str_Settings_Appearance_Placement_AnchorCenter}"
+                                                 Tag="anchor-center"
+                                                 ToolTip="{DynamicResource Str_Settings_Appearance_Placement_AnchorCenterToolTip}"
+                                                 Checked="OnLauncherPlacementRadioChecked" />
+                                    <RadioButton x:Name="PlacementNearCursorRadio"
+                                                 GroupName="LauncherPlacementGroup"
+                                                 Style="{StaticResource SegmentedRadioStyle}"
+                                                 Padding="9,5"
+                                                 Content="{DynamicResource Str_Settings_Appearance_Placement_NearCursor}"
+                                                 Tag="near-cursor"
+                                                 ToolTip="{DynamicResource Str_Settings_Appearance_Placement_NearCursorToolTip}"
+                                                 Checked="OnLauncherPlacementRadioChecked" />
+                                    <RadioButton x:Name="PlacementPrimaryCenterRadio"
+                                                 GroupName="LauncherPlacementGroup"
+                                                 Style="{StaticResource SegmentedRadioStyle}"
+                                                 Padding="9,5"
+                                                 Content="{DynamicResource Str_Settings_Appearance_Placement_PrimaryCenter}"
+                                                 Tag="primary-center"
+                                                 ToolTip="{DynamicResource Str_Settings_Appearance_Placement_PrimaryCenterToolTip}"
+                                                 Checked="OnLauncherPlacementRadioChecked" />
+                                </StackPanel>
+                            </Border>
+                        </Grid>
+                    </Border>
                 </StackPanel>
             </ScrollViewer>
 
@@ -1222,6 +1284,68 @@
                                FontWeight="SemiBold"
                                Foreground="{DynamicResource TextPrimary}"
                                Margin="0,0,0,14" />
+
+                    <!-- Windows Terminal Window Behavior Card -->
+                    <Border Background="{DynamicResource BgElevated}"
+                            BorderBrush="{DynamicResource BorderSubtle}"
+                            BorderThickness="1"
+                            CornerRadius="8"
+                            Padding="16,13"
+                            Margin="0,0,0,10">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="16" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                                <TextBlock Text="{DynamicResource Str_Settings_Terminal_WtWindow_Title}"
+                                           FontSize="13"
+                                           FontWeight="Medium"
+                                           Foreground="{DynamicResource TextPrimary}" />
+                                <TextBlock Text="{DynamicResource Str_Settings_Terminal_WtWindow_Desc}"
+                                           Foreground="{DynamicResource TextSecondary}"
+                                           FontSize="12"
+                                           TextWrapping="Wrap"
+                                           Margin="0,3,0,0" />
+                            </StackPanel>
+                            <Border Grid.Column="2"
+                                    HorizontalAlignment="Right"
+                                    VerticalAlignment="Center"
+                                    Background="{DynamicResource BgSegmentTrack}"
+                                    BorderBrush="{DynamicResource BorderSubtle}"
+                                    BorderThickness="1"
+                                    CornerRadius="7"
+                                    Padding="2">
+                                <StackPanel Orientation="Horizontal">
+                                    <RadioButton x:Name="WtWindowNewTabRadio"
+                                                 GroupName="WtWindowBehaviorGroup"
+                                                 Style="{StaticResource SegmentedRadioStyle}"
+                                                 Padding="9,5"
+                                                 Content="{DynamicResource Str_Settings_Terminal_WtWindow_NewTab}"
+                                                 Tag="new-tab"
+                                                 ToolTip="{DynamicResource Str_Settings_Terminal_WtWindow_NewTabToolTip}"
+                                                 Checked="OnTerminalWindowBehaviorRadioChecked" />
+                                    <RadioButton x:Name="WtWindowNewWindowRadio"
+                                                 GroupName="WtWindowBehaviorGroup"
+                                                 Style="{StaticResource SegmentedRadioStyle}"
+                                                 Padding="9,5"
+                                                 Content="{DynamicResource Str_Settings_Terminal_WtWindow_NewWindow}"
+                                                 Tag="new-window"
+                                                 ToolTip="{DynamicResource Str_Settings_Terminal_WtWindow_NewWindowToolTip}"
+                                                 Checked="OnTerminalWindowBehaviorRadioChecked" />
+                                    <RadioButton x:Name="WtWindowSplitPaneRadio"
+                                                 GroupName="WtWindowBehaviorGroup"
+                                                 Style="{StaticResource SegmentedRadioStyle}"
+                                                 Padding="9,5"
+                                                 Content="{DynamicResource Str_Settings_Terminal_WtWindow_SplitPane}"
+                                                 Tag="split-pane"
+                                                 ToolTip="{DynamicResource Str_Settings_Terminal_WtWindow_SplitPaneToolTip}"
+                                                 Checked="OnTerminalWindowBehaviorRadioChecked" />
+                                </StackPanel>
+                            </Border>
+                        </Grid>
+                    </Border>
 
                     <!-- Non-Interactive Terminal Exit Behavior Card -->
                     <Border Background="{DynamicResource BgElevated}"

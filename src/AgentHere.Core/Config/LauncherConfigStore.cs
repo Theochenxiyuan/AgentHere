@@ -326,6 +326,8 @@ public sealed class LauncherConfigStore
             {
                 ThemeMode = AppThemeModes.Normalize(parsed.ThemeMode),
                 Language = AppLanguageModes.Normalize(parsed.Language),
+                LauncherPlacementMode = LauncherPlacementModes.Normalize(parsed.LauncherPlacementMode),
+                TerminalWindowBehavior = TerminalWindowBehaviors.Normalize(parsed.TerminalWindowBehavior),
                 NonInteractiveExitBehavior = NonInteractiveExitBehaviors.Normalize(parsed.NonInteractiveExitBehavior),
                 Presets = parsed.Presets is not null
                     ? new Dictionary<string, PresetTargetConfig>(parsed.Presets, StringComparer.OrdinalIgnoreCase)

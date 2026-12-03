@@ -2,37 +2,65 @@ using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Interop;
 using AgentHere.Core.Activation;
+using AgentHere.Core.Config;
 
 namespace AgentHere.Desktop.Shell;
 
 internal static partial class WindowPlacementHelper
 {
+    private const uint MonitorDefaultToPrimary = 0x00000001;
     private const uint MonitorDefaultToNearest = 0x00000002;
     private const uint SwpNoActivate = 0x0010;
     private const uint SwpNoSize = 0x0001;
     private const uint SwpNoZOrder = 0x0004;
     private const int EffectiveDpi = 0;
 
-    public static void CenterOnAnchorMonitor(
+    public static void PlaceLauncherWindow(
         Window window,
         ScreenPoint? cursorPosition,
-        long explorerWindowHandle)
+        long explorerWindowHandle,
+        string? placementMode = null)
     {
+        var normalizedMode = LauncherPlacementModes.Normalize(placementMode);
         NativePoint anchor;
-        if (cursorPosition is not null)
+        IntPtr monitor;
+
+        if (string.Equals(normalizedMode, LauncherPlacementModes.PrimaryCenter, StringComparison.OrdinalIgnoreCase))
         {
-            anchor = new NativePoint { X = cursorPosition.X, Y = cursorPosition.Y };
+            anchor = new NativePoint { X = 0, Y = 0 };
+            monitor = MonitorFromPoint(anchor, MonitorDefaultToPrimary);
         }
-        else if (TryGetWindowCenter(explorerWindowHandle, out var center))
+        else if (string.Equals(normalizedMode, LauncherPlacementModes.NearCursor, StringComparison.OrdinalIgnoreCase))
         {
-            anchor = center;
+            if (cursorPosition is not null)
+            {
+                anchor = new NativePoint { X = cursorPosition.X, Y = cursorPosition.Y };
+            }
+            else if (!GetCursorPos(out anchor) && !TryGetWindowCenter(explorerWindowHandle, out anchor))
+            {
+                anchor = new NativePoint();
+            }
+
+            monitor = MonitorFromPoint(anchor, MonitorDefaultToNearest);
         }
-        else if (!GetCursorPos(out anchor))
+        else
         {
-            anchor = new NativePoint();
+            if (cursorPosition is not null)
+            {
+                anchor = new NativePoint { X = cursorPosition.X, Y = cursorPosition.Y };
+            }
+            else if (TryGetWindowCenter(explorerWindowHandle, out var center))
+            {
+                anchor = center;
+            }
+            else if (!GetCursorPos(out anchor))
+            {
+                anchor = new NativePoint();
+            }
+
+            monitor = MonitorFromPoint(anchor, MonitorDefaultToNearest);
         }
 
-        var monitor = MonitorFromPoint(anchor, MonitorDefaultToNearest);
         var info = new MonitorInfo { Size = Marshal.SizeOf<MonitorInfo>() };
         if (!GetMonitorInfo(monitor, ref info))
         {
@@ -52,12 +80,34 @@ internal static partial class WindowPlacementHelper
         var workWidth = info.Work.Right - info.Work.Left;
         var workHeight = info.Work.Bottom - info.Work.Top;
 
-        // Center horizontally and position slightly above vertical center (Spotlight/Raycast style)
-        var x = info.Work.Left + ((workWidth - pixelWidth) / 2);
-        var y = info.Work.Top + (int)Math.Round((workHeight - pixelHeight) * 0.36);
+        int x;
+        int y;
+        if (string.Equals(normalizedMode, LauncherPlacementModes.NearCursor, StringComparison.OrdinalIgnoreCase))
+        {
+            var margin = (int)Math.Round(12 * scale);
+            var cursorOffsetY = (int)Math.Round(16 * scale);
+            var minX = Math.Min(info.Work.Left + margin, Math.Max(info.Work.Left, info.Work.Right - pixelWidth));
+            var maxX = Math.Max(minX, info.Work.Right - pixelWidth - margin);
+            var minY = Math.Min(info.Work.Top + margin, Math.Max(info.Work.Top, info.Work.Bottom - pixelHeight));
+            var maxY = Math.Max(minY, info.Work.Bottom - pixelHeight - margin);
 
-        x = Math.Clamp(x, info.Work.Left, Math.Max(info.Work.Left, info.Work.Right - pixelWidth));
-        y = Math.Clamp(y, info.Work.Top, Math.Max(info.Work.Top, info.Work.Bottom - pixelHeight));
+            var preferredX = anchor.X - (pixelWidth / 2);
+            var belowY = anchor.Y + cursorOffsetY;
+            var aboveY = anchor.Y - pixelHeight - margin;
+            var preferredY = belowY <= maxY ? belowY : (aboveY >= minY ? aboveY : belowY);
+
+            x = Math.Clamp(preferredX, minX, maxX);
+            y = Math.Clamp(preferredY, minY, maxY);
+        }
+        else
+        {
+            // Center horizontally and position slightly above vertical center (Spotlight/Raycast style)
+            x = info.Work.Left + ((workWidth - pixelWidth) / 2);
+            y = info.Work.Top + (int)Math.Round((workHeight - pixelHeight) * 0.36);
+
+            x = Math.Clamp(x, info.Work.Left, Math.Max(info.Work.Left, info.Work.Right - pixelWidth));
+            y = Math.Clamp(y, info.Work.Top, Math.Max(info.Work.Top, info.Work.Bottom - pixelHeight));
+        }
 
         var handle = new WindowInteropHelper(window).Handle;
         if (handle != IntPtr.Zero)

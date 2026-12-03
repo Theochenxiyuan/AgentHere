@@ -242,8 +242,54 @@ public sealed record AppSettings
     public bool HideOnDeactivate { get; init; } = true;
     public string ThemeMode { get; init; } = AppThemeModes.System;
     public string Language { get; init; } = AppLanguageModes.System;
+    public string LauncherPlacementMode { get; init; } = LauncherPlacementModes.AnchorCenter;
+    public string TerminalWindowBehavior { get; init; } = TerminalWindowBehaviors.NewTab;
     public string NonInteractiveExitBehavior { get; init; } = NonInteractiveExitBehaviors.AlwaysHold;
     public Dictionary<string, PresetTargetConfig> Presets { get; init; } = new(StringComparer.OrdinalIgnoreCase);
+}
+
+public static class TerminalWindowBehaviors
+{
+    public const string NewTab = "new-tab";
+    public const string NewWindow = "new-window";
+    public const string SplitPane = "split-pane";
+
+    public static string Normalize(string? value)
+    {
+        if (string.Equals(value, NewWindow, StringComparison.OrdinalIgnoreCase))
+        {
+            return NewWindow;
+        }
+
+        if (string.Equals(value, SplitPane, StringComparison.OrdinalIgnoreCase))
+        {
+            return SplitPane;
+        }
+
+        return NewTab;
+    }
+}
+
+public static class LauncherPlacementModes
+{
+    public const string AnchorCenter = "anchor-center";
+    public const string NearCursor = "near-cursor";
+    public const string PrimaryCenter = "primary-center";
+
+    public static string Normalize(string? value)
+    {
+        if (string.Equals(value, NearCursor, StringComparison.OrdinalIgnoreCase))
+        {
+            return NearCursor;
+        }
+
+        if (string.Equals(value, PrimaryCenter, StringComparison.OrdinalIgnoreCase))
+        {
+            return PrimaryCenter;
+        }
+
+        return AnchorCenter;
+    }
 }
 
 public static class NonInteractiveExitBehaviors

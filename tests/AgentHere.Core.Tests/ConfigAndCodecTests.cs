@@ -338,6 +338,44 @@ public sealed class ConfigAndCodecTests : IDisposable
     }
 
     [Fact]
+    public void ConfigStore_PersistsAndNormalizesTerminalWindowBehaviorAndLauncherPlacement()
+    {
+        var store = new LauncherConfigStore(_tempDir, new WindowsCommandShimResolver(new FakeEnv()));
+
+        var saved = store.SaveAll(
+            DefaultConfigFactory.CreateDefaultTemplates(),
+            DefaultConfigFactory.CreateDefaultSettings() with
+            {
+                TerminalWindowBehavior = TerminalWindowBehaviors.NewWindow,
+                LauncherPlacementMode = LauncherPlacementModes.NearCursor,
+            });
+        Assert.Equal(TerminalWindowBehaviors.NewWindow, saved.Settings.TerminalWindowBehavior);
+        Assert.Equal(LauncherPlacementModes.NearCursor, saved.Settings.LauncherPlacementMode);
+
+        var savedSplitAndPrimary = store.SaveAll(
+            DefaultConfigFactory.CreateDefaultTemplates(),
+            DefaultConfigFactory.CreateDefaultSettings() with
+            {
+                TerminalWindowBehavior = TerminalWindowBehaviors.SplitPane,
+                LauncherPlacementMode = LauncherPlacementModes.PrimaryCenter,
+            });
+        Assert.Equal(TerminalWindowBehaviors.SplitPane, savedSplitAndPrimary.Settings.TerminalWindowBehavior);
+        Assert.Equal(LauncherPlacementModes.PrimaryCenter, savedSplitAndPrimary.Settings.LauncherPlacementMode);
+
+        File.WriteAllText(
+            Path.Combine(_tempDir, LauncherConfigStore.SettingsFileName),
+            """
+            {
+              "terminalWindowBehavior": "unknown-mode",
+              "launcherPlacementMode": "unknown-placement"
+            }
+            """);
+        var normalized = store.Load();
+        Assert.Equal(TerminalWindowBehaviors.NewTab, normalized.Settings.TerminalWindowBehavior);
+        Assert.Equal(LauncherPlacementModes.AnchorCenter, normalized.Settings.LauncherPlacementMode);
+    }
+
+    [Fact]
     public void ConfigStore_CustomTargetsEscapeHatch_AppendsAndHandlesCorruptJson()
     {
         Directory.CreateDirectory(_tempDir);

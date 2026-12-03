@@ -45,6 +45,8 @@ public partial class SettingsWindow : Window
     private string? _lastTargetId;
     private string _selectedThemeMode = AppThemeModes.System;
     private string _selectedLanguageMode = AppLanguageModes.System;
+    private string _selectedLauncherPlacementMode = LauncherPlacementModes.AnchorCenter;
+    private string _selectedTerminalWindowBehavior = TerminalWindowBehaviors.NewTab;
     private string _selectedNonInteractiveExitBehavior = NonInteractiveExitBehaviors.AlwaysHold;
     private PresetFilterMode _presetFilter = PresetFilterMode.All;
     private int _customTargetCount;
@@ -217,6 +219,8 @@ public partial class SettingsWindow : Window
             _customTargetCount = snapshot.CustomTargets.Count;
             _selectedThemeMode = AppThemeModes.Normalize(snapshot.Settings.ThemeMode);
             _selectedLanguageMode = AppLanguageModes.Normalize(snapshot.Settings.Language);
+            _selectedLauncherPlacementMode = LauncherPlacementModes.Normalize(snapshot.Settings.LauncherPlacementMode);
+            _selectedTerminalWindowBehavior = TerminalWindowBehaviors.Normalize(snapshot.Settings.TerminalWindowBehavior);
             _selectedNonInteractiveExitBehavior = NonInteractiveExitBehaviors.Normalize(snapshot.Settings.NonInteractiveExitBehavior);
 
             ThemeSystemRadio.IsChecked = _selectedThemeMode == AppThemeModes.System;
@@ -226,6 +230,14 @@ public partial class SettingsWindow : Window
             LanguageSystemRadio.IsChecked = _selectedLanguageMode == AppLanguageModes.System;
             LanguageZhRadio.IsChecked = _selectedLanguageMode == AppLanguageModes.ZhCn;
             LanguageEnRadio.IsChecked = _selectedLanguageMode == AppLanguageModes.EnUs;
+
+            PlacementAnchorCenterRadio.IsChecked = _selectedLauncherPlacementMode == LauncherPlacementModes.AnchorCenter;
+            PlacementNearCursorRadio.IsChecked = _selectedLauncherPlacementMode == LauncherPlacementModes.NearCursor;
+            PlacementPrimaryCenterRadio.IsChecked = _selectedLauncherPlacementMode == LauncherPlacementModes.PrimaryCenter;
+
+            WtWindowNewTabRadio.IsChecked = _selectedTerminalWindowBehavior == TerminalWindowBehaviors.NewTab;
+            WtWindowNewWindowRadio.IsChecked = _selectedTerminalWindowBehavior == TerminalWindowBehaviors.NewWindow;
+            WtWindowSplitPaneRadio.IsChecked = _selectedTerminalWindowBehavior == TerminalWindowBehaviors.SplitPane;
 
             ExitAlwaysHoldRadio.IsChecked = _selectedNonInteractiveExitBehavior == NonInteractiveExitBehaviors.AlwaysHold;
             ExitHoldOnErrorRadio.IsChecked = _selectedNonInteractiveExitBehavior == NonInteractiveExitBehaviors.HoldOnError;
@@ -326,6 +338,8 @@ public partial class SettingsWindow : Window
             HideOnDeactivate = HideOnDeactivateToggle.IsChecked == true,
             ThemeMode = _selectedThemeMode,
             Language = _selectedLanguageMode,
+            LauncherPlacementMode = _selectedLauncherPlacementMode,
+            TerminalWindowBehavior = _selectedTerminalWindowBehavior,
             NonInteractiveExitBehavior = _selectedNonInteractiveExitBehavior,
             Presets = presetMap,
         };
@@ -531,6 +545,7 @@ public partial class SettingsWindow : Window
                 ? Loc.Get("Str_Settings_Agents_Models_ManualPlaceholder")
                 : selected.Id.ToLowerInvariant() switch
                 {
+                    "pi" or "omp" => Loc.Get("Str_Settings_Agents_Models_ManualPlaceholder"),
                     "antigravity" => Loc.Get("Str_Settings_Agents_Models_ManualPlaceholderFlat"),
                     "codex" => Loc.Get("Str_Settings_Agents_Models_ManualPlaceholderCodex"),
                     "claude" => Loc.Get("Str_Settings_Agents_Models_ManualPlaceholderClaude"),
@@ -685,6 +700,40 @@ public partial class SettingsWindow : Window
         _selectedLanguageMode = AppLanguageModes.Normalize(mode);
         _languageManager.ApplyMode(_selectedLanguageMode);
         _ = PersistSettings(Loc.Get("Str_Settings_Status_LanguageChanged"));
+    }
+
+    private void OnLauncherPlacementRadioChecked(object sender, RoutedEventArgs e)
+    {
+        if (_suppressFormEvents || sender is not System.Windows.Controls.RadioButton { Tag: string mode })
+        {
+            return;
+        }
+
+        _selectedLauncherPlacementMode = LauncherPlacementModes.Normalize(mode);
+        var label = _selectedLauncherPlacementMode switch
+        {
+            LauncherPlacementModes.NearCursor => Loc.Get("Str_Settings_Appearance_Placement_NearCursor"),
+            LauncherPlacementModes.PrimaryCenter => Loc.Get("Str_Settings_Appearance_Placement_PrimaryCenter"),
+            _ => Loc.Get("Str_Settings_Appearance_Placement_AnchorCenter"),
+        };
+        _ = PersistSettings(Loc.Format("Str_Settings_Status_PlacementChanged", label));
+    }
+
+    private void OnTerminalWindowBehaviorRadioChecked(object sender, RoutedEventArgs e)
+    {
+        if (_suppressFormEvents || sender is not System.Windows.Controls.RadioButton { Tag: string behavior })
+        {
+            return;
+        }
+
+        _selectedTerminalWindowBehavior = TerminalWindowBehaviors.Normalize(behavior);
+        var label = _selectedTerminalWindowBehavior switch
+        {
+            TerminalWindowBehaviors.NewWindow => Loc.Get("Str_Settings_Terminal_WtWindow_NewWindow"),
+            TerminalWindowBehaviors.SplitPane => Loc.Get("Str_Settings_Terminal_WtWindow_SplitPane"),
+            _ => Loc.Get("Str_Settings_Terminal_WtWindow_NewTab"),
+        };
+        _ = PersistSettings(Loc.Format("Str_Settings_Status_WtWindowChanged", label));
     }
 
     private void OnNonInteractiveExitRadioChecked(object sender, RoutedEventArgs e)
