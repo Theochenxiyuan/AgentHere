@@ -1,0 +1,195 @@
+using System.IO;
+using System.Windows.Threading;
+using AgentHere.Core.Activation;
+using AgentHere.Core.Config;
+using AgentHere.Core.Execution;
+using AgentHere.Desktop.UI;
+
+namespace AgentHere.Desktop.Shell;
+
+internal sealed class QuickLaunchCoordinator : IDisposable
+{
+    private readonly PromptLauncherWindow _launcherWindow;
+    private readonly Dispatcher _dispatcher;
+    private readonly Func<LauncherConfigSnapshot?> _getConfig;
+    private readonly Action<string?> _updateTrayHotkeyHint;
+    private readonly GlobalHotkeyManager _globalHotkeyManager;
+    private long _quickLaunchSequence;
+
+    public QuickLaunchCoordinator(
+        PromptLauncherWindow launcherWindow,
+        Dispatcher dispatcher,
+        Func<LauncherConfigSnapshot?> getConfig,
+        Action<string?> updateTrayHotkeyHint)
+    {
+        _launcherWindow = launcherWindow;
+        _dispatcher = dispatcher;
+        _getConfig = getConfig;
+        _updateTrayHotkeyHint = updateTrayHotkeyHint;
+        _globalHotkeyManager = new GlobalHotkeyManager();
+        _globalHotkeyManager.HotkeyPressed += () => _ = HandleGlobalHotkeyPressedAsync();
+    }
+
+    public HotkeyRegistrationResult CurrentHotkeyStatus => _globalHotkeyManager.CurrentStatus;
+
+    public void SetHotkeyPaused(bool paused) => _globalHotkeyManager.SetPaused(paused);
+
+    public void TriggerQuickLaunch(string? capturedDirectory, CapturedSelectionText? capturedSelection = null)
+    {
+        TriggerQuickLaunch(
+            capturedDirectory: capturedDirectory,
+            capturedSelection: capturedSelection,
+            sessionId: Interlocked.Increment(ref _quickLaunchSequence));
+    }
+
+    public HotkeyRegistrationResult SyncGlobalHotkey(AppSettings settings)
+    {
+        var result = _globalHotkeyManager.Apply(settings.GlobalHotkeyEnabled, settings.GlobalHotkeyGesture);
+        var hint = result.Status == HotkeyRegistrationStatusKind.Registered && !string.IsNullOrWhiteSpace(result.Gesture)
+            ? GlobalHotkeySpec.FormatDisplay(result.Gesture)
+            : null;
+        _updateTrayHotkeyHint(hint);
+        return result;
+    }
+
+    public static string?[] GetAmbientLaunchDirectories()
+    {
+        var localAppData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+        var windowsApps = string.IsNullOrWhiteSpace(localAppData)
+            ? null
+            : Path.Combine(localAppData, "Microsoft", "WindowsApps");
+
+        return
+        [
+            AppContext.BaseDirectory,
+            Environment.GetFolderPath(Environment.SpecialFolder.System),
+            Environment.GetFolderPath(Environment.SpecialFolder.SystemX86),
+            Environment.GetFolderPath(Environment.SpecialFolder.Windows),
+            windowsApps,
+            Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
+            Path.GetTempPath(),
+        ];
+    }
+
+    public static ExplorerActivationRequest CreateQuickLaunchRequest(string? capturedDirectory) => new(
+        ProtocolVersion: ExplorerActivationProtocol.Version,
+        RequestId: Guid.NewGuid(),
+        WorkingDirectory: !string.IsNullOrWhiteSpace(capturedDirectory) && Directory.Exists(capturedDirectory)
+            ? capturedDirectory
+            : Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
+        SelectedPaths: [],
+        CursorPosition: null,
+        ExplorerWindowHandle: 0,
+        InvocationKind: !string.IsNullOrWhiteSpace(capturedDirectory) && Directory.Exists(capturedDirectory)
+            ? "QuickLaunch"
+            : "QuickLaunchFallback",
+        Timestamp: DateTimeOffset.UtcNow);
+
+    public void Dispose() => _globalHotkeyManager.Dispose();
+
+    private void TriggerQuickLaunch(
+        string? capturedDirectory,
+        CapturedSelectionText? capturedSelection,
+        long sessionId)
+    {
+        var config = _getConfig();
+        if (config is null)
+        {
+            return;
+        }
+
+        var recentDirs = RecentDirectoryStore.LoadExisting();
+        _launcherWindow.ShowQuickLaunch(new QuickLaunchContext(
+            CapturedDirectory: capturedDirectory,
+            ConfiguredDefaultDirectory: config.Settings.QuickLaunchDefaultDirectory,
+            RecentDirectories: recentDirs,
+            CapturedSelection: capturedSelection,
+            SessionId: sessionId));
+    }
+
+    private async Task HandleGlobalHotkeyPressedAsync()
+    {
+        var config = _getConfig();
+        if (config is null)
+        {
+            return;
+        }
+
+        if (_launcherWindow.IsVisible && _launcherWindow.IsActive)
+        {
+            _launcherWindow.Hide();
+            return;
+        }
+
+        var foregroundSnapshot = SelectedTextCaptureService.CaptureForegroundSnapshot();
+        var capturedExplorerDir = ForegroundExplorerPathResolver.TryGetActiveFolderPath(foregroundSnapshot.WindowHandle);
+        var sessionId = Interlocked.Increment(ref _quickLaunchSequence);
+
+        if (!config.Settings.CaptureSelectionOnHotkey ||
+            foregroundSnapshot.WindowHandle == IntPtr.Zero ||
+            foregroundSnapshot.IsOwnProcess)
+        {
+            TriggerQuickLaunch(capturedExplorerDir, capturedSelection: null, sessionId: sessionId);
+            return;
+        }
+
+        using var cts = new CancellationTokenSource(TimeSpan.FromMilliseconds(450));
+        var uiaTask = SelectedTextCaptureService.TryReadSelectionViaUiaAsync(foregroundSnapshot, cts.Token);
+        var completed = await Task.WhenAny(uiaTask, Task.Delay(150, cts.Token));
+
+        if (completed == uiaTask)
+        {
+            var uiaResult = await uiaTask;
+            if (uiaResult.IsPasswordField)
+            {
+                TriggerQuickLaunch(capturedExplorerDir, capturedSelection: null, sessionId: sessionId);
+                return;
+            }
+
+            var capturedFromUia = SelectionCapturePolicy.NormalizeAndClamp(uiaResult.RawText);
+            if (capturedFromUia is not null)
+            {
+                TriggerQuickLaunch(capturedExplorerDir, capturedFromUia, sessionId);
+                return;
+            }
+
+            if ((_getConfig() ?? config).Settings.AllowClipboardFallbackOnHotkey)
+            {
+                var rawFallback = await SelectedTextCaptureService.TryReadSelectionViaClipboardFallbackAsync(
+                    foregroundSnapshot,
+                    _dispatcher,
+                    cts.Token);
+                var capturedFallback = SelectionCapturePolicy.NormalizeAndClamp(rawFallback);
+                TriggerQuickLaunch(capturedExplorerDir, capturedFallback, sessionId);
+                return;
+            }
+
+            TriggerQuickLaunch(capturedExplorerDir, capturedSelection: null, sessionId: sessionId);
+            return;
+        }
+
+        // UIA did not finish within 150ms: show launcher immediately without blocking user input
+        TriggerQuickLaunch(capturedExplorerDir, capturedSelection: null, sessionId: sessionId);
+
+        try
+        {
+            var remainingWait = await Task.WhenAny(uiaTask, Task.Delay(250, cts.Token));
+            if (remainingWait == uiaTask)
+            {
+                var lateResult = await uiaTask;
+                if (!lateResult.IsPasswordField)
+                {
+                    var captured = SelectionCapturePolicy.NormalizeAndClamp(lateResult.RawText);
+                    if (captured is not null)
+                    {
+                        _ = _dispatcher.InvokeAsync(() =>
+                            _launcherWindow.TryAttachCapturedSelection(sessionId, captured));
+                    }
+                }
+            }
+        }
+        catch (OperationCanceledException)
+        {
+        }
+    }
+}

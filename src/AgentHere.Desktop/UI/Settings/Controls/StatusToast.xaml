@@ -1,0 +1,46 @@
+<UserControl x:Class="AgentHere.Desktop.UI.Settings.Controls.StatusToast"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Grid>
+        <!-- Dedicated shadow layer so toast text is never rasterized by DropShadowEffect -->
+        <Border x:Name="StatusToastShadowLayer"
+                Background="{DynamicResource BgPopup}"
+                CornerRadius="8"
+                IsHitTestVisible="False">
+            <Border.Effect>
+                <DropShadowEffect x:Name="StatusToastShadow"
+                                  Color="#000000"
+                                  BlurRadius="20"
+                                  ShadowDepth="6"
+                                  Direction="270"
+                                  Opacity="0.42" />
+            </Border.Effect>
+        </Border>
+        <Border x:Name="StatusToastBanner"
+                CornerRadius="8"
+                Padding="12,7"
+                BorderThickness="1"
+                Background="{DynamicResource BgPopup}"
+                BorderBrush="{DynamicResource BorderOuter}">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <TextBlock x:Name="StatusToastText"
+                           Grid.Column="0"
+                           FontSize="12"
+                           TextWrapping="Wrap"
+                           VerticalAlignment="Center" />
+                <Button x:Name="StatusToastDismissButton"
+                        Grid.Column="1"
+                        Style="{StaticResource CapsuleCloseButtonStyle}"
+                        Content="✕"
+                        Margin="8,0,-2,0"
+                        VerticalAlignment="Center"
+                        Visibility="Collapsed"
+                        Click="OnDismissStatusToastClick" />
+            </Grid>
+        </Border>
+    </Grid>
+</UserControl>

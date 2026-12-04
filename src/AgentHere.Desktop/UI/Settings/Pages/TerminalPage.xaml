@@ -1,0 +1,399 @@
+<UserControl x:Class="AgentHere.Desktop.UI.Settings.Pages.TerminalPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <ScrollViewer VerticalScrollBarVisibility="Auto"
+                  HorizontalScrollBarVisibility="Disabled">
+        <Grid Margin="0,0,4,0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" MaxWidth="820" />
+            </Grid.ColumnDefinitions>
+            <StackPanel Grid.Column="0">
+            <TextBlock Text="{DynamicResource Str_Settings_Terminal_Title}"
+                       FontSize="15"
+                       FontWeight="SemiBold"
+                       Foreground="{DynamicResource TextPrimary}"
+                       Margin="0,0,0,14" />
+
+            <!-- Terminal Host Mode Card -->
+            <Border Background="{DynamicResource BgElevated}"
+                    BorderBrush="{DynamicResource BorderSubtle}"
+                    BorderThickness="1"
+                    CornerRadius="8"
+                    Padding="16,13"
+                    Margin="0,0,0,10">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="16" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Grid.Column="0"
+                               VerticalAlignment="Center"
+                               Text="{DynamicResource Str_Settings_Terminal_HostMode_Title}"
+                               FontSize="13"
+                               FontWeight="Medium"
+                               Foreground="{DynamicResource TextPrimary}" />
+                    <Border Grid.Column="2"
+                            HorizontalAlignment="Right"
+                            VerticalAlignment="Center"
+                            Background="{DynamicResource BgSegmentTrack}"
+                            BorderBrush="{DynamicResource BorderSubtle}"
+                            BorderThickness="1"
+                            CornerRadius="7"
+                            Padding="2">
+                        <StackPanel Orientation="Horizontal">
+                            <RadioButton x:Name="HostModeClassicRadio"
+                                         GroupName="TerminalHostModeGroup"
+                                         Style="{StaticResource SegmentedRadioStyle}"
+                                         Padding="10,5"
+                                         Content="{DynamicResource Str_Settings_Terminal_HostMode_Classic}"
+                                         Tag="classic"
+                                         Checked="OnTerminalHostModeRadioChecked" />
+                            <RadioButton x:Name="HostModeAgentEnvRadio"
+                                         GroupName="TerminalHostModeGroup"
+                                         Style="{StaticResource SegmentedRadioStyle}"
+                                         Padding="10,5"
+                                         Content="{DynamicResource Str_Settings_Terminal_HostMode_AgentEnv}"
+                                         Tag="agent-env"
+                                         Checked="OnTerminalHostModeRadioChecked" />
+                        </StackPanel>
+                    </Border>
+                </Grid>
+            </Border>
+
+            <!-- Classic Terminal Settings Section -->
+            <StackPanel x:Name="ClassicTerminalSection">
+                <!-- Classic Terminal Selector & Custom Path Card -->
+                <Border Background="{DynamicResource BgElevated}"
+                        BorderBrush="{DynamicResource BorderSubtle}"
+                        BorderThickness="1"
+                        CornerRadius="8"
+                        Padding="16,13"
+                        Margin="0,0,0,10">
+                    <StackPanel>
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="16" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Grid.Column="0"
+                                       VerticalAlignment="Center"
+                                       Text="{DynamicResource Str_Settings_Terminal_ClassicApp_Title}"
+                                       FontSize="13"
+                                       FontWeight="Medium"
+                                       Foreground="{DynamicResource TextPrimary}" />
+                            <ComboBox x:Name="ClassicTerminalTypeComboBox"
+                                      Grid.Column="2"
+                                      Style="{StaticResource SettingsComboBoxStyle}"
+                                      HorizontalAlignment="Right"
+                                      VerticalAlignment="Center"
+                                      SelectionChanged="OnClassicTerminalTypeSelectionChanged">
+                                <ComboBoxItem Tag="windows-terminal"
+                                              Content="{DynamicResource Str_Settings_Terminal_ClassicApp_Wt}" />
+                                <ComboBoxItem Tag="wezterm"
+                                              Content="WezTerm" />
+                                <ComboBoxItem Tag="alacritty"
+                                              Content="Alacritty" />
+                                <ComboBoxItem Tag="tabby"
+                                              Content="Tabby" />
+                                <ComboBoxItem Tag="conhost"
+                                              Content="{DynamicResource Str_Settings_Terminal_ClassicApp_Conhost}" />
+                            </ComboBox>
+                        </Grid>
+
+                        <Border x:Name="ClassicTerminalProbeBanner"
+                                Margin="0,10,0,0"
+                                Padding="9,6"
+                                CornerRadius="6"
+                                BorderThickness="1">
+                            <TextBlock x:Name="ClassicTerminalProbeText"
+                                       FontFamily="Cascadia Mono, Consolas, Microsoft YaHei UI"
+                                       FontSize="11.5"
+                                       TextWrapping="Wrap" />
+                        </Border>
+
+                        <!-- Standard Terminal Path Override Form -->
+                        <StackPanel Margin="0,12,0,0">
+                            <TextBlock Style="{StaticResource FieldLabelStyle}"
+                                       Text="{DynamicResource Str_Settings_Terminal_PathOverride_Label}" />
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="6" />
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="6" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <Grid Grid.Column="0">
+                                    <TextBox x:Name="ClassicTerminalExeOverrideBox"
+                                             Style="{StaticResource InputTextBoxStyle}"
+                                             FontFamily="Cascadia Mono, Consolas, Microsoft YaHei UI"
+                                             TextChanged="OnClassicTerminalPathDraftChanged" />
+                                    <TextBlock x:Name="ClassicTerminalExeOverridePlaceholder"
+                                               Text="{DynamicResource Str_Settings_Terminal_PathOverride_Placeholder}"
+                                               Foreground="{DynamicResource TextMuted}"
+                                               FontSize="11.5"
+                                               Margin="10,0,0,0"
+                                               VerticalAlignment="Center"
+                                               IsHitTestVisible="False" />
+                                </Grid>
+                                <Button Grid.Column="2"
+                                        Style="{StaticResource SecondaryButtonStyle}"
+                                        Content="{DynamicResource Str_Settings_Terminal_Browse}"
+                                        Padding="11,6"
+                                        Click="OnBrowseClassicTerminalPathClick" />
+                                <Button Grid.Column="4"
+                                        Style="{StaticResource SecondaryButtonStyle}"
+                                        Content="{DynamicResource Str_Settings_Terminal_Probe}"
+                                        Padding="11,6"
+                                        Click="OnProbeClassicTerminalPathClick" />
+                            </Grid>
+
+                            <StackPanel Orientation="Horizontal"
+                                        HorizontalAlignment="Right"
+                                        Margin="0,10,0,0">
+                                <Button x:Name="DiscardClassicTerminalPathButton"
+                                        Style="{StaticResource SecondaryButtonStyle}"
+                                        Content="{DynamicResource Str_Settings_Terminal_Discard}"
+                                        Padding="12,5.5"
+                                        Margin="0,0,8,0"
+                                        Click="OnDiscardClassicTerminalPathClick" />
+                                <Button x:Name="SaveClassicTerminalPathButton"
+                                        Style="{StaticResource PrimaryButtonStyle}"
+                                        Content="{DynamicResource Str_Settings_Terminal_Save}"
+                                        Padding="14,5.5"
+                                        Click="OnSaveClassicTerminalPathClick" />
+                            </StackPanel>
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+
+                <!-- Windows Terminal Window Behavior Card -->
+                <Border x:Name="WtWindowBehaviorCard"
+                        Background="{DynamicResource BgElevated}"
+                        BorderBrush="{DynamicResource BorderSubtle}"
+                        BorderThickness="1"
+                        CornerRadius="8"
+                        Padding="16,13"
+                        Margin="0,0,0,10">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="16" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                            <TextBlock Text="{DynamicResource Str_Settings_Terminal_WtWindow_Title}"
+                                       FontSize="13"
+                                       FontWeight="Medium"
+                                       Foreground="{DynamicResource TextPrimary}" />
+                            <TextBlock Text="{DynamicResource Str_Settings_Terminal_WtWindow_Desc}"
+                                       Foreground="{DynamicResource TextSecondary}"
+                                       FontSize="12"
+                                       TextWrapping="Wrap"
+                                       Margin="0,3,0,0" />
+                        </StackPanel>
+                        <ComboBox x:Name="WtWindowBehaviorComboBox"
+                                  Grid.Column="2"
+                                  Style="{StaticResource SettingsComboBoxStyle}"
+                                  HorizontalAlignment="Right"
+                                  VerticalAlignment="Center"
+                                  SelectionChanged="OnTerminalWindowBehaviorSelectionChanged">
+                            <ComboBoxItem Tag="new-tab"
+                                          Content="{DynamicResource Str_Settings_Terminal_WtWindow_NewTab}"
+                                          ToolTip="{DynamicResource Str_Settings_Terminal_WtWindow_NewTabToolTip}" />
+                            <ComboBoxItem Tag="new-window"
+                                          Content="{DynamicResource Str_Settings_Terminal_WtWindow_NewWindow}"
+                                          ToolTip="{DynamicResource Str_Settings_Terminal_WtWindow_NewWindowToolTip}" />
+                            <ComboBoxItem Tag="split-pane"
+                                          Content="{DynamicResource Str_Settings_Terminal_WtWindow_SplitPane}"
+                                          ToolTip="{DynamicResource Str_Settings_Terminal_WtWindow_SplitPaneToolTip}" />
+                        </ComboBox>
+                    </Grid>
+                </Border>
+
+                <!-- Non-Interactive Terminal Exit Behavior Card -->
+                <Border Background="{DynamicResource BgElevated}"
+                        BorderBrush="{DynamicResource BorderSubtle}"
+                        BorderThickness="1"
+                        CornerRadius="8"
+                        Padding="16,13">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="16" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                            <TextBlock Text="{DynamicResource Str_Settings_General_Exit_Title}"
+                                       FontSize="13"
+                                       FontWeight="Medium"
+                                       Foreground="{DynamicResource TextPrimary}" />
+                            <TextBlock Text="{DynamicResource Str_Settings_General_Exit_Desc}"
+                                       Foreground="{DynamicResource TextSecondary}"
+                                       FontSize="12"
+                                       TextWrapping="Wrap"
+                                       Margin="0,3,0,0" />
+                        </StackPanel>
+                        <ComboBox x:Name="NonInteractiveExitComboBox"
+                                  Grid.Column="2"
+                                  Style="{StaticResource SettingsComboBoxStyle}"
+                                  HorizontalAlignment="Right"
+                                  VerticalAlignment="Center"
+                                  SelectionChanged="OnNonInteractiveExitSelectionChanged">
+                            <ComboBoxItem Tag="always-hold"
+                                          Content="{DynamicResource Str_Settings_General_Exit_AlwaysHold}"
+                                          ToolTip="{DynamicResource Str_Settings_General_Exit_AlwaysHoldToolTip}" />
+                            <ComboBoxItem Tag="hold-on-error"
+                                          Content="{DynamicResource Str_Settings_General_Exit_HoldOnError}"
+                                          ToolTip="{DynamicResource Str_Settings_General_Exit_HoldOnErrorToolTip}" />
+                            <ComboBoxItem Tag="auto-close"
+                                          Content="{DynamicResource Str_Settings_General_Exit_AutoClose}"
+                                          ToolTip="{DynamicResource Str_Settings_General_Exit_AutoCloseToolTip}" />
+                        </ComboBox>
+                    </Grid>
+                </Border>
+            </StackPanel>
+
+            <!-- Agent Terminal Environment Section -->
+            <StackPanel x:Name="AgentEnvSection" Visibility="Collapsed">
+                <!-- Environment Selector & Path Override Card -->
+                <Border Background="{DynamicResource BgElevated}"
+                        BorderBrush="{DynamicResource BorderSubtle}"
+                        BorderThickness="1"
+                        CornerRadius="8"
+                        Padding="16,13"
+                        Margin="0,0,0,10">
+                    <StackPanel>
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="16" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Grid.Column="0"
+                                       VerticalAlignment="Center"
+                                       Text="{DynamicResource Str_Settings_Terminal_AgentEnv_Title}"
+                                       FontSize="13"
+                                       FontWeight="Medium"
+                                       Foreground="{DynamicResource TextPrimary}" />
+                            <ComboBox x:Name="AgentTerminalEnvComboBox"
+                                      Grid.Column="2"
+                                      Style="{StaticResource SettingsComboBoxStyle}"
+                                      HorizontalAlignment="Right"
+                                      VerticalAlignment="Center"
+                                      SelectionChanged="OnAgentTerminalEnvSelectionChanged">
+                                <ComboBoxItem Tag="herdr"
+                                              Content="Herdr" />
+                                <ComboBoxItem Tag="kero"
+                                              Content="Kero" />
+                            </ComboBox>
+                        </Grid>
+
+                        <Border x:Name="AgentEnvProbeBanner"
+                                Margin="0,10,0,0"
+                                Padding="9,6"
+                                CornerRadius="6"
+                                BorderThickness="1">
+                            <TextBlock x:Name="AgentEnvProbeText"
+                                       FontFamily="Cascadia Mono, Consolas, Microsoft YaHei UI"
+                                       FontSize="11.5"
+                                       TextWrapping="Wrap" />
+                        </Border>
+
+                        <!-- Agent Environment Path Override Form -->
+                        <StackPanel x:Name="AgentEnvPathFormSection" Margin="0,12,0,0">
+                            <TextBlock Style="{StaticResource FieldLabelStyle}"
+                                       Text="{DynamicResource Str_Settings_Terminal_HerdrPath_Label}" />
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="6" />
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="6" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <Grid Grid.Column="0">
+                                    <TextBox x:Name="AgentEnvExeOverrideBox"
+                                             Style="{StaticResource InputTextBoxStyle}"
+                                             FontFamily="Cascadia Mono, Consolas, Microsoft YaHei UI"
+                                             TextChanged="OnAgentEnvPathDraftChanged" />
+                                    <TextBlock x:Name="AgentEnvExeOverridePlaceholder"
+                                               Text="{DynamicResource Str_Settings_Terminal_HerdrPath_Placeholder}"
+                                               Foreground="{DynamicResource TextMuted}"
+                                               FontSize="11.5"
+                                               Margin="10,0,0,0"
+                                               VerticalAlignment="Center"
+                                               IsHitTestVisible="False" />
+                                </Grid>
+                                <Button Grid.Column="2"
+                                        Style="{StaticResource SecondaryButtonStyle}"
+                                        Content="{DynamicResource Str_Settings_Terminal_Browse}"
+                                        Padding="11,6"
+                                        Click="OnBrowseAgentEnvPathClick" />
+                                <Button Grid.Column="4"
+                                        Style="{StaticResource SecondaryButtonStyle}"
+                                        Content="{DynamicResource Str_Settings_Terminal_Probe}"
+                                        Padding="11,6"
+                                        Click="OnProbeAgentEnvPathClick" />
+                            </Grid>
+
+                            <StackPanel Orientation="Horizontal"
+                                        HorizontalAlignment="Right"
+                                        Margin="0,10,0,0">
+                                <Button x:Name="DiscardAgentEnvPathButton"
+                                        Style="{StaticResource SecondaryButtonStyle}"
+                                        Content="{DynamicResource Str_Settings_Terminal_Discard}"
+                                        Padding="12,5.5"
+                                        Margin="0,0,8,0"
+                                        Click="OnDiscardAgentEnvPathClick" />
+                                <Button x:Name="SaveAgentEnvPathButton"
+                                        Style="{StaticResource PrimaryButtonStyle}"
+                                        Content="{DynamicResource Str_Settings_Terminal_Save}"
+                                        Padding="14,5.5"
+                                        Click="OnSaveAgentEnvPathClick" />
+                            </StackPanel>
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+
+                <!-- Herdr Open Behavior Card -->
+                <Border x:Name="HerdrOpenBehaviorCard"
+                        Background="{DynamicResource BgElevated}"
+                        BorderBrush="{DynamicResource BorderSubtle}"
+                        BorderThickness="1"
+                        CornerRadius="8"
+                        Padding="16,13">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="16" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Grid.Column="0"
+                                   VerticalAlignment="Center"
+                                   Text="{DynamicResource Str_Settings_Terminal_HerdrOpen_Title}"
+                                   FontSize="13"
+                                   FontWeight="Medium"
+                                   Foreground="{DynamicResource TextPrimary}" />
+                        <ComboBox x:Name="HerdrOpenBehaviorComboBox"
+                                  Grid.Column="2"
+                                  Style="{StaticResource SettingsComboBoxStyle}"
+                                  HorizontalAlignment="Right"
+                                  VerticalAlignment="Center"
+                                  SelectionChanged="OnHerdrOpenBehaviorSelectionChanged">
+                            <ComboBoxItem Tag="reuse-space-tab"
+                                          Content="{DynamicResource Str_Settings_Terminal_HerdrOpen_ReuseSpaceTab}"
+                                          ToolTip="{DynamicResource Str_Settings_Terminal_HerdrOpen_ReuseSpaceTabToolTip}" />
+                            <ComboBoxItem Tag="new-space"
+                                          Content="{DynamicResource Str_Settings_Terminal_HerdrOpen_NewSpace}"
+                                          ToolTip="{DynamicResource Str_Settings_Terminal_HerdrOpen_NewSpaceToolTip}" />
+                        </ComboBox>
+                    </Grid>
+                </Border>
+            </StackPanel>
+            </StackPanel>
+        </Grid>
+    </ScrollViewer>
+</UserControl>

@@ -1,0 +1,364 @@
+using System.Collections.ObjectModel;
+using System.Windows;
+using System.Windows.Controls;
+using AgentHere.Core.Config;
+using AgentHere.Desktop.Localization;
+using AgentHere.Desktop.UI.Settings.Models;
+
+namespace AgentHere.Desktop.UI.Settings.Pages;
+
+public partial class TemplatesPage : System.Windows.Controls.UserControl
+{
+    private readonly ObservableCollection<EditableTemplate> _templates = [];
+    private ISettingsPageHost? _host;
+    private bool _suppressFormEvents;
+
+    public TemplatesPage()
+    {
+        InitializeComponent();
+        TemplatesListBox.ItemsSource = _templates;
+    }
+
+    internal void Initialize(ISettingsPageHost host)
+    {
+        _host = host;
+    }
+
+    internal void Load(LauncherConfigSnapshot snapshot)
+    {
+        _suppressFormEvents = true;
+        try
+        {
+            _templates.Clear();
+            foreach (var tpl in snapshot.Templates)
+            {
+                _templates.Add(EditableTemplate.FromModel(tpl));
+            }
+
+            TemplatesListBox.SelectedIndex = _templates.Count > 0 ? 0 : -1;
+        }
+        finally
+        {
+            _suppressFormEvents = false;
+        }
+
+        UpdateTemplateEditor();
+    }
+
+    internal void RefreshLocalizedText()
+    {
+        foreach (var tpl in _templates)
+        {
+            tpl.RefreshLocalizedStrings();
+        }
+
+        UpdateTemplateEditor();
+    }
+
+    internal void TryHandleSaveShortcut()
+    {
+        if (SaveTemplateButton.IsEnabled)
+        {
+            OnSaveTemplateClick(this, new RoutedEventArgs());
+        }
+    }
+
+    private bool PersistCommittedTemplates(string successMessage)
+    {
+        if (_host is null)
+        {
+            return false;
+        }
+
+        var committed = _templates
+            .Where(t => !t.IsNewDraft)
+            .Select(t => t.ToCommittedModel())
+            .ToArray();
+
+        return _host.PersistTemplates(committed, successMessage);
+    }
+
+    private void SetTemplateValidationError(string? message)
+    {
+        if (string.IsNullOrWhiteSpace(message))
+        {
+            TemplateValidationErrorText.Text = string.Empty;
+            TemplateValidationErrorText.Visibility = Visibility.Collapsed;
+        }
+        else
+        {
+            TemplateValidationErrorText.Text = message;
+            TemplateValidationErrorText.Visibility = Visibility.Visible;
+        }
+    }
+
+    private void UpdateTemplateEditor()
+    {
+        var selected = TemplatesListBox.SelectedItem as EditableTemplate;
+        TemplateEditorForm.IsEnabled = selected is not null;
+        TemplateEditorForm.Opacity = selected is not null ? 1.0 : 0.45;
+        DeleteTemplateButton.IsEnabled = selected is not null;
+
+        var isCommittedSelected = selected is not null && !selected.IsNewDraft;
+        MoveTemplateUpButton.IsEnabled = isCommittedSelected && TemplatesListBox.SelectedIndex > 0;
+        MoveTemplateDownButton.IsEnabled = isCommittedSelected &&
+            TemplatesListBox.SelectedIndex >= 0 &&
+            TemplatesListBox.SelectedIndex < _templates.Count - 1 &&
+            !_templates[TemplatesListBox.SelectedIndex + 1].IsNewDraft;
+
+        _suppressFormEvents = true;
+        try
+        {
+            if (selected is null)
+            {
+                TemplateTriggerBox.Text = string.Empty;
+                TemplateTitleBox.Text = string.Empty;
+                TemplateDescriptionBox.Text = string.Empty;
+                TemplateBodyBox.Text = string.Empty;
+                DiscardTemplateButton.IsEnabled = false;
+                SaveTemplateButton.IsEnabled = false;
+                SetTemplateValidationError(null);
+                return;
+            }
+
+            TemplateTriggerBox.Text = selected.DraftTrigger;
+            TemplateTitleBox.Text = selected.DraftTitle;
+            TemplateDescriptionBox.Text = selected.DraftDescription;
+            TemplateBodyBox.Text = selected.DraftBody;
+        }
+        finally
+        {
+            _suppressFormEvents = false;
+        }
+
+        UpdateTemplateActionButtons(selected);
+    }
+
+    private void UpdateTemplateActionButtons(EditableTemplate? selected)
+    {
+        SetTemplateValidationError(null);
+        if (selected is null)
+        {
+            DiscardTemplateButton.IsEnabled = false;
+            SaveTemplateButton.IsEnabled = false;
+            return;
+        }
+
+        var canSubmit = selected.IsNewDraft || selected.IsDirty;
+        DiscardTemplateButton.Content = selected.IsNewDraft
+            ? Loc.Get("Str_Settings_Templates_Btn_DiscardDraft")
+            : Loc.Get("Str_Settings_Btn_Revert");
+        DiscardTemplateButton.IsEnabled = canSubmit;
+        SaveTemplateButton.IsEnabled = canSubmit;
+    }
+
+    private void OnTemplateSelectionChanged(object sender, SelectionChangedEventArgs e) => UpdateTemplateEditor();
+
+    private void OnTemplateFieldChanged(object sender, TextChangedEventArgs e)
+    {
+        if (_suppressFormEvents || TemplatesListBox.SelectedItem is not EditableTemplate selected)
+        {
+            return;
+        }
+
+        selected.UpdateDraft(
+            TemplateTriggerBox.Text,
+            TemplateTitleBox.Text,
+            TemplateDescriptionBox.Text,
+            TemplateBodyBox.Text);
+        UpdateTemplateActionButtons(selected);
+    }
+
+    private void OnAddTemplateClick(object sender, RoutedEventArgs e)
+    {
+        var existingDraft = _templates.FirstOrDefault(t => t.IsNewDraft);
+        if (existingDraft is not null)
+        {
+            TemplatesListBox.SelectedItem = existingDraft;
+            TemplateTriggerBox.Focus();
+            TemplateTriggerBox.SelectAll();
+            return;
+        }
+
+        var item = EditableTemplate.CreateNewDraft();
+        _templates.Add(item);
+        TemplatesListBox.SelectedItem = item;
+        TemplateTriggerBox.Focus();
+        TemplateTriggerBox.SelectAll();
+    }
+
+    private void OnSaveTemplateClick(object sender, RoutedEventArgs e)
+    {
+        if (TemplatesListBox.SelectedItem is not EditableTemplate selected)
+        {
+            return;
+        }
+
+        var trigger = selected.DraftTrigger.Trim();
+        if (!string.IsNullOrEmpty(trigger) && !trigger.StartsWith('/'))
+        {
+            trigger = "/" + trigger;
+        }
+
+        if (string.IsNullOrWhiteSpace(trigger) || trigger.Length < 2 || trigger.Any(char.IsWhiteSpace))
+        {
+            SetTemplateValidationError(Loc.Get("Str_Settings_Templates_Err_InvalidTrigger"));
+            TemplateTriggerBox.Focus();
+            return;
+        }
+
+        var duplicateExists = _templates.Any(other =>
+            !ReferenceEquals(other, selected) &&
+            !other.IsNewDraft &&
+            string.Equals(other.CommittedTrigger, trigger, StringComparison.OrdinalIgnoreCase));
+        if (duplicateExists)
+        {
+            SetTemplateValidationError(Loc.Format("Str_Settings_Templates_Err_DuplicateTrigger", trigger));
+            TemplateTriggerBox.Focus();
+            return;
+        }
+
+        var body = selected.DraftBody.Replace("\r\n", "\n", StringComparison.Ordinal).Trim();
+        if (string.IsNullOrWhiteSpace(body))
+        {
+            SetTemplateValidationError(Loc.Get("Str_Settings_Templates_Err_EmptyBody"));
+            TemplateBodyBox.Focus();
+            return;
+        }
+
+        var title = string.IsNullOrWhiteSpace(selected.DraftTitle)
+            ? trigger[1..]
+            : selected.DraftTitle.Trim();
+        var description = selected.DraftDescription.Trim();
+
+        selected.CommitDraft(trigger, title, description, body);
+
+        if (PersistCommittedTemplates(Loc.Format("Str_Settings_Templates_Status_Saved", trigger)))
+        {
+            UpdateTemplateEditor();
+        }
+    }
+
+    private void OnDiscardTemplateClick(object sender, RoutedEventArgs e)
+    {
+        if (TemplatesListBox.SelectedItem is not EditableTemplate selected)
+        {
+            return;
+        }
+
+        if (selected.IsNewDraft)
+        {
+            var idx = _templates.IndexOf(selected);
+            _templates.Remove(selected);
+            TemplatesListBox.SelectedIndex = _templates.Count > 0 ? Math.Min(idx, _templates.Count - 1) : -1;
+            UpdateTemplateEditor();
+            return;
+        }
+
+        selected.RevertDraft();
+        UpdateTemplateEditor();
+    }
+
+    private void OnMoveTemplateUpClick(object sender, RoutedEventArgs e)
+    {
+        var idx = TemplatesListBox.SelectedIndex;
+        if (idx <= 0 || _templates[idx].IsNewDraft)
+        {
+            return;
+        }
+
+        _templates.Move(idx, idx - 1);
+        TemplatesListBox.SelectedIndex = idx - 1;
+        UpdateTemplateEditor();
+        _ = PersistCommittedTemplates(Loc.Get("Str_Settings_Templates_Status_OrderSaved"));
+    }
+
+    private void OnMoveTemplateDownClick(object sender, RoutedEventArgs e)
+    {
+        var idx = TemplatesListBox.SelectedIndex;
+        if (idx < 0 || idx >= _templates.Count - 1 || _templates[idx].IsNewDraft || _templates[idx + 1].IsNewDraft)
+        {
+            return;
+        }
+
+        _templates.Move(idx, idx + 1);
+        TemplatesListBox.SelectedIndex = idx + 1;
+        UpdateTemplateEditor();
+        _ = PersistCommittedTemplates(Loc.Get("Str_Settings_Templates_Status_OrderSaved"));
+    }
+
+    private void OnDeleteTemplateClick(object sender, RoutedEventArgs e)
+    {
+        var idx = TemplatesListBox.SelectedIndex;
+        if (idx < 0)
+        {
+            return;
+        }
+
+        var target = _templates[idx];
+        _templates.RemoveAt(idx);
+        TemplatesListBox.SelectedIndex = _templates.Count > 0 ? Math.Min(idx, _templates.Count - 1) : -1;
+        UpdateTemplateEditor();
+
+        if (!target.IsNewDraft)
+        {
+            _ = PersistCommittedTemplates(Loc.Format("Str_Settings_Templates_Status_Deleted", target.CommittedTrigger));
+        }
+    }
+
+    private void OnInsertPlaceholderClick(object sender, RoutedEventArgs e)
+    {
+        if (sender is not System.Windows.Controls.Button { Tag: string token } || !TemplateEditorForm.IsEnabled)
+        {
+            return;
+        }
+
+        var caret = TemplateBodyBox.CaretIndex;
+        var selectionLength = TemplateBodyBox.SelectionLength;
+        TemplateBodyBox.Text = TemplateBodyBox.Text.Remove(caret, selectionLength).Insert(caret, token);
+        TemplateBodyBox.CaretIndex = caret + token.Length;
+        TemplateBodyBox.Focus();
+    }
+
+    private void OnResetTemplatesClick(object sender, RoutedEventArgs e)
+    {
+        _host?.ShowConfirmModal(
+            title: Loc.Get("Str_Settings_Templates_ResetConfirmTitle"),
+            message: Loc.Get("Str_Settings_Templates_ResetConfirmMessage"),
+            actionText: Loc.Get("Str_Settings_Templates_ResetConfirmAction"),
+            onConfirm: RestoreDefaultTemplates);
+    }
+
+    private void RestoreDefaultTemplates()
+    {
+        if (_host is null)
+        {
+            return;
+        }
+
+        var defaults = DefaultConfigFactory.CreateDefaultTemplates(_host.LanguageManager.EffectiveLanguage);
+        if (!_host.PersistTemplates(defaults, successMessage: null))
+        {
+            return;
+        }
+
+        _suppressFormEvents = true;
+        try
+        {
+            _templates.Clear();
+            foreach (var tpl in defaults)
+            {
+                _templates.Add(EditableTemplate.FromModel(tpl));
+            }
+
+            TemplatesListBox.SelectedIndex = _templates.Count > 0 ? 0 : -1;
+        }
+        finally
+        {
+            _suppressFormEvents = false;
+        }
+
+        UpdateTemplateEditor();
+        _host.ShowStatus(Loc.Get("Str_Settings_Templates_Status_Reset"), isError: false);
+    }
+}

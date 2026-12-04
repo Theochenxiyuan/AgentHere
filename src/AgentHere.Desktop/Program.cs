@@ -1,3 +1,4 @@
+using AgentHere.Core.Activation;
 using AgentHere.Core.Config;
 using AgentHere.Desktop.Shell;
 
@@ -8,9 +9,11 @@ internal static class Program
     [STAThread]
     private static int Main(string[] args)
     {
-        if (args.Contains("--register-explorer", StringComparer.OrdinalIgnoreCase))
+        var parsedArgs = LaunchArguments.Parse(args);
+
+        if (parsedArgs.RegisterExplorer)
         {
-            if (args.Contains("--enable-autostart", StringComparer.OrdinalIgnoreCase))
+            if (parsedArgs.EnableAutoStart)
             {
                 EnableAutoStartPreference();
             }
@@ -27,7 +30,7 @@ internal static class Program
             return 0;
         }
 
-        if (args.Contains("--unregister-explorer", StringComparer.OrdinalIgnoreCase))
+        if (parsedArgs.UnregisterExplorer)
         {
             AutoStartRegistration.Sync(false);
             var result = ExplorerIntegrationService.UnregisterAsync().GetAwaiter().GetResult();

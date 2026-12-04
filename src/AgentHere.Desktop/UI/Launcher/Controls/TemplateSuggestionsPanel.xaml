@@ -1,0 +1,60 @@
+<UserControl x:Class="AgentHere.Desktop.UI.Launcher.Controls.TemplateSuggestionsPanel"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Border x:Name="TemplatePanel"
+            Margin="12,0,12,10"
+            Background="{DynamicResource BgInput}"
+            BorderBrush="{DynamicResource BorderSubtle}"
+            BorderThickness="1"
+            CornerRadius="8"
+            Padding="4"
+            Visibility="Collapsed">
+        <ListBox x:Name="TemplateListBox"
+                 Background="Transparent"
+                 BorderThickness="0"
+                 MaxHeight="190"
+                 ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                 ItemContainerStyle="{StaticResource TemplateListItemStyle}"
+                 PreviewMouseLeftButtonUp="OnTemplateListMouseUp">
+            <ListBox.ItemTemplate>
+                <DataTemplate>
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Border Grid.Column="0"
+                                Background="{DynamicResource BgCodeBadge}"
+                                BorderBrush="{DynamicResource BorderSubtle}"
+                                BorderThickness="1"
+                                CornerRadius="4"
+                                Padding="6,1"
+                                Margin="0,0,8,0">
+                            <TextBlock Text="{Binding Trigger}"
+                                       Foreground="{DynamicResource TextCode}"
+                                       FontFamily="Cascadia Mono, Consolas, Microsoft YaHei UI"
+                                       FontSize="11.5"
+                                       FontWeight="SemiBold" />
+                        </Border>
+                        <TextBlock Grid.Column="1"
+                                   Text="{Binding Title}"
+                                   Foreground="{DynamicResource TextPrimary}"
+                                   FontFamily="Segoe UI, Microsoft YaHei UI"
+                                   FontSize="12.5"
+                                   FontWeight="Medium"
+                                   Margin="0,0,10,0"
+                                   VerticalAlignment="Center" />
+                        <TextBlock Grid.Column="2"
+                                   Text="{Binding Description}"
+                                   Foreground="{DynamicResource TextMuted}"
+                                   FontFamily="Segoe UI, Microsoft YaHei UI"
+                                   FontSize="11.5"
+                                   TextTrimming="CharacterEllipsis"
+                                   VerticalAlignment="Center" />
+                    </Grid>
+                </DataTemplate>
+            </ListBox.ItemTemplate>
+        </ListBox>
+    </Border>
+</UserControl>
