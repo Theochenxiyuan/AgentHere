@@ -47,6 +47,7 @@ public partial class App : System.Windows.Application
         var startInBackground = e.Args.Contains("--background", StringComparer.OrdinalIgnoreCase);
         var initialSettingsTabIndex = TryParseOpenSettingsTabIndex(e.Args);
         var repairResultPath = TryParseFlagValue(e.Args, "--explorer-repair-result=");
+        var explicitDirectoryArg = TryParseDirectDirectoryArgument(e.Args);
 
         ExplorerActivationRequest? initialActivation;
         try
@@ -60,13 +61,20 @@ public partial class App : System.Windows.Application
             return;
         }
 
+        var directLaunchDir = initialActivation is null && !startInBackground
+            ? WorkingDirectoryResolver.ResolveDirectLaunchDirectory(
+                explicitDirectoryArgument: explicitDirectoryArg,
+                processCurrentDirectory: Environment.CurrentDirectory,
+                ambientDirectories: GetAmbientLaunchDirectories())
+            : null;
+
         _instanceMutex = new Mutex(true, InstanceMutexName, out var ownsMutex);
         if (!ownsMutex)
         {
             var activationToForward = initialActivation;
             if (activationToForward is null && !startInBackground)
             {
-                activationToForward = CreateQuickLaunchRequest(Environment.CurrentDirectory);
+                activationToForward = CreateQuickLaunchRequest(directLaunchDir);
             }
 
             if (activationToForward is not null &&
@@ -149,13 +157,10 @@ public partial class App : System.Windows.Application
             {
                 ShowExplorerActivation(initialActivation);
             }
-            else if (!startInBackground)
+            else if (!startInBackground && !initialSettingsTabIndex.HasValue)
             {
-                var initialDir = Directory.Exists(Environment.CurrentDirectory)
-                    ? Environment.CurrentDirectory
-                    : null;
                 TriggerQuickLaunch(
-                    capturedDirectory: initialDir,
+                    capturedDirectory: directLaunchDir,
                     capturedSelection: null,
                     sessionId: Interlocked.Increment(ref _quickLaunchSequence));
             }
@@ -345,6 +350,20 @@ public partial class App : System.Windows.Application
     {
         if (_launcherWindow is null)
         {
+            return;
+        }
+
+        if (string.Equals(request.InvocationKind, "QuickLaunch", StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(request.InvocationKind, "QuickLaunchFallback", StringComparison.OrdinalIgnoreCase))
+        {
+            var validated = ExplorerActivationValidator.Normalize(request);
+            var capturedDir = string.Equals(validated.InvocationKind, "QuickLaunchFallback", StringComparison.OrdinalIgnoreCase)
+                ? null
+                : validated.WorkingDirectory;
+            TriggerQuickLaunch(
+                capturedDirectory: capturedDir,
+                capturedSelection: null,
+                sessionId: Interlocked.Increment(ref _quickLaunchSequence));
             return;
         }
 
@@ -860,16 +879,89 @@ public partial class App : System.Windows.Application
         }
     }
 
-    private static ExplorerActivationRequest CreateQuickLaunchRequest(string workingDirectory) => new(
+    private static string? TryParseDirectDirectoryArgument(string[] args)
+    {
+        for (var i = 0; i < args.Length; i++)
+        {
+            var arg = args[i];
+            if (string.IsNullOrWhiteSpace(arg))
+            {
+                continue;
+            }
+
+            if (string.Equals(arg, "--activation-file", StringComparison.OrdinalIgnoreCase))
+            {
+                i++;
+                continue;
+            }
+
+            if (string.Equals(arg, "--dir", StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(arg, "--cwd", StringComparison.OrdinalIgnoreCase))
+            {
+                if (i + 1 < args.Length && !string.IsNullOrWhiteSpace(args[i + 1]))
+                {
+                    return args[i + 1].Trim().Trim('"');
+                }
+
+                return null;
+            }
+
+            if (arg.StartsWith("--dir=", StringComparison.OrdinalIgnoreCase))
+            {
+                var value = arg["--dir=".Length..].Trim().Trim('"');
+                return string.IsNullOrWhiteSpace(value) ? null : value;
+            }
+
+            if (arg.StartsWith("--cwd=", StringComparison.OrdinalIgnoreCase))
+            {
+                var value = arg["--cwd=".Length..].Trim().Trim('"');
+                return string.IsNullOrWhiteSpace(value) ? null : value;
+            }
+
+            if (!arg.StartsWith('-'))
+            {
+                var candidate = arg.Trim().Trim('"');
+                if (!string.IsNullOrWhiteSpace(candidate))
+                {
+                    return candidate;
+                }
+            }
+        }
+
+        return null;
+    }
+
+    private static string?[] GetAmbientLaunchDirectories()
+    {
+        var localAppData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+        var windowsApps = string.IsNullOrWhiteSpace(localAppData)
+            ? null
+            : Path.Combine(localAppData, "Microsoft", "WindowsApps");
+
+        return
+        [
+            AppContext.BaseDirectory,
+            Environment.GetFolderPath(Environment.SpecialFolder.System),
+            Environment.GetFolderPath(Environment.SpecialFolder.SystemX86),
+            Environment.GetFolderPath(Environment.SpecialFolder.Windows),
+            windowsApps,
+            Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
+            Path.GetTempPath(),
+        ];
+    }
+
+    private static ExplorerActivationRequest CreateQuickLaunchRequest(string? capturedDirectory) => new(
         ProtocolVersion: ExplorerActivationProtocol.Version,
         RequestId: Guid.NewGuid(),
-        WorkingDirectory: Directory.Exists(workingDirectory)
-            ? workingDirectory
+        WorkingDirectory: !string.IsNullOrWhiteSpace(capturedDirectory) && Directory.Exists(capturedDirectory)
+            ? capturedDirectory
             : Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
         SelectedPaths: [],
         CursorPosition: null,
         ExplorerWindowHandle: 0,
-        InvocationKind: "QuickLaunch",
+        InvocationKind: !string.IsNullOrWhiteSpace(capturedDirectory) && Directory.Exists(capturedDirectory)
+            ? "QuickLaunch"
+            : "QuickLaunchFallback",
         Timestamp: DateTimeOffset.UtcNow);
 
     private static void WriteLocalLog(string fileName, string content)

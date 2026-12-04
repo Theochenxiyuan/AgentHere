@@ -2,7 +2,8 @@
 param(
     [ValidateSet('Debug', 'Release')]
     [string]$Configuration = 'Release',
-    [switch]$NoBuild
+    [switch]$NoBuild,
+    [switch]$NoLaunch
 )
 
 $ErrorActionPreference = 'Stop'
@@ -93,3 +94,9 @@ Add-AppxPackage `
 
 Write-Host "AgentHere registered from: $stagingDirectory"
 Write-Host 'Note: Restart File Explorer (or sign out/in) if the new context menu item does not appear immediately.'
+
+if (!$NoLaunch) {
+    $desktopExe = Join-Path $stagingDirectory 'AgentHere.Desktop.exe'
+    Start-Process -FilePath $desktopExe -ArgumentList '--background'
+    Write-Host "Started AgentHere in the background: $desktopExe"
+}

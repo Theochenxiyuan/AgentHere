@@ -58,6 +58,71 @@ public static class WorkingDirectoryResolver
         return new ResolvedWorkingDirectory(normalizedProfile, WorkingDirectorySource.UserProfile, IsUnbound: false);
     }
 
+    public static string? ResolveDirectLaunchDirectory(
+        string? explicitDirectoryArgument,
+        string? processCurrentDirectory,
+        IEnumerable<string?>? ambientDirectories,
+        Func<string, bool>? directoryExists = null)
+    {
+        var exists = directoryExists ?? Directory.Exists;
+
+        if (!string.IsNullOrWhiteSpace(explicitDirectoryArgument))
+        {
+            var trimmedArg = explicitDirectoryArgument.Trim().Trim('"');
+            if (!string.IsNullOrWhiteSpace(trimmedArg))
+            {
+                try
+                {
+                    var candidate = Path.IsPathFullyQualified(trimmedArg)
+                        ? trimmedArg
+                        : !string.IsNullOrWhiteSpace(processCurrentDirectory)
+                            ? Path.GetFullPath(trimmedArg, processCurrentDirectory)
+                            : Path.GetFullPath(trimmedArg);
+
+                    if (TryNormalizeExistingDirectory(candidate, exists, out var normalizedExplicit))
+                    {
+                        return normalizedExplicit;
+                    }
+                }
+                catch (Exception exception) when (exception is ArgumentException or NotSupportedException or PathTooLongException)
+                {
+                }
+            }
+
+            return null;
+        }
+
+        if (!TryNormalizeExistingDirectory(processCurrentDirectory, exists, out var normalizedCurrent))
+        {
+            return null;
+        }
+
+        if (ambientDirectories is not null)
+        {
+            foreach (var ambient in ambientDirectories)
+            {
+                if (string.IsNullOrWhiteSpace(ambient))
+                {
+                    continue;
+                }
+
+                try
+                {
+                    var normalizedAmbient = NormalizeDirectoryPath(ambient);
+                    if (string.Equals(normalizedCurrent, normalizedAmbient, StringComparison.OrdinalIgnoreCase))
+                    {
+                        return null;
+                    }
+                }
+                catch (Exception exception) when (exception is ArgumentException or NotSupportedException or PathTooLongException)
+                {
+                }
+            }
+        }
+
+        return normalizedCurrent;
+    }
+
     public static string NormalizeDirectoryPath(string path)
     {
         var full = Path.GetFullPath(path.Trim());

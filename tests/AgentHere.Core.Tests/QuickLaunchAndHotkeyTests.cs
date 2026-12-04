@@ -106,6 +106,78 @@ public sealed class QuickLaunchAndHotkeyTests
     }
 
     [Fact]
+    public void WorkingDirectoryResolver_ResolveDirectLaunchDirectory_FiltersAmbientAndHonorsExplicitArgument()
+    {
+        var existing = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+        {
+            @"C:\Windows\System32",
+            @"C:\Program Files\AgentHere",
+            @"C:\Users\alice",
+            @"D:\Projects\demo",
+            @"D:\Projects\demo\sub",
+        };
+        bool Exists(string p) => existing.Contains(p);
+
+        string?[] ambient =
+        [
+            @"C:\Program Files\AgentHere\",
+            @"C:\Windows\System32",
+            @"C:\Users\alice",
+        ];
+
+        // Ambient launch directories (System32, install folder, user profile) return null so fallback chain runs
+        Assert.Null(WorkingDirectoryResolver.ResolveDirectLaunchDirectory(
+            explicitDirectoryArgument: null,
+            processCurrentDirectory: @"C:\Windows\System32",
+            ambientDirectories: ambient,
+            directoryExists: Exists));
+        Assert.Null(WorkingDirectoryResolver.ResolveDirectLaunchDirectory(
+            explicitDirectoryArgument: null,
+            processCurrentDirectory: @"C:\Program Files\AgentHere",
+            ambientDirectories: ambient,
+            directoryExists: Exists));
+        Assert.Null(WorkingDirectoryResolver.ResolveDirectLaunchDirectory(
+            explicitDirectoryArgument: null,
+            processCurrentDirectory: @"C:\Users\alice\",
+            ambientDirectories: ambient,
+            directoryExists: Exists));
+
+        // Real project directory from terminal is preserved
+        Assert.Equal(
+            @"D:\Projects\demo",
+            WorkingDirectoryResolver.ResolveDirectLaunchDirectory(
+                explicitDirectoryArgument: null,
+                processCurrentDirectory: @"D:\Projects\demo\",
+                ambientDirectories: ambient,
+                directoryExists: Exists));
+
+        // Explicit argument bypasses ambient filter (e.g. `agenthere .` from user profile)
+        Assert.Equal(
+            @"C:\Users\alice",
+            WorkingDirectoryResolver.ResolveDirectLaunchDirectory(
+                explicitDirectoryArgument: ".",
+                processCurrentDirectory: @"C:\Users\alice",
+                ambientDirectories: ambient,
+                directoryExists: Exists));
+
+        // Explicit relative directory resolves against processCurrentDirectory
+        Assert.Equal(
+            @"D:\Projects\demo\sub",
+            WorkingDirectoryResolver.ResolveDirectLaunchDirectory(
+                explicitDirectoryArgument: "sub",
+                processCurrentDirectory: @"D:\Projects\demo",
+                ambientDirectories: ambient,
+                directoryExists: Exists));
+
+        // Non-existent explicit argument returns null instead of falling back to process CWD
+        Assert.Null(WorkingDirectoryResolver.ResolveDirectLaunchDirectory(
+            explicitDirectoryArgument: @"D:\Projects\missing",
+            processCurrentDirectory: @"D:\Projects\demo",
+            ambientDirectories: ambient,
+            directoryExists: Exists));
+    }
+
+    [Fact]
     public void WorkingDirectoryResolver_UpdateRecentDirectories_DeduplicatesAndCaps()
     {
         var updated = WorkingDirectoryResolver.UpdateRecentDirectories(
