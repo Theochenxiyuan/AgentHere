@@ -83,4 +83,26 @@ public sealed class PromptAndTemplateTests
 
         Assert.StartsWith("Selected paths (relative to current directory):\n- README.md\n\nKeep it brief: focus on CLI flags", prompt);
     }
+
+    [Fact]
+    public void SelectedText_IsComposedWithSafeMarkdownFenceAlongsideFilesAndPrompt()
+    {
+        var prompt = PromptComposer.Compose(
+            @"D:\Projects\demo",
+            [@"D:\Projects\demo\Program.cs"],
+            "解释这段代码",
+            templates: null,
+            selectedText: "```csharp\nvar x = 1;\n```");
+
+        var expected =
+            "Selected paths (relative to current directory):\n" +
+            "- Program.cs\n\n" +
+            "Selected text:\n" +
+            "````\n" +
+            "```csharp\nvar x = 1;\n```\n" +
+            "````\n\n" +
+            "解释这段代码";
+
+        Assert.Equal(expected, prompt);
+    }
 }

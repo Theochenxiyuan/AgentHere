@@ -15,11 +15,18 @@ public static class TargetTransports
         !string.Equals(transport, TerminalCli, StringComparison.OrdinalIgnoreCase);
 }
 
+public enum LauncherEntryKind
+{
+    ExplorerContextMenu = 0,
+    QuickLaunch = 1,
+}
+
 public sealed record TargetLaunchCapabilities(
     bool SupportsAutoSend,
     bool SupportsPrefillOnOpen,
     bool SupportsModelSelection = false,
-    bool SupportsOpenAgent = true)
+    bool SupportsOpenAgent = true,
+    bool RequiresWorkingDirectory = true)
 {
     public static TargetLaunchCapabilities For(TargetProfile target, string? launchModeId = null)
     {
@@ -32,7 +39,8 @@ public sealed record TargetLaunchCapabilities(
                 SupportsAutoSend: true,
                 SupportsPrefillOnOpen: false,
                 SupportsModelSelection: true,
-                SupportsOpenAgent: true);
+                SupportsOpenAgent: true,
+                RequiresWorkingDirectory: target.RequiresWorkingDirectory);
         }
 
         var activeMode = target.ResolveLaunchMode(launchModeId);
@@ -51,7 +59,8 @@ public sealed record TargetLaunchCapabilities(
                 SupportsAutoSend: false,
                 SupportsPrefillOnOpen: true,
                 SupportsModelSelection: supportsModelSelection,
-                SupportsOpenAgent: supportsOpenAgent);
+                SupportsOpenAgent: supportsOpenAgent,
+                RequiresWorkingDirectory: target.RequiresWorkingDirectory);
         }
 
         if (string.Equals(effectivePromptMode, "clipboard", StringComparison.OrdinalIgnoreCase) ||
@@ -61,14 +70,16 @@ public sealed record TargetLaunchCapabilities(
                 SupportsAutoSend: false,
                 SupportsPrefillOnOpen: false,
                 SupportsModelSelection: supportsModelSelection,
-                SupportsOpenAgent: supportsOpenAgent);
+                SupportsOpenAgent: supportsOpenAgent,
+                RequiresWorkingDirectory: target.RequiresWorkingDirectory);
         }
 
         return new TargetLaunchCapabilities(
             SupportsAutoSend: true,
             SupportsPrefillOnOpen: false,
             SupportsModelSelection: supportsModelSelection,
-            SupportsOpenAgent: supportsOpenAgent);
+            SupportsOpenAgent: supportsOpenAgent,
+            RequiresWorkingDirectory: target.RequiresWorkingDirectory);
     }
 }
 
@@ -111,6 +122,7 @@ public sealed record TargetProfile
     public IReadOnlyList<CliLaunchModeOption> LaunchModes { get; init; } = [];
     public IReadOnlyList<ModelOption> Models { get; init; } = [];
     public bool IsCustom { get; init; }
+    public bool RequiresWorkingDirectory { get; init; } = true;
 
     [JsonIgnore]
     public bool IsDesktopApp => TargetTransports.IsDesktopApp(Transport);
@@ -238,8 +250,17 @@ public sealed record AppSettings
 {
     public const string DefaultContextMenuTitle = "Ask Agent Here";
     public const int MaxContextMenuTitleLength = 64;
+    public const string DefaultGlobalHotkeyGesture = "Alt+Space";
 
     public string? LastTargetId { get; init; }
+    public string? LastQuickLaunchTargetId { get; init; }
+    public string? ExplorerDefaultTargetId { get; init; }
+    public string? QuickLaunchDefaultTargetId { get; init; }
+    public bool GlobalHotkeyEnabled { get; init; }
+    public string GlobalHotkeyGesture { get; init; } = DefaultGlobalHotkeyGesture;
+    public string? QuickLaunchDefaultDirectory { get; init; }
+    public bool CaptureSelectionOnHotkey { get; init; } = true;
+    public bool AllowClipboardFallbackOnHotkey { get; init; }
     public bool ShowTrayIcon { get; init; } = true;
     public bool AutoStart { get; init; }
     public bool HideOnDeactivate { get; init; } = true;
@@ -255,6 +276,31 @@ public sealed record AppSettings
     public string TerminalWindowBehavior { get; init; } = TerminalWindowBehaviors.NewTab;
     public string NonInteractiveExitBehavior { get; init; } = NonInteractiveExitBehaviors.AlwaysHold;
     public Dictionary<string, PresetTargetConfig> Presets { get; init; } = new(StringComparer.OrdinalIgnoreCase);
+
+    public static string? NormalizeOptionalId(string? value) =>
+        string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+
+    public static string? NormalizeOptionalDirectory(string? value)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+        {
+            return null;
+        }
+
+        var trimmed = value.Trim();
+        try
+        {
+            var full = Path.GetFullPath(trimmed);
+            var root = Path.GetPathRoot(full);
+            return string.Equals(full, root, StringComparison.OrdinalIgnoreCase)
+                ? full
+                : Path.TrimEndingDirectorySeparator(full);
+        }
+        catch (Exception exception) when (exception is ArgumentException or NotSupportedException or PathTooLongException)
+        {
+            return trimmed;
+        }
+    }
 
     public static string? NormalizeContextMenuTitle(string? value)
     {

@@ -491,6 +491,47 @@ public sealed class ConfigAndCodecTests : IDisposable
     }
 
     [Fact]
+    public void ConfigStore_PersistsAndNormalizesQuickLaunchAndHotkeySettings()
+    {
+        var store = new LauncherConfigStore(_tempDir, new WindowsCommandShimResolver(new FakeEnv()));
+
+        var saved = store.SaveAll(
+            DefaultConfigFactory.CreateDefaultTemplates(),
+            DefaultConfigFactory.CreateDefaultSettings() with
+            {
+                GlobalHotkeyEnabled = true,
+                GlobalHotkeyGesture = "ctrl+alt+a",
+                QuickLaunchDefaultDirectory = @"D:\Projects\demo\",
+                LastQuickLaunchTargetId = "  codex  ",
+                ExplorerDefaultTargetId = "pi",
+                QuickLaunchDefaultTargetId = "claude",
+                CaptureSelectionOnHotkey = false,
+                AllowClipboardFallbackOnHotkey = true,
+            });
+
+        Assert.True(saved.Settings.GlobalHotkeyEnabled);
+        Assert.Equal("Ctrl+Alt+A", saved.Settings.GlobalHotkeyGesture);
+        Assert.Equal(@"D:\Projects\demo", saved.Settings.QuickLaunchDefaultDirectory);
+        Assert.Equal("codex", saved.Settings.LastQuickLaunchTargetId);
+        Assert.Equal("pi", saved.Settings.ExplorerDefaultTargetId);
+        Assert.Equal("claude", saved.Settings.QuickLaunchDefaultTargetId);
+        Assert.False(saved.Settings.CaptureSelectionOnHotkey);
+        Assert.True(saved.Settings.AllowClipboardFallbackOnHotkey);
+
+        File.WriteAllText(
+            Path.Combine(_tempDir, LauncherConfigStore.SettingsFileName),
+            """
+            {
+              "globalHotkeyEnabled": true,
+              "globalHotkeyGesture": "Shift+A"
+            }
+            """);
+
+        var normalized = store.Load();
+        Assert.Equal(AppSettings.DefaultGlobalHotkeyGesture, normalized.Settings.GlobalHotkeyGesture);
+    }
+
+    [Fact]
     public void DiagnosticsHelpers_NormalizeVersionAndSanitizeUserPaths()
     {
         Assert.Equal("1.2.3", AppVersionHelper.NormalizeInformationalVersion("v1.2.3+abcdef123"));

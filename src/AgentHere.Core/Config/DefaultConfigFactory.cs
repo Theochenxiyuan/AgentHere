@@ -335,6 +335,14 @@ public static class DefaultConfigFactory
     public static AppSettings CreateDefaultSettings() => new()
     {
         LastTargetId = null,
+        LastQuickLaunchTargetId = null,
+        ExplorerDefaultTargetId = null,
+        QuickLaunchDefaultTargetId = null,
+        GlobalHotkeyEnabled = false,
+        GlobalHotkeyGesture = AppSettings.DefaultGlobalHotkeyGesture,
+        QuickLaunchDefaultDirectory = null,
+        CaptureSelectionOnHotkey = true,
+        AllowClipboardFallbackOnHotkey = false,
         ShowTrayIcon = true,
         AutoStart = false,
         HideOnDeactivate = true,

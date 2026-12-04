@@ -38,6 +38,8 @@ public partial class SettingsWindow : Window
     private readonly Func<string> _onBuildDiagnosticsReport;
     private readonly Func<TargetProfile, string?, CancellationToken, Task<ModelDiscoveryResult>> _onDiscoverModels;
     private readonly Action _onRequestShutdownForRepair;
+    private readonly Func<HotkeyRegistrationResult> _onGetHotkeyStatus;
+    private readonly Action<bool> _onSetHotkeyPaused;
 
     private readonly ObservableCollection<EditablePresetItem> _presets = [];
     private readonly ObservableCollection<EditablePresetItem> _visiblePresets = [];
@@ -48,6 +50,14 @@ public partial class SettingsWindow : Window
     private readonly DispatcherTimer _sidebarStatusClearTimer;
 
     private string? _lastTargetId;
+    private string? _lastQuickLaunchTargetId;
+    private string? _selectedExplorerDefaultTargetId;
+    private string? _selectedQuickLaunchDefaultTargetId;
+    private IReadOnlyList<TargetProfile> _customTargets = [];
+    private string _committedGlobalHotkeyGesture = AppSettings.DefaultGlobalHotkeyGesture;
+    private string _draftGlobalHotkeyGesture = AppSettings.DefaultGlobalHotkeyGesture;
+    private bool _isRecordingGlobalHotkey;
+    private string? _committedQuickLaunchDefaultDir;
     private string? _committedContextMenuTitle;
     private string _selectedThemeMode = AppThemeModes.System;
     private string _selectedLanguageMode = AppLanguageModes.System;
@@ -91,6 +101,8 @@ public partial class SettingsWindow : Window
         Func<string> onBuildDiagnosticsReport,
         Func<TargetProfile, string?, CancellationToken, Task<ModelDiscoveryResult>> onDiscoverModels,
         Action onRequestShutdownForRepair,
+        Func<HotkeyRegistrationResult> onGetHotkeyStatus,
+        Action<bool> onSetHotkeyPaused,
         int initialTabIndex = 0,
         ExplorerIntegrationRepairResult? initialExplorerRepairResult = null)
     {
@@ -107,6 +119,8 @@ public partial class SettingsWindow : Window
         _onBuildDiagnosticsReport = onBuildDiagnosticsReport;
         _onDiscoverModels = onDiscoverModels;
         _onRequestShutdownForRepair = onRequestShutdownForRepair;
+        _onGetHotkeyStatus = onGetHotkeyStatus;
+        _onSetHotkeyPaused = onSetHotkeyPaused;
 
         _sidebarStatusClearTimer = new DispatcherTimer
         {
@@ -236,16 +250,20 @@ public partial class SettingsWindow : Window
         RenderExplorerIntegrationStatus();
         RefreshUpdateControls();
         UpdateTerminalProbeBanners();
+        RefreshEntryDefaultAgentComboBoxes();
         RefreshLocalizedComboBoxes();
+        RefreshGlobalHotkeyStatusBadge();
     }
 
     private void OnWindowClosing(object? sender, CancelEventArgs e)
     {
+        _onSetHotkeyPaused(false);
         SettingsWindowStateStore.SaveFromWindow(this);
     }
 
     private void OnWindowClosed(object? sender, EventArgs e)
     {
+        _onSetHotkeyPaused(false);
         CancelModelSync();
         _updateCheckCts?.Cancel();
         _updateCheckCts?.Dispose();
@@ -276,8 +294,15 @@ public partial class SettingsWindow : Window
         try
         {
             _lastTargetId = snapshot.Settings.LastTargetId;
-            _committedContextMenuTitle = AppSettings.NormalizeContextMenuTitle(snapshot.Settings.ContextMenuTitle);
+            _lastQuickLaunchTargetId = snapshot.Settings.LastQuickLaunchTargetId;
+            _selectedExplorerDefaultTargetId = AppSettings.NormalizeOptionalId(snapshot.Settings.ExplorerDefaultTargetId);
+            _selectedQuickLaunchDefaultTargetId = AppSettings.NormalizeOptionalId(snapshot.Settings.QuickLaunchDefaultTargetId);
+            _customTargets = snapshot.CustomTargets;
             _customTargetCount = snapshot.CustomTargets.Count;
+            _committedGlobalHotkeyGesture = GlobalHotkeySpec.NormalizeGesture(snapshot.Settings.GlobalHotkeyGesture);
+            _draftGlobalHotkeyGesture = _committedGlobalHotkeyGesture;
+            _committedQuickLaunchDefaultDir = AppSettings.NormalizeOptionalDirectory(snapshot.Settings.QuickLaunchDefaultDirectory);
+            _committedContextMenuTitle = AppSettings.NormalizeContextMenuTitle(snapshot.Settings.ContextMenuTitle);
             _selectedThemeMode = AppThemeModes.Normalize(snapshot.Settings.ThemeMode);
             _selectedLanguageMode = AppLanguageModes.Normalize(snapshot.Settings.Language);
             _selectedLauncherPlacementMode = LauncherPlacementModes.Normalize(snapshot.Settings.LauncherPlacementMode);
@@ -311,6 +336,12 @@ public partial class SettingsWindow : Window
             SelectComboBoxByTag(WtWindowBehaviorComboBox, _selectedTerminalWindowBehavior);
             SelectComboBoxByTag(NonInteractiveExitComboBox, _selectedNonInteractiveExitBehavior);
 
+            GlobalHotkeyEnabledToggle.IsChecked = snapshot.Settings.GlobalHotkeyEnabled;
+            GlobalHotkeyRecorderBox.Text = GlobalHotkeySpec.FormatDisplay(_committedGlobalHotkeyGesture);
+            CaptureSelectionOnHotkeyToggle.IsChecked = snapshot.Settings.CaptureSelectionOnHotkey;
+            AllowClipboardFallbackToggle.IsChecked = snapshot.Settings.AllowClipboardFallbackOnHotkey;
+            QuickLaunchDefaultDirBox.Text = _committedQuickLaunchDefaultDir ?? string.Empty;
+
             ContextMenuTitleBox.Text = _committedContextMenuTitle ?? string.Empty;
             HideOnDeactivateToggle.IsChecked = snapshot.Settings.HideOnDeactivate;
             ShowTrayToggle.IsChecked = snapshot.Settings.ShowTrayIcon;
@@ -322,6 +353,7 @@ public partial class SettingsWindow : Window
                 _presets.Add(EditablePresetItem.FromResolved(preset));
             }
 
+            RefreshEntryDefaultAgentComboBoxes();
             UpdateFilterTabCounts();
             RebuildVisiblePresets(preferredSelection: null);
 
@@ -350,6 +382,8 @@ public partial class SettingsWindow : Window
 
         UpdatePresetDetail();
         UpdateTemplateEditor();
+        UpdateGlobalHotkeyControls();
+        UpdateQuickLaunchDefaultDirControls();
         UpdateContextMenuTitleControls();
         RefreshExplorerIntegrationStatus();
         UpdateTerminalSectionState();
@@ -362,17 +396,17 @@ public partial class SettingsWindow : Window
 
         AgentsPanel.Visibility = index == 0 ? Visibility.Visible : Visibility.Collapsed;
         TemplatesPanel.Visibility = index == 1 ? Visibility.Visible : Visibility.Collapsed;
-        GeneralPanel.Visibility = index == 2 ? Visibility.Visible : Visibility.Collapsed;
-        AppearancePanel.Visibility = index == 3 ? Visibility.Visible : Visibility.Collapsed;
-        TerminalPanel.Visibility = index == 4 ? Visibility.Visible : Visibility.Collapsed;
-        DataAboutPanel.Visibility = index == 5 ? Visibility.Visible : Visibility.Collapsed;
+        LauncherPanel.Visibility = index == 2 ? Visibility.Visible : Visibility.Collapsed;
+        TerminalPanel.Visibility = index == 3 ? Visibility.Visible : Visibility.Collapsed;
+        AppearancePanel.Visibility = index == 4 ? Visibility.Visible : Visibility.Collapsed;
+        GeneralPanel.Visibility = index == 5 ? Visibility.Visible : Visibility.Collapsed;
 
         NavAgentsButton.Tag = index == 0 ? "Active" : null;
         NavTemplatesButton.Tag = index == 1 ? "Active" : null;
-        NavGeneralButton.Tag = index == 2 ? "Active" : null;
-        NavAppearanceButton.Tag = index == 3 ? "Active" : null;
-        NavTerminalButton.Tag = index == 4 ? "Active" : null;
-        NavDataAboutButton.Tag = index == 5 ? "Active" : null;
+        NavLauncherButton.Tag = index == 2 ? "Active" : null;
+        NavTerminalButton.Tag = index == 3 ? "Active" : null;
+        NavAppearanceButton.Tag = index == 4 ? "Active" : null;
+        NavGeneralButton.Tag = index == 5 ? "Active" : null;
     }
 
     private AppSettings BuildCurrentSettings()
@@ -408,6 +442,14 @@ public partial class SettingsWindow : Window
         return new AppSettings
         {
             LastTargetId = resolvedLastTargetId,
+            LastQuickLaunchTargetId = AppSettings.NormalizeOptionalId(_lastQuickLaunchTargetId),
+            ExplorerDefaultTargetId = AppSettings.NormalizeOptionalId(_selectedExplorerDefaultTargetId),
+            QuickLaunchDefaultTargetId = AppSettings.NormalizeOptionalId(_selectedQuickLaunchDefaultTargetId),
+            GlobalHotkeyEnabled = GlobalHotkeyEnabledToggle.IsChecked == true,
+            GlobalHotkeyGesture = GlobalHotkeySpec.NormalizeGesture(_committedGlobalHotkeyGesture),
+            QuickLaunchDefaultDirectory = AppSettings.NormalizeOptionalDirectory(_committedQuickLaunchDefaultDir),
+            CaptureSelectionOnHotkey = CaptureSelectionOnHotkeyToggle.IsChecked == true,
+            AllowClipboardFallbackOnHotkey = AllowClipboardFallbackToggle.IsChecked == true,
             ShowTrayIcon = ShowTrayToggle.IsChecked == true,
             AutoStart = AutoStartToggle.IsChecked == true,
             HideOnDeactivate = HideOnDeactivateToggle.IsChecked == true,
@@ -783,10 +825,10 @@ public partial class SettingsWindow : Window
 
     private void OnNavAgentsClick(object sender, RoutedEventArgs e) => SelectTab(0);
     private void OnNavTemplatesClick(object sender, RoutedEventArgs e) => SelectTab(1);
-    private void OnNavGeneralClick(object sender, RoutedEventArgs e) => SelectTab(2);
-    private void OnNavAppearanceClick(object sender, RoutedEventArgs e) => SelectTab(3);
-    private void OnNavTerminalClick(object sender, RoutedEventArgs e) => SelectTab(4);
-    private void OnNavDataAboutClick(object sender, RoutedEventArgs e) => SelectTab(5);
+    private void OnNavLauncherClick(object sender, RoutedEventArgs e) => SelectTab(2);
+    private void OnNavTerminalClick(object sender, RoutedEventArgs e) => SelectTab(3);
+    private void OnNavAppearanceClick(object sender, RoutedEventArgs e) => SelectTab(4);
+    private void OnNavGeneralClick(object sender, RoutedEventArgs e) => SelectTab(5);
 
     private void OnThemeRadioChecked(object sender, RoutedEventArgs e)
     {
@@ -1537,6 +1579,383 @@ public partial class SettingsWindow : Window
         }
     }
 
+    private void OnGlobalHotkeyToggleClick(object sender, RoutedEventArgs e)
+    {
+        if (_suppressFormEvents)
+        {
+            return;
+        }
+
+        if (!PersistSettings(Loc.Get("Str_Settings_Status_Saved")))
+        {
+            RefreshGlobalHotkeyStatusBadge();
+            return;
+        }
+
+        ApplyHotkeyRegistrationToast(isToggleOff: GlobalHotkeyEnabledToggle.IsChecked != true);
+    }
+
+    private void OnHotkeyRecorderGotFocus(object sender, KeyboardFocusChangedEventArgs e)
+    {
+        _isRecordingGlobalHotkey = true;
+        _onSetHotkeyPaused(true);
+        GlobalHotkeyRecorderPlaceholder.Text = Loc.Get("Str_Settings_General_Hotkey_RecordingHint");
+    }
+
+    private void OnHotkeyRecorderLostFocus(object sender, KeyboardFocusChangedEventArgs e)
+    {
+        _isRecordingGlobalHotkey = false;
+        _onSetHotkeyPaused(false);
+        GlobalHotkeyRecorderPlaceholder.Text = Loc.Get("Str_Settings_General_Hotkey_RecorderHint");
+        GlobalHotkeyRecorderBox.Text = GlobalHotkeySpec.FormatDisplay(_draftGlobalHotkeyGesture);
+    }
+
+    private void OnHotkeyRecorderPreviewKeyDown(object sender, System.Windows.Input.KeyEventArgs e)
+    {
+        var key = e.Key == Key.System ? e.SystemKey : e.Key;
+
+        if (key == Key.Escape && Keyboard.Modifiers == ModifierKeys.None)
+        {
+            e.Handled = true;
+            Keyboard.ClearFocus();
+            Focus();
+            return;
+        }
+
+        if (key is Key.LeftCtrl or Key.RightCtrl or Key.LeftAlt or Key.RightAlt or
+            Key.LeftShift or Key.RightShift or Key.LWin or Key.RWin)
+        {
+            e.Handled = true;
+            return;
+        }
+
+        var modifiers = HotkeyModifiers.None;
+        if (Keyboard.Modifiers.HasFlag(ModifierKeys.Control))
+        {
+            modifiers |= HotkeyModifiers.Control;
+        }
+
+        if (Keyboard.Modifiers.HasFlag(ModifierKeys.Alt))
+        {
+            modifiers |= HotkeyModifiers.Alt;
+        }
+
+        if (Keyboard.Modifiers.HasFlag(ModifierKeys.Shift))
+        {
+            modifiers |= HotkeyModifiers.Shift;
+        }
+
+        if (Keyboard.Modifiers.HasFlag(ModifierKeys.Windows) ||
+            Keyboard.IsKeyDown(Key.LWin) ||
+            Keyboard.IsKeyDown(Key.RWin))
+        {
+            modifiers |= HotkeyModifiers.Win;
+        }
+
+        var virtualKey = (uint)KeyInterop.VirtualKeyFromKey(key);
+        e.Handled = true;
+
+        if (!GlobalHotkeySpec.TryCreate(modifiers, virtualKey, out var spec) || spec is null)
+        {
+            ShowSidebarStatus(Loc.Get("Str_Settings_General_Hotkey_InvalidCombo"), isError: true);
+            return;
+        }
+
+        _draftGlobalHotkeyGesture = spec.CanonicalString;
+        GlobalHotkeyRecorderBox.Text = spec.DisplayString;
+        UpdateGlobalHotkeyControls();
+    }
+
+    private void OnDiscardGlobalHotkeyClick(object sender, RoutedEventArgs e)
+    {
+        _draftGlobalHotkeyGesture = _committedGlobalHotkeyGesture;
+        GlobalHotkeyRecorderBox.Text = GlobalHotkeySpec.FormatDisplay(_committedGlobalHotkeyGesture);
+        UpdateGlobalHotkeyControls();
+        ShowSidebarStatus(Loc.Get("Str_Settings_Status_HotkeyDiscarded"), isError: false);
+    }
+
+    private void OnSaveGlobalHotkeyClick(object sender, RoutedEventArgs e)
+    {
+        _committedGlobalHotkeyGesture = GlobalHotkeySpec.NormalizeGesture(_draftGlobalHotkeyGesture);
+        _draftGlobalHotkeyGesture = _committedGlobalHotkeyGesture;
+        GlobalHotkeyRecorderBox.Text = GlobalHotkeySpec.FormatDisplay(_committedGlobalHotkeyGesture);
+        UpdateGlobalHotkeyControls();
+
+        if (!PersistSettings(Loc.Get("Str_Settings_Status_HotkeySaved")))
+        {
+            RefreshGlobalHotkeyStatusBadge();
+            return;
+        }
+
+        ApplyHotkeyRegistrationToast(isToggleOff: GlobalHotkeyEnabledToggle.IsChecked != true);
+    }
+
+    private void ApplyHotkeyRegistrationToast(bool isToggleOff)
+    {
+        RefreshGlobalHotkeyStatusBadge();
+        var status = _onGetHotkeyStatus();
+        if (isToggleOff)
+        {
+            ShowSidebarStatus(Loc.Get("Str_Settings_Status_HotkeyDisabled"), isError: false);
+            return;
+        }
+
+        var display = GlobalHotkeySpec.FormatDisplay(status.Gesture ?? _committedGlobalHotkeyGesture);
+        switch (status.Status)
+        {
+            case HotkeyRegistrationStatusKind.Registered:
+                ShowSidebarStatus(Loc.Format("Str_Settings_Status_HotkeyRegistered", display), isError: false);
+                break;
+            case HotkeyRegistrationStatusKind.Conflict:
+                ShowSidebarStatus(Loc.Format("Str_Settings_Status_HotkeyConflict", display), isError: true);
+                break;
+            case HotkeyRegistrationStatusKind.InvalidGesture:
+                ShowSidebarStatus(Loc.Get("Str_Settings_General_Hotkey_InvalidCombo"), isError: true);
+                break;
+            case HotkeyRegistrationStatusKind.Failed:
+                ShowSidebarStatus(Loc.Format("Str_Settings_Status_HotkeyFailed", display), isError: true);
+                break;
+        }
+    }
+
+    private void RefreshGlobalHotkeyStatusBadge()
+    {
+        var enabled = GlobalHotkeyEnabledToggle.IsChecked == true;
+        if (!enabled)
+        {
+            GlobalHotkeyStatusBadge.Visibility = Visibility.Collapsed;
+            return;
+        }
+
+        var status = _onGetHotkeyStatus();
+        GlobalHotkeyStatusBadge.Visibility = Visibility.Visible;
+        if (status.Status == HotkeyRegistrationStatusKind.Registered)
+        {
+            GlobalHotkeyStatusBadge.SetResourceReference(Border.BackgroundProperty, "SuccessBg");
+            GlobalHotkeyStatusBadge.SetResourceReference(Border.BorderBrushProperty, "SuccessBorder");
+            GlobalHotkeyStatusBadgeText.SetResourceReference(TextBlock.ForegroundProperty, "SuccessFg");
+            GlobalHotkeyStatusBadgeText.Text = Loc.Get("Str_Settings_General_Hotkey_BadgeActive");
+        }
+        else
+        {
+            GlobalHotkeyStatusBadge.SetResourceReference(Border.BackgroundProperty, "DangerBg");
+            GlobalHotkeyStatusBadge.SetResourceReference(Border.BorderBrushProperty, "DangerBorder");
+            GlobalHotkeyStatusBadgeText.SetResourceReference(TextBlock.ForegroundProperty, "DangerFg");
+            GlobalHotkeyStatusBadgeText.Text = status.Status == HotkeyRegistrationStatusKind.Conflict
+                ? Loc.Get("Str_Settings_General_Hotkey_BadgeConflict")
+                : Loc.Get("Str_Settings_General_Hotkey_BadgeFailed");
+        }
+    }
+
+    private void OnCaptureSelectionToggleClick(object sender, RoutedEventArgs e)
+    {
+        if (_suppressFormEvents)
+        {
+            return;
+        }
+
+        UpdateGlobalHotkeyControls();
+        _ = PersistSettings(Loc.Get("Str_Settings_Status_Saved"));
+    }
+
+    private void UpdateGlobalHotkeyControls()
+    {
+        var isDirty = !string.Equals(
+            GlobalHotkeySpec.NormalizeGesture(_draftGlobalHotkeyGesture),
+            _committedGlobalHotkeyGesture,
+            StringComparison.OrdinalIgnoreCase);
+        DiscardGlobalHotkeyButton.IsEnabled = isDirty;
+        SaveGlobalHotkeyButton.IsEnabled = isDirty;
+
+        var captureEnabled = CaptureSelectionOnHotkeyToggle.IsChecked == true;
+        AllowClipboardFallbackToggle.IsEnabled = captureEnabled;
+        ClipboardFallbackRow.Opacity = captureEnabled ? 1.0 : 0.52;
+
+        RefreshGlobalHotkeyStatusBadge();
+    }
+
+    private void OnQuickLaunchDefaultDirDraftChanged(object sender, TextChangedEventArgs e)
+    {
+        if (_suppressFormEvents)
+        {
+            return;
+        }
+
+        UpdateQuickLaunchDefaultDirControls();
+    }
+
+    private void OnBrowseQuickLaunchDefaultDirClick(object sender, RoutedEventArgs e)
+    {
+        var initialDir = QuickLaunchDefaultDirBox.Text.Trim();
+        if (!System.IO.Directory.Exists(initialDir))
+        {
+            initialDir = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+        }
+
+        var dialog = new Microsoft.Win32.OpenFolderDialog
+        {
+            Title = Loc.Get("Str_Settings_General_QuickLaunchDir_BrowseTitle"),
+            InitialDirectory = initialDir,
+        };
+
+        if (dialog.ShowDialog(this) == true && !string.IsNullOrWhiteSpace(dialog.FolderName))
+        {
+            QuickLaunchDefaultDirBox.Text = dialog.FolderName;
+            UpdateQuickLaunchDefaultDirControls();
+        }
+    }
+
+    private void OnDiscardQuickLaunchDefaultDirClick(object sender, RoutedEventArgs e)
+    {
+        _suppressFormEvents = true;
+        try
+        {
+            QuickLaunchDefaultDirBox.Text = _committedQuickLaunchDefaultDir ?? string.Empty;
+        }
+        finally
+        {
+            _suppressFormEvents = false;
+        }
+
+        UpdateQuickLaunchDefaultDirControls();
+        ShowSidebarStatus(Loc.Get("Str_Settings_Status_QuickLaunchDirDiscarded"), isError: false);
+    }
+
+    private void OnSaveQuickLaunchDefaultDirClick(object sender, RoutedEventArgs e)
+    {
+        var normalized = AppSettings.NormalizeOptionalDirectory(QuickLaunchDefaultDirBox.Text);
+        if (normalized is not null && !System.IO.Directory.Exists(normalized))
+        {
+            ShowSidebarStatus(Loc.Get("Str_Settings_General_QuickLaunchDir_NotFound"), isError: true);
+            return;
+        }
+
+        _committedQuickLaunchDefaultDir = normalized;
+        _suppressFormEvents = true;
+        try
+        {
+            QuickLaunchDefaultDirBox.Text = _committedQuickLaunchDefaultDir ?? string.Empty;
+        }
+        finally
+        {
+            _suppressFormEvents = false;
+        }
+
+        UpdateQuickLaunchDefaultDirControls();
+        _ = PersistSettings(Loc.Get("Str_Settings_Status_QuickLaunchDirSaved"));
+    }
+
+    private void UpdateQuickLaunchDefaultDirControls()
+    {
+        var draftNormalized = AppSettings.NormalizeOptionalDirectory(QuickLaunchDefaultDirBox.Text);
+        QuickLaunchDefaultDirPlaceholder.Visibility = string.IsNullOrEmpty(QuickLaunchDefaultDirBox.Text)
+            ? Visibility.Visible
+            : Visibility.Collapsed;
+
+        var isDirty = !string.Equals(draftNormalized, _committedQuickLaunchDefaultDir, StringComparison.OrdinalIgnoreCase);
+        DiscardQuickLaunchDefaultDirButton.IsEnabled = isDirty;
+        SaveQuickLaunchDefaultDirButton.IsEnabled = isDirty;
+    }
+
+    private void RefreshEntryDefaultAgentComboBoxes()
+    {
+        var previousSuppress = _suppressFormEvents;
+        _suppressFormEvents = true;
+        try
+        {
+            var activeTargets = BuildActiveTargetChoices();
+            PopulateEntryDefaultAgentComboBox(ExplorerDefaultTargetComboBox, activeTargets, _selectedExplorerDefaultTargetId);
+            PopulateEntryDefaultAgentComboBox(QuickLaunchDefaultTargetComboBox, activeTargets, _selectedQuickLaunchDefaultTargetId);
+        }
+        finally
+        {
+            _suppressFormEvents = previousSuppress;
+        }
+    }
+
+    private List<(string Id, string DisplayName)> BuildActiveTargetChoices()
+    {
+        var list = new List<(string Id, string DisplayName)>();
+        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+        foreach (var preset in _presets)
+        {
+            if (preset.Enabled && seen.Add(preset.Id))
+            {
+                list.Add((preset.Id, preset.DisplayName));
+            }
+        }
+
+        foreach (var custom in _customTargets)
+        {
+            if (seen.Add(custom.Id))
+            {
+                list.Add((custom.Id, custom.DisplayName));
+            }
+        }
+
+        return list;
+    }
+
+    private static void PopulateEntryDefaultAgentComboBox(
+        System.Windows.Controls.ComboBox comboBox,
+        IReadOnlyList<(string Id, string DisplayName)> activeTargets,
+        string? selectedTargetId)
+    {
+        comboBox.Items.Clear();
+        comboBox.Items.Add(new ComboBoxItem
+        {
+            Tag = string.Empty,
+            Content = Loc.Get("Str_Settings_General_DefaultAgent_RememberLast"),
+        });
+
+        foreach (var (id, displayName) in activeTargets)
+        {
+            comboBox.Items.Add(new ComboBoxItem
+            {
+                Tag = id,
+                Content = displayName,
+            });
+        }
+
+        var matched = !string.IsNullOrWhiteSpace(selectedTargetId) &&
+            activeTargets.Any(t => string.Equals(t.Id, selectedTargetId, StringComparison.OrdinalIgnoreCase));
+        SelectComboBoxByTag(comboBox, matched ? selectedTargetId! : string.Empty);
+    }
+
+    private void OnEntryDefaultAgentSelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (_suppressFormEvents)
+        {
+            return;
+        }
+
+        if (ReferenceEquals(sender, ExplorerDefaultTargetComboBox))
+        {
+            var tag = GetSelectedComboBoxTag(ExplorerDefaultTargetComboBox);
+            var next = AppSettings.NormalizeOptionalId(tag);
+            if (string.Equals(next, _selectedExplorerDefaultTargetId, StringComparison.OrdinalIgnoreCase))
+            {
+                return;
+            }
+
+            _selectedExplorerDefaultTargetId = next;
+            _ = PersistSettings(Loc.Get("Str_Settings_Status_Saved"));
+        }
+        else if (ReferenceEquals(sender, QuickLaunchDefaultTargetComboBox))
+        {
+            var tag = GetSelectedComboBoxTag(QuickLaunchDefaultTargetComboBox);
+            var next = AppSettings.NormalizeOptionalId(tag);
+            if (string.Equals(next, _selectedQuickLaunchDefaultTargetId, StringComparison.OrdinalIgnoreCase))
+            {
+                return;
+            }
+
+            _selectedQuickLaunchDefaultTargetId = next;
+            _ = PersistSettings(Loc.Get("Str_Settings_Status_Saved"));
+        }
+    }
+
     private void OnContextMenuTitleDraftChanged(object sender, TextChangedEventArgs e)
     {
         if (_suppressFormEvents)
@@ -1655,6 +2074,7 @@ public partial class SettingsWindow : Window
 
         item.Enabled = desired;
         checkbox.IsChecked = desired;
+        RefreshEntryDefaultAgentComboBoxes();
         _ = PersistSettings(desired
             ? Loc.Format("Str_Settings_Agents_Status_Enabled", item.DisplayName)
             : Loc.Format("Str_Settings_Agents_Status_Disabled", item.DisplayName));
@@ -1750,6 +2170,7 @@ public partial class SettingsWindow : Window
         _presets.Move(idx, idx - 1);
         _visiblePresets.Move(idx, idx - 1);
         PresetsListBox.SelectedIndex = idx - 1;
+        RefreshEntryDefaultAgentComboBoxes();
         UpdatePresetDetail();
         _ = PersistSettings(Loc.Get("Str_Settings_Agents_Status_OrderSaved"));
     }
@@ -1770,6 +2191,7 @@ public partial class SettingsWindow : Window
         _presets.Move(idx, idx + 1);
         _visiblePresets.Move(idx, idx + 1);
         PresetsListBox.SelectedIndex = idx + 1;
+        RefreshEntryDefaultAgentComboBoxes();
         UpdatePresetDetail();
         _ = PersistSettings(Loc.Get("Str_Settings_Agents_Status_OrderSaved"));
     }
@@ -2734,11 +3156,21 @@ public partial class SettingsWindow : Window
 
         if (e.Key == Key.Escape)
         {
+            if (_isRecordingGlobalHotkey)
+            {
+                return;
+            }
+
             Close();
             e.Handled = true;
         }
         else if (e.Key == Key.S && Keyboard.Modifiers == ModifierKeys.Control)
         {
+            if (_isRecordingGlobalHotkey)
+            {
+                return;
+            }
+
             if (_activeTabIndex == 0 && SavePresetButton.IsEnabled)
             {
                 OnSavePresetClick(sender, e);
@@ -2747,11 +3179,19 @@ public partial class SettingsWindow : Window
             {
                 OnSaveTemplateClick(sender, e);
             }
-            else if (_activeTabIndex == 2 && SaveContextMenuTitleButton.IsEnabled)
+            else if (_activeTabIndex == 2)
             {
-                OnSaveContextMenuTitleClick(sender, e);
+                if (SaveGlobalHotkeyButton.IsEnabled)
+                {
+                    OnSaveGlobalHotkeyClick(sender, e);
+                }
+
+                if (SaveQuickLaunchDefaultDirButton.IsEnabled)
+                {
+                    OnSaveQuickLaunchDefaultDirClick(sender, e);
+                }
             }
-            else if (_activeTabIndex == 4)
+            else if (_activeTabIndex == 3)
             {
                 if (_selectedTerminalHostMode == TerminalHostModes.Classic && SaveClassicTerminalPathButton.IsEnabled)
                 {
@@ -2761,6 +3201,10 @@ public partial class SettingsWindow : Window
                 {
                     OnSaveAgentEnvPathClick(sender, e);
                 }
+            }
+            else if (_activeTabIndex == 5 && SaveContextMenuTitleButton.IsEnabled)
+            {
+                OnSaveContextMenuTitleClick(sender, e);
             }
 
             e.Handled = true;

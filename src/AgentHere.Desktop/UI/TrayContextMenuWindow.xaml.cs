@@ -9,6 +9,7 @@ namespace AgentHere.Desktop.UI;
 public partial class TrayContextMenuWindow : Window
 {
     private readonly ThemeManager _themeManager;
+    private readonly Action? _onActivateQuickLaunch;
     private readonly Action _onOpenSettings;
     private readonly Action _onExit;
     private bool _suppressDeactivateHide;
@@ -16,16 +17,35 @@ public partial class TrayContextMenuWindow : Window
     internal TrayContextMenuWindow(
         ThemeManager themeManager,
         Action onOpenSettings,
-        Action onExit)
+        Action onExit,
+        Action? onActivateQuickLaunch = null)
     {
         _themeManager = themeManager;
+        _onActivateQuickLaunch = onActivateQuickLaunch;
         _onOpenSettings = onOpenSettings;
         _onExit = onExit;
 
         InitializeComponent();
+        QuickLaunchButton.Visibility = _onActivateQuickLaunch is not null
+            ? Visibility.Visible
+            : Visibility.Collapsed;
         ApplyThemeEffects(_themeManager.IsDark);
         _themeManager.ThemeChanged += OnThemeChanged;
         Closed += (_, _) => _themeManager.ThemeChanged -= OnThemeChanged;
+    }
+
+    public void UpdateHotkeyHint(string? displayGesture)
+    {
+        if (string.IsNullOrWhiteSpace(displayGesture))
+        {
+            QuickLaunchHotkeyHintText.Text = string.Empty;
+            QuickLaunchHotkeyHintText.Visibility = Visibility.Collapsed;
+        }
+        else
+        {
+            QuickLaunchHotkeyHintText.Text = displayGesture.Trim();
+            QuickLaunchHotkeyHintText.Visibility = Visibility.Visible;
+        }
     }
 
     public bool AllowClose { get; set; }
@@ -103,6 +123,12 @@ public partial class TrayContextMenuWindow : Window
             e.Cancel = true;
             HideMenu();
         }
+    }
+
+    private void OnQuickLaunchClick(object sender, RoutedEventArgs e)
+    {
+        HideMenu();
+        _onActivateQuickLaunch?.Invoke();
     }
 
     private void OnSettingsClick(object sender, RoutedEventArgs e)

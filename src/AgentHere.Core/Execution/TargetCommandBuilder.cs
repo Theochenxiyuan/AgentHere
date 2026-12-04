@@ -59,7 +59,8 @@ public sealed class TargetCommandBuilder
                 invocation.Cwd,
                 invocation.SelectedPaths,
                 invocation.Prompt,
-                templates)
+                templates,
+                invocation.SelectedText)
             : string.Empty;
 
         var resolved = _shimResolver.Resolve(target.Executable);

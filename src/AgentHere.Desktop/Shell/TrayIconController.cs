@@ -21,7 +21,8 @@ internal sealed class TrayIconController : IDisposable
         _menuWindow = new TrayContextMenuWindow(
             themeManager: themeManager,
             onOpenSettings: onOpenSettings,
-            onExit: onExit);
+            onExit: onExit,
+            onActivateQuickLaunch: onActivateQuickLaunch);
 
         _notifyIcon = new NotifyIcon
         {
@@ -50,6 +51,16 @@ internal sealed class TrayIconController : IDisposable
         }
 
         _menuWindow.ShowAtCursor();
+    }
+
+    public void UpdateHotkeyHint(string? displayGesture)
+    {
+        if (_disposed)
+        {
+            return;
+        }
+
+        _menuWindow.UpdateHotkeyHint(displayGesture);
     }
 
     public void SetVisible(bool visible)

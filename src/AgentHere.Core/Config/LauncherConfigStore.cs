@@ -324,6 +324,12 @@ public sealed class LauncherConfigStore
 
             return parsed with
             {
+                LastTargetId = AppSettings.NormalizeOptionalId(parsed.LastTargetId),
+                LastQuickLaunchTargetId = AppSettings.NormalizeOptionalId(parsed.LastQuickLaunchTargetId),
+                ExplorerDefaultTargetId = AppSettings.NormalizeOptionalId(parsed.ExplorerDefaultTargetId),
+                QuickLaunchDefaultTargetId = AppSettings.NormalizeOptionalId(parsed.QuickLaunchDefaultTargetId),
+                GlobalHotkeyGesture = GlobalHotkeySpec.NormalizeGesture(parsed.GlobalHotkeyGesture),
+                QuickLaunchDefaultDirectory = AppSettings.NormalizeOptionalDirectory(parsed.QuickLaunchDefaultDirectory),
                 ThemeMode = AppThemeModes.Normalize(parsed.ThemeMode),
                 Language = AppLanguageModes.Normalize(parsed.Language),
                 LauncherPlacementMode = LauncherPlacementModes.Normalize(parsed.LauncherPlacementMode),

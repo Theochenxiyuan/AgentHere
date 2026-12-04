@@ -13,7 +13,8 @@ public sealed record InvocationPayload(
     string TargetId,
     LaunchMode Mode = LaunchMode.SendTask,
     string? ModelId = null,
-    string? CliLaunchModeId = null);
+    string? CliLaunchModeId = null,
+    string? SelectedText = null);
 
 public sealed record ExecutionPayload(
     string Cwd,

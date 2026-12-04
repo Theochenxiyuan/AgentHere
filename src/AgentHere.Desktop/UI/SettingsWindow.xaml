@@ -53,22 +53,22 @@
                             Background="{DynamicResource DividerBrush}"
                             Margin="8,8,8,8" />
 
-                    <Button x:Name="NavGeneralButton"
+                    <Button x:Name="NavLauncherButton"
                             Style="{StaticResource NavButtonStyle}"
-                            Content="{DynamicResource Str_Settings_Nav_General}"
-                            Click="OnNavGeneralClick" />
-                    <Button x:Name="NavAppearanceButton"
-                            Style="{StaticResource NavButtonStyle}"
-                            Content="{DynamicResource Str_Settings_Nav_Appearance}"
-                            Click="OnNavAppearanceClick" />
+                            Content="{DynamicResource Str_Settings_Nav_Launcher}"
+                            Click="OnNavLauncherClick" />
                     <Button x:Name="NavTerminalButton"
                             Style="{StaticResource NavButtonStyle}"
                             Content="{DynamicResource Str_Settings_Nav_Terminal}"
                             Click="OnNavTerminalClick" />
-                    <Button x:Name="NavDataAboutButton"
+                    <Button x:Name="NavAppearanceButton"
                             Style="{StaticResource NavButtonStyle}"
-                            Content="{DynamicResource Str_Settings_Nav_DataAbout}"
-                            Click="OnNavDataAboutClick" />
+                            Content="{DynamicResource Str_Settings_Nav_Appearance}"
+                            Click="OnNavAppearanceClick" />
+                    <Button x:Name="NavGeneralButton"
+                            Style="{StaticResource NavButtonStyle}"
+                            Content="{DynamicResource Str_Settings_Nav_General}"
+                            Click="OnNavGeneralClick" />
                 </StackPanel>
 
                 <TextBlock x:Name="SidebarVersionText"
@@ -922,8 +922,8 @@
                 </Grid>
             </Grid>
 
-            <!-- TAB 3: GENERAL -->
-            <ScrollViewer x:Name="GeneralPanel"
+            <!-- TAB 3: LAUNCHER -->
+            <ScrollViewer x:Name="LauncherPanel"
                           Visibility="Collapsed"
                           VerticalScrollBarVisibility="Auto"
                           HorizontalScrollBarVisibility="Disabled">
@@ -932,84 +932,17 @@
                         <ColumnDefinition Width="*" MaxWidth="820" />
                     </Grid.ColumnDefinitions>
                     <StackPanel Grid.Column="0">
-                    <TextBlock Text="{DynamicResource Str_Settings_General_Title}"
+                    <TextBlock Text="{DynamicResource Str_Settings_Launcher_Title}"
                                FontSize="15"
                                FontWeight="SemiBold"
                                Foreground="{DynamicResource TextPrimary}"
-                               Margin="0,0,0,14" />
+                               Margin="0,0,0,10" />
 
-                    <!-- Explorer Integration Status Card -->
-                    <Border Background="{DynamicResource BgElevated}"
-                            BorderBrush="{DynamicResource BorderSubtle}"
-                            BorderThickness="1"
-                            CornerRadius="8"
-                            Padding="16,13"
-                            Margin="0,0,0,10">
-                        <Grid>
-                            <Grid.RowDefinitions>
-                                <RowDefinition Height="Auto" />
-                                <RowDefinition Height="Auto" />
-                            </Grid.RowDefinitions>
-                            <Grid Grid.Row="0">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="12" />
-                                    <ColumnDefinition Width="Auto" />
-                                </Grid.ColumnDefinitions>
-                                <StackPanel Grid.Column="0" VerticalAlignment="Center">
-                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                        <TextBlock Text="{DynamicResource Str_Settings_General_ExplorerIntegration_Title}"
-                                                   FontSize="13"
-                                                   FontWeight="Medium"
-                                                   Foreground="{DynamicResource TextPrimary}"
-                                                   VerticalAlignment="Center" />
-                                        <Border x:Name="ExplorerIntegrationBadge"
-                                                Background="{DynamicResource SuccessBg}"
-                                                BorderBrush="{DynamicResource SuccessBorder}"
-                                                BorderThickness="1"
-                                                CornerRadius="4"
-                                                Padding="6,1.5"
-                                                Margin="8,0,0,0"
-                                                VerticalAlignment="Center">
-                                            <TextBlock x:Name="ExplorerIntegrationBadgeText"
-                                                       FontSize="11"
-                                                       FontWeight="Medium"
-                                                       Foreground="{DynamicResource SuccessFg}" />
-                                        </Border>
-                                    </StackPanel>
-                                    <TextBlock x:Name="ExplorerIntegrationDescText"
-                                               Foreground="{DynamicResource TextSecondary}"
-                                               FontSize="12"
-                                               TextWrapping="Wrap"
-                                               Margin="0,4,0,0" />
-                                </StackPanel>
-                            </Grid>
-                            <StackPanel Grid.Row="1"
-                                        Orientation="Horizontal"
-                                        HorizontalAlignment="Right"
-                                        Margin="0,10,0,0">
-                                <Button x:Name="RecheckExplorerIntegrationButton"
-                                        Style="{StaticResource SecondaryButtonStyle}"
-                                        Content="{DynamicResource Str_Settings_General_ExplorerIntegration_Recheck}"
-                                        Padding="10,5.5"
-                                        Margin="0,0,6,0"
-                                        Click="OnRecheckExplorerIntegrationClick" />
-                                <Button x:Name="RepairExplorerIntegrationButton"
-                                        Style="{StaticResource SecondaryButtonStyle}"
-                                        Content="{DynamicResource Str_Settings_General_ExplorerIntegration_Repair}"
-                                        Padding="10,5.5"
-                                        Margin="0,0,6,0"
-                                        Click="OnRepairExplorerIntegrationClick" />
-                                <Button x:Name="RestartExplorerButton"
-                                        Style="{StaticResource SecondaryButtonStyle}"
-                                        Content="{DynamicResource Str_Settings_General_ExplorerIntegration_RestartExplorer}"
-                                        Padding="10,5.5"
-                                        Click="OnRestartExplorerClick" />
-                            </StackPanel>
-                        </Grid>
-                    </Border>
+                    <TextBlock Style="{StaticResource SettingsSectionLabelStyle}"
+                               Margin="2,0,0,7"
+                               Text="{DynamicResource Str_Settings_Launcher_Section_QuickLaunch}" />
 
-                    <!-- Explorer Context Menu Title Card -->
+                    <!-- Global Hotkey & Quick Launch Card -->
                     <Border Background="{DynamicResource BgElevated}"
                             BorderBrush="{DynamicResource BorderSubtle}"
                             BorderThickness="1"
@@ -1017,11 +950,142 @@
                             Padding="16,13"
                             Margin="0,0,0,10">
                         <StackPanel>
-                            <TextBlock Text="{DynamicResource Str_Settings_General_ContextMenuTitle_Title}"
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="16" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                        <TextBlock Text="{DynamicResource Str_Settings_General_Hotkey_Title}"
+                                                   FontSize="13"
+                                                   FontWeight="Medium"
+                                                   Foreground="{DynamicResource TextPrimary}"
+                                                   VerticalAlignment="Center" />
+                                        <Border x:Name="GlobalHotkeyStatusBadge"
+                                                Background="{DynamicResource SuccessBg}"
+                                                BorderBrush="{DynamicResource SuccessBorder}"
+                                                BorderThickness="1"
+                                                CornerRadius="4"
+                                                Padding="6,1.5"
+                                                Margin="8,0,0,0"
+                                                VerticalAlignment="Center"
+                                                Visibility="Collapsed">
+                                            <TextBlock x:Name="GlobalHotkeyStatusBadgeText"
+                                                       FontSize="11"
+                                                       FontWeight="Medium"
+                                                       Foreground="{DynamicResource SuccessFg}" />
+                                        </Border>
+                                    </StackPanel>
+                                    <TextBlock Text="{DynamicResource Str_Settings_General_Hotkey_Desc}"
+                                               Foreground="{DynamicResource TextSecondary}"
+                                               FontSize="12"
+                                               TextWrapping="Wrap"
+                                               Margin="0,3,0,0" />
+                                </StackPanel>
+                                <CheckBox x:Name="GlobalHotkeyEnabledToggle"
+                                          Grid.Column="2"
+                                          HorizontalAlignment="Right"
+                                          Style="{StaticResource ToggleSwitchStyle}"
+                                          Click="OnGlobalHotkeyToggleClick" />
+                            </Grid>
+
+                            <Grid Margin="0,10,0,0">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="8" />
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="6" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <Grid Grid.Column="0">
+                                    <TextBox x:Name="GlobalHotkeyRecorderBox"
+                                             Style="{StaticResource InputTextBoxStyle}"
+                                             FontFamily="Cascadia Mono, Consolas, Microsoft YaHei UI"
+                                             IsReadOnly="True"
+                                             Cursor="Hand"
+                                             GotKeyboardFocus="OnHotkeyRecorderGotFocus"
+                                             LostKeyboardFocus="OnHotkeyRecorderLostFocus"
+                                             PreviewKeyDown="OnHotkeyRecorderPreviewKeyDown" />
+                                    <TextBlock x:Name="GlobalHotkeyRecorderPlaceholder"
+                                               Text="{DynamicResource Str_Settings_General_Hotkey_RecorderHint}"
+                                               Foreground="{DynamicResource TextMuted}"
+                                               FontSize="11.5"
+                                               HorizontalAlignment="Right"
+                                               Margin="0,0,10,0"
+                                               VerticalAlignment="Center"
+                                               IsHitTestVisible="False" />
+                                </Grid>
+                                <Button x:Name="DiscardGlobalHotkeyButton"
+                                        Grid.Column="2"
+                                        Style="{StaticResource SecondaryButtonStyle}"
+                                        Content="{DynamicResource Str_Settings_Btn_Revert}"
+                                        Padding="11,6"
+                                        Click="OnDiscardGlobalHotkeyClick" />
+                                <Button x:Name="SaveGlobalHotkeyButton"
+                                        Grid.Column="4"
+                                        Style="{StaticResource PrimaryButtonStyle}"
+                                        Content="{DynamicResource Str_Settings_Terminal_Save}"
+                                        Padding="13,6"
+                                        Click="OnSaveGlobalHotkeyClick" />
+                            </Grid>
+
+                            <Border Height="1"
+                                    Background="{DynamicResource DividerBrush}"
+                                    Margin="0,12,0,11" />
+
+                            <Grid>
+                                <StackPanel Margin="0,0,60,0">
+                                    <TextBlock Text="{DynamicResource Str_Settings_General_CaptureSelection_Title}"
+                                               FontSize="12.5"
+                                               FontWeight="Medium"
+                                               Foreground="{DynamicResource TextPrimary}" />
+                                    <TextBlock Text="{DynamicResource Str_Settings_General_CaptureSelection_Desc}"
+                                               Foreground="{DynamicResource TextSecondary}"
+                                               FontSize="11.5"
+                                               TextWrapping="Wrap"
+                                               Margin="0,2,0,0" />
+                                </StackPanel>
+                                <CheckBox x:Name="CaptureSelectionOnHotkeyToggle"
+                                          HorizontalAlignment="Right"
+                                          Style="{StaticResource ToggleSwitchStyle}"
+                                          Click="OnCaptureSelectionToggleClick" />
+                            </Grid>
+
+                            <Grid x:Name="ClipboardFallbackRow" Margin="0,10,0,0">
+                                <StackPanel Margin="0,0,60,0">
+                                    <TextBlock Text="{DynamicResource Str_Settings_General_ClipboardFallback_Title}"
+                                               FontSize="12.5"
+                                               FontWeight="Medium"
+                                               Foreground="{DynamicResource TextPrimary}" />
+                                    <TextBlock Text="{DynamicResource Str_Settings_General_ClipboardFallback_Desc}"
+                                               Foreground="{DynamicResource TextSecondary}"
+                                               FontSize="11.5"
+                                               TextWrapping="Wrap"
+                                               Margin="0,2,0,0" />
+                                </StackPanel>
+                                <CheckBox x:Name="AllowClipboardFallbackToggle"
+                                          HorizontalAlignment="Right"
+                                          Style="{StaticResource ToggleSwitchStyle}"
+                                          Click="OnGeneralToggleClick" />
+                            </Grid>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Quick Launch Default Directory Card -->
+                    <Border Background="{DynamicResource BgElevated}"
+                            BorderBrush="{DynamicResource BorderSubtle}"
+                            BorderThickness="1"
+                            CornerRadius="8"
+                            Padding="16,13"
+                            Margin="0,0,0,10">
+                        <StackPanel>
+                            <TextBlock Text="{DynamicResource Str_Settings_General_QuickLaunchDir_Title}"
                                        FontSize="13"
                                        FontWeight="Medium"
                                        Foreground="{DynamicResource TextPrimary}" />
-                            <TextBlock Text="{DynamicResource Str_Settings_General_ContextMenuTitle_Desc}"
+                            <TextBlock Text="{DynamicResource Str_Settings_General_QuickLaunchDir_Desc}"
                                        Foreground="{DynamicResource TextSecondary}"
                                        FontSize="12"
                                        TextWrapping="Wrap"
@@ -1033,35 +1097,111 @@
                                     <ColumnDefinition Width="Auto" />
                                     <ColumnDefinition Width="6" />
                                     <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="6" />
+                                    <ColumnDefinition Width="Auto" />
                                 </Grid.ColumnDefinitions>
                                 <Grid Grid.Column="0">
-                                    <TextBox x:Name="ContextMenuTitleBox"
+                                    <TextBox x:Name="QuickLaunchDefaultDirBox"
                                              Style="{StaticResource InputTextBoxStyle}"
-                                             MaxLength="64"
-                                             TextChanged="OnContextMenuTitleDraftChanged" />
-                                    <TextBlock x:Name="ContextMenuTitlePlaceholder"
-                                               Text="{DynamicResource Str_Settings_General_ContextMenuTitle_Placeholder}"
+                                             FontFamily="Cascadia Mono, Consolas, Microsoft YaHei UI"
+                                             TextChanged="OnQuickLaunchDefaultDirDraftChanged" />
+                                    <TextBlock x:Name="QuickLaunchDefaultDirPlaceholder"
+                                               Text="{DynamicResource Str_Settings_General_QuickLaunchDir_Placeholder}"
                                                Foreground="{DynamicResource TextMuted}"
                                                FontSize="12"
                                                Margin="10,0,0,0"
                                                VerticalAlignment="Center"
                                                IsHitTestVisible="False" />
                                 </Grid>
-                                <Button x:Name="DiscardContextMenuTitleButton"
-                                        Grid.Column="2"
+                                <Button Grid.Column="2"
+                                        Style="{StaticResource SecondaryButtonStyle}"
+                                        Content="{DynamicResource Str_Settings_Terminal_Browse}"
+                                        Padding="11,6"
+                                        Click="OnBrowseQuickLaunchDefaultDirClick" />
+                                <Button x:Name="DiscardQuickLaunchDefaultDirButton"
+                                        Grid.Column="4"
                                         Style="{StaticResource SecondaryButtonStyle}"
                                         Content="{DynamicResource Str_Settings_Btn_Revert}"
                                         Padding="11,6"
-                                        Click="OnDiscardContextMenuTitleClick" />
-                                <Button x:Name="SaveContextMenuTitleButton"
-                                        Grid.Column="4"
+                                        Click="OnDiscardQuickLaunchDefaultDirClick" />
+                                <Button x:Name="SaveQuickLaunchDefaultDirButton"
+                                        Grid.Column="6"
                                         Style="{StaticResource PrimaryButtonStyle}"
                                         Content="{DynamicResource Str_Settings_Terminal_Save}"
                                         Padding="13,6"
-                                        Click="OnSaveContextMenuTitleClick" />
+                                        Click="OnSaveQuickLaunchDefaultDirClick" />
                             </Grid>
                         </StackPanel>
                     </Border>
+
+                    <!-- Per-Entry Default Agent Card -->
+                    <Border Background="{DynamicResource BgElevated}"
+                            BorderBrush="{DynamicResource BorderSubtle}"
+                            BorderThickness="1"
+                            CornerRadius="8"
+                            Padding="16,13"
+                            Margin="0,0,0,10">
+                        <StackPanel>
+                            <Grid Margin="0,0,0,10">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="16" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                                    <TextBlock Text="{DynamicResource Str_Settings_General_ExplorerDefaultAgent_Title}"
+                                               FontSize="13"
+                                               FontWeight="Medium"
+                                               Foreground="{DynamicResource TextPrimary}" />
+                                    <TextBlock Text="{DynamicResource Str_Settings_General_ExplorerDefaultAgent_Desc}"
+                                               Foreground="{DynamicResource TextSecondary}"
+                                               FontSize="12"
+                                               TextWrapping="Wrap"
+                                               Margin="0,3,0,0" />
+                                </StackPanel>
+                                <ComboBox x:Name="ExplorerDefaultTargetComboBox"
+                                          Grid.Column="2"
+                                          Style="{StaticResource SettingsComboBoxStyle}"
+                                          MinWidth="196"
+                                          HorizontalAlignment="Right"
+                                          VerticalAlignment="Center"
+                                          SelectionChanged="OnEntryDefaultAgentSelectionChanged" />
+                            </Grid>
+
+                            <Border Height="1"
+                                    Background="{DynamicResource DividerBrush}"
+                                    Margin="0,0,0,10" />
+
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="16" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                                    <TextBlock Text="{DynamicResource Str_Settings_General_QuickLaunchDefaultAgent_Title}"
+                                               FontSize="13"
+                                               FontWeight="Medium"
+                                               Foreground="{DynamicResource TextPrimary}" />
+                                    <TextBlock Text="{DynamicResource Str_Settings_General_QuickLaunchDefaultAgent_Desc}"
+                                               Foreground="{DynamicResource TextSecondary}"
+                                               FontSize="12"
+                                               TextWrapping="Wrap"
+                                               Margin="0,3,0,0" />
+                                </StackPanel>
+                                <ComboBox x:Name="QuickLaunchDefaultTargetComboBox"
+                                          Grid.Column="2"
+                                          Style="{StaticResource SettingsComboBoxStyle}"
+                                          MinWidth="196"
+                                          HorizontalAlignment="Right"
+                                          VerticalAlignment="Center"
+                                          SelectionChanged="OnEntryDefaultAgentSelectionChanged" />
+                            </Grid>
+                        </StackPanel>
+                    </Border>
+
+                    <TextBlock Style="{StaticResource SettingsSectionLabelStyle}"
+                               Text="{DynamicResource Str_Settings_Launcher_Section_Window}" />
 
                     <!-- Launcher Placement Card -->
                     <Border Background="{DynamicResource BgElevated}"
@@ -1109,12 +1249,12 @@
                         </Grid>
                     </Border>
 
+                    <!-- Hide On Deactivate Card -->
                     <Border Background="{DynamicResource BgElevated}"
                             BorderBrush="{DynamicResource BorderSubtle}"
                             BorderThickness="1"
                             CornerRadius="8"
-                            Padding="16,13"
-                            Margin="0,0,0,10">
+                            Padding="16,13">
                         <Grid>
                             <StackPanel Margin="0,0,60,0">
                                 <TextBlock Text="{DynamicResource Str_Settings_General_HideOnDeactivate_Title}"
@@ -1131,169 +1271,6 @@
                                       HorizontalAlignment="Right"
                                       Style="{StaticResource ToggleSwitchStyle}"
                                       Click="OnGeneralToggleClick" />
-                        </Grid>
-                    </Border>
-
-                    <Border Background="{DynamicResource BgElevated}"
-                            BorderBrush="{DynamicResource BorderSubtle}"
-                            BorderThickness="1"
-                            CornerRadius="8"
-                            Padding="16,13"
-                            Margin="0,0,0,10">
-                        <Grid>
-                            <StackPanel Margin="0,0,60,0">
-                                <TextBlock Text="{DynamicResource Str_Settings_General_ShowTray_Title}"
-                                           FontSize="13"
-                                           FontWeight="Medium"
-                                           Foreground="{DynamicResource TextPrimary}" />
-                                <TextBlock Text="{DynamicResource Str_Settings_General_ShowTray_Desc}"
-                                           Foreground="{DynamicResource TextSecondary}"
-                                           FontSize="12"
-                                           TextWrapping="Wrap"
-                                           Margin="0,3,0,0" />
-                            </StackPanel>
-                            <CheckBox x:Name="ShowTrayToggle"
-                                      HorizontalAlignment="Right"
-                                      Style="{StaticResource ToggleSwitchStyle}"
-                                      Click="OnGeneralToggleClick" />
-                        </Grid>
-                    </Border>
-
-                    <Border Background="{DynamicResource BgElevated}"
-                            BorderBrush="{DynamicResource BorderSubtle}"
-                            BorderThickness="1"
-                            CornerRadius="8"
-                            Padding="16,13">
-                        <Grid>
-                            <StackPanel Margin="0,0,60,0">
-                                <TextBlock Text="{DynamicResource Str_Settings_General_AutoStart_Title}"
-                                           FontSize="13"
-                                           FontWeight="Medium"
-                                           Foreground="{DynamicResource TextPrimary}" />
-                                <TextBlock Text="{DynamicResource Str_Settings_General_AutoStart_Desc}"
-                                           Foreground="{DynamicResource TextSecondary}"
-                                           FontSize="12"
-                                           TextWrapping="Wrap"
-                                           Margin="0,3,0,0" />
-                            </StackPanel>
-                            <CheckBox x:Name="AutoStartToggle"
-                                      HorizontalAlignment="Right"
-                                      Style="{StaticResource ToggleSwitchStyle}"
-                                      Click="OnGeneralToggleClick" />
-                        </Grid>
-                    </Border>
-                    </StackPanel>
-                </Grid>
-            </ScrollViewer>
-
-            <!-- TAB 4: APPEARANCE -->
-            <ScrollViewer x:Name="AppearancePanel"
-                          Visibility="Collapsed"
-                          VerticalScrollBarVisibility="Auto"
-                          HorizontalScrollBarVisibility="Disabled">
-                <Grid Margin="0,0,4,0">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*" MaxWidth="820" />
-                    </Grid.ColumnDefinitions>
-                    <StackPanel Grid.Column="0">
-                    <TextBlock Text="{DynamicResource Str_Settings_Appearance_Title}"
-                               FontSize="15"
-                               FontWeight="SemiBold"
-                               Foreground="{DynamicResource TextPrimary}"
-                               Margin="0,0,0,14" />
-
-                    <!-- Appearance / Theme Card -->
-                    <Border Background="{DynamicResource BgElevated}"
-                            BorderBrush="{DynamicResource BorderSubtle}"
-                            BorderThickness="1"
-                            CornerRadius="8"
-                            Padding="16,13"
-                            Margin="0,0,0,10">
-                        <Grid>
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="16" />
-                                <ColumnDefinition Width="Auto" />
-                            </Grid.ColumnDefinitions>
-                            <StackPanel Grid.Column="0" VerticalAlignment="Center">
-                                <TextBlock Text="{DynamicResource Str_Settings_General_Theme_Title}"
-                                           FontSize="13"
-                                           FontWeight="Medium"
-                                           Foreground="{DynamicResource TextPrimary}" />
-                                <TextBlock Text="{DynamicResource Str_Settings_General_Theme_Desc}"
-                                           Foreground="{DynamicResource TextSecondary}"
-                                           FontSize="12"
-                                           TextWrapping="Wrap"
-                                           Margin="0,3,0,0" />
-                            </StackPanel>
-                            <Border Grid.Column="2"
-                                    HorizontalAlignment="Right"
-                                    VerticalAlignment="Center"
-                                    Background="{DynamicResource BgSegmentTrack}"
-                                    BorderBrush="{DynamicResource BorderSubtle}"
-                                    BorderThickness="1"
-                                    CornerRadius="7"
-                                    Padding="2">
-                                <StackPanel Orientation="Horizontal">
-                                    <RadioButton x:Name="ThemeSystemRadio"
-                                                 GroupName="ThemeModeGroup"
-                                                 Style="{StaticResource SegmentedRadioStyle}"
-                                                 Content="{DynamicResource Str_Settings_General_Theme_System}"
-                                                 Tag="system"
-                                                 Checked="OnThemeRadioChecked" />
-                                    <RadioButton x:Name="ThemeDarkRadio"
-                                                 GroupName="ThemeModeGroup"
-                                                 Style="{StaticResource SegmentedRadioStyle}"
-                                                 Content="{DynamicResource Str_Settings_General_Theme_Dark}"
-                                                 Tag="dark"
-                                                 Checked="OnThemeRadioChecked" />
-                                    <RadioButton x:Name="ThemeLightRadio"
-                                                 GroupName="ThemeModeGroup"
-                                                 Style="{StaticResource SegmentedRadioStyle}"
-                                                 Content="{DynamicResource Str_Settings_General_Theme_Light}"
-                                                 Tag="light"
-                                                 Checked="OnThemeRadioChecked" />
-                                </StackPanel>
-                            </Border>
-                        </Grid>
-                    </Border>
-
-                    <!-- Language Card -->
-                    <Border Background="{DynamicResource BgElevated}"
-                            BorderBrush="{DynamicResource BorderSubtle}"
-                            BorderThickness="1"
-                            CornerRadius="8"
-                            Padding="16,13">
-                        <Grid>
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="16" />
-                                <ColumnDefinition Width="Auto" />
-                            </Grid.ColumnDefinitions>
-                            <StackPanel Grid.Column="0" VerticalAlignment="Center">
-                                <TextBlock Text="{DynamicResource Str_Settings_General_Language_Title}"
-                                           FontSize="13"
-                                           FontWeight="Medium"
-                                           Foreground="{DynamicResource TextPrimary}" />
-                                <TextBlock Text="{DynamicResource Str_Settings_General_Language_Desc}"
-                                           Foreground="{DynamicResource TextSecondary}"
-                                           FontSize="12"
-                                           TextWrapping="Wrap"
-                                           Margin="0,3,0,0" />
-                            </StackPanel>
-                            <ComboBox x:Name="LanguageComboBox"
-                                      Grid.Column="2"
-                                      Style="{StaticResource SettingsComboBoxStyle}"
-                                      HorizontalAlignment="Right"
-                                      VerticalAlignment="Center"
-                                      SelectionChanged="OnLanguageSelectionChanged">
-                                <ComboBoxItem Tag="system"
-                                              Content="{DynamicResource Str_Settings_General_Language_System}" />
-                                <ComboBoxItem Tag="zh-CN"
-                                              Content="中文" />
-                                <ComboBoxItem Tag="en-US"
-                                              Content="English" />
-                            </ComboBox>
                         </Grid>
                     </Border>
                     </StackPanel>
@@ -1699,8 +1676,8 @@
                 </Grid>
             </ScrollViewer>
 
-            <!-- TAB 6: DATA & ABOUT -->
-            <ScrollViewer x:Name="DataAboutPanel"
+            <!-- TAB 5: APPEARANCE -->
+            <ScrollViewer x:Name="AppearancePanel"
                           Visibility="Collapsed"
                           VerticalScrollBarVisibility="Auto"
                           HorizontalScrollBarVisibility="Disabled">
@@ -1709,12 +1686,314 @@
                         <ColumnDefinition Width="*" MaxWidth="820" />
                     </Grid.ColumnDefinitions>
                     <StackPanel Grid.Column="0">
-                    <TextBlock Text="{DynamicResource Str_Settings_DataAbout_Title}"
+                    <TextBlock Text="{DynamicResource Str_Settings_Appearance_Title}"
                                FontSize="15"
                                FontWeight="SemiBold"
                                Foreground="{DynamicResource TextPrimary}"
                                Margin="0,0,0,14" />
 
+                    <!-- Appearance / Theme Card -->
+                    <Border Background="{DynamicResource BgElevated}"
+                            BorderBrush="{DynamicResource BorderSubtle}"
+                            BorderThickness="1"
+                            CornerRadius="8"
+                            Padding="16,13">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="16" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                                <TextBlock Text="{DynamicResource Str_Settings_General_Theme_Title}"
+                                           FontSize="13"
+                                           FontWeight="Medium"
+                                           Foreground="{DynamicResource TextPrimary}" />
+                                <TextBlock Text="{DynamicResource Str_Settings_General_Theme_Desc}"
+                                           Foreground="{DynamicResource TextSecondary}"
+                                           FontSize="12"
+                                           TextWrapping="Wrap"
+                                           Margin="0,3,0,0" />
+                            </StackPanel>
+                            <Border Grid.Column="2"
+                                    HorizontalAlignment="Right"
+                                    VerticalAlignment="Center"
+                                    Background="{DynamicResource BgSegmentTrack}"
+                                    BorderBrush="{DynamicResource BorderSubtle}"
+                                    BorderThickness="1"
+                                    CornerRadius="7"
+                                    Padding="2">
+                                <StackPanel Orientation="Horizontal">
+                                    <RadioButton x:Name="ThemeSystemRadio"
+                                                 GroupName="ThemeModeGroup"
+                                                 Style="{StaticResource SegmentedRadioStyle}"
+                                                 Content="{DynamicResource Str_Settings_General_Theme_System}"
+                                                 Tag="system"
+                                                 Checked="OnThemeRadioChecked" />
+                                    <RadioButton x:Name="ThemeDarkRadio"
+                                                 GroupName="ThemeModeGroup"
+                                                 Style="{StaticResource SegmentedRadioStyle}"
+                                                 Content="{DynamicResource Str_Settings_General_Theme_Dark}"
+                                                 Tag="dark"
+                                                 Checked="OnThemeRadioChecked" />
+                                    <RadioButton x:Name="ThemeLightRadio"
+                                                 GroupName="ThemeModeGroup"
+                                                 Style="{StaticResource SegmentedRadioStyle}"
+                                                 Content="{DynamicResource Str_Settings_General_Theme_Light}"
+                                                 Tag="light"
+                                                 Checked="OnThemeRadioChecked" />
+                                </StackPanel>
+                            </Border>
+                        </Grid>
+                    </Border>
+                    </StackPanel>
+                </Grid>
+            </ScrollViewer>
+
+            <!-- TAB 6: GENERAL -->
+            <ScrollViewer x:Name="GeneralPanel"
+                          Visibility="Collapsed"
+                          VerticalScrollBarVisibility="Auto"
+                          HorizontalScrollBarVisibility="Disabled">
+                <Grid Margin="0,0,4,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" MaxWidth="820" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Grid.Column="0">
+                    <TextBlock Text="{DynamicResource Str_Settings_General_Title}"
+                               FontSize="15"
+                               FontWeight="SemiBold"
+                               Foreground="{DynamicResource TextPrimary}"
+                               Margin="0,0,0,10" />
+
+                    <TextBlock Style="{StaticResource SettingsSectionLabelStyle}"
+                               Margin="2,0,0,7"
+                               Text="{DynamicResource Str_Settings_General_Section_Preferences}" />
+
+                    <!-- Language Card -->
+                    <Border Background="{DynamicResource BgElevated}"
+                            BorderBrush="{DynamicResource BorderSubtle}"
+                            BorderThickness="1"
+                            CornerRadius="8"
+                            Padding="16,13"
+                            Margin="0,0,0,10">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="16" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                                <TextBlock Text="{DynamicResource Str_Settings_General_Language_Title}"
+                                           FontSize="13"
+                                           FontWeight="Medium"
+                                           Foreground="{DynamicResource TextPrimary}" />
+                                <TextBlock Text="{DynamicResource Str_Settings_General_Language_Desc}"
+                                           Foreground="{DynamicResource TextSecondary}"
+                                           FontSize="12"
+                                           TextWrapping="Wrap"
+                                           Margin="0,3,0,0" />
+                            </StackPanel>
+                            <ComboBox x:Name="LanguageComboBox"
+                                      Grid.Column="2"
+                                      Style="{StaticResource SettingsComboBoxStyle}"
+                                      HorizontalAlignment="Right"
+                                      VerticalAlignment="Center"
+                                      SelectionChanged="OnLanguageSelectionChanged">
+                                <ComboBoxItem Tag="system"
+                                              Content="{DynamicResource Str_Settings_General_Language_System}" />
+                                <ComboBoxItem Tag="zh-CN"
+                                              Content="中文" />
+                                <ComboBoxItem Tag="en-US"
+                                              Content="English" />
+                            </ComboBox>
+                        </Grid>
+                    </Border>
+
+                    <!-- Auto Start Card -->
+                    <Border Background="{DynamicResource BgElevated}"
+                            BorderBrush="{DynamicResource BorderSubtle}"
+                            BorderThickness="1"
+                            CornerRadius="8"
+                            Padding="16,13"
+                            Margin="0,0,0,10">
+                        <Grid>
+                            <StackPanel Margin="0,0,60,0">
+                                <TextBlock Text="{DynamicResource Str_Settings_General_AutoStart_Title}"
+                                           FontSize="13"
+                                           FontWeight="Medium"
+                                           Foreground="{DynamicResource TextPrimary}" />
+                                <TextBlock Text="{DynamicResource Str_Settings_General_AutoStart_Desc}"
+                                           Foreground="{DynamicResource TextSecondary}"
+                                           FontSize="12"
+                                           TextWrapping="Wrap"
+                                           Margin="0,3,0,0" />
+                            </StackPanel>
+                            <CheckBox x:Name="AutoStartToggle"
+                                      HorizontalAlignment="Right"
+                                      Style="{StaticResource ToggleSwitchStyle}"
+                                      Click="OnGeneralToggleClick" />
+                        </Grid>
+                    </Border>
+
+                    <!-- Show Tray Card -->
+                    <Border Background="{DynamicResource BgElevated}"
+                            BorderBrush="{DynamicResource BorderSubtle}"
+                            BorderThickness="1"
+                            CornerRadius="8"
+                            Padding="16,13"
+                            Margin="0,0,0,10">
+                        <Grid>
+                            <StackPanel Margin="0,0,60,0">
+                                <TextBlock Text="{DynamicResource Str_Settings_General_ShowTray_Title}"
+                                           FontSize="13"
+                                           FontWeight="Medium"
+                                           Foreground="{DynamicResource TextPrimary}" />
+                                <TextBlock Text="{DynamicResource Str_Settings_General_ShowTray_Desc}"
+                                           Foreground="{DynamicResource TextSecondary}"
+                                           FontSize="12"
+                                           TextWrapping="Wrap"
+                                           Margin="0,3,0,0" />
+                            </StackPanel>
+                            <CheckBox x:Name="ShowTrayToggle"
+                                      HorizontalAlignment="Right"
+                                      Style="{StaticResource ToggleSwitchStyle}"
+                                      Click="OnGeneralToggleClick" />
+                        </Grid>
+                    </Border>
+
+                    <TextBlock Style="{StaticResource SettingsSectionLabelStyle}"
+                               Text="{DynamicResource Str_Settings_General_Section_ContextMenu}" />
+
+                    <!-- Explorer Integration Status Card -->
+                    <Border Background="{DynamicResource BgElevated}"
+                            BorderBrush="{DynamicResource BorderSubtle}"
+                            BorderThickness="1"
+                            CornerRadius="8"
+                            Padding="16,13"
+                            Margin="0,0,0,10">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                            </Grid.RowDefinitions>
+                            <Grid Grid.Row="0">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="12" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                        <TextBlock Text="{DynamicResource Str_Settings_General_ExplorerIntegration_Title}"
+                                                   FontSize="13"
+                                                   FontWeight="Medium"
+                                                   Foreground="{DynamicResource TextPrimary}"
+                                                   VerticalAlignment="Center" />
+                                        <Border x:Name="ExplorerIntegrationBadge"
+                                                Background="{DynamicResource SuccessBg}"
+                                                BorderBrush="{DynamicResource SuccessBorder}"
+                                                BorderThickness="1"
+                                                CornerRadius="4"
+                                                Padding="6,1.5"
+                                                Margin="8,0,0,0"
+                                                VerticalAlignment="Center">
+                                            <TextBlock x:Name="ExplorerIntegrationBadgeText"
+                                                       FontSize="11"
+                                                       FontWeight="Medium"
+                                                       Foreground="{DynamicResource SuccessFg}" />
+                                        </Border>
+                                    </StackPanel>
+                                    <TextBlock x:Name="ExplorerIntegrationDescText"
+                                               Foreground="{DynamicResource TextSecondary}"
+                                               FontSize="12"
+                                               TextWrapping="Wrap"
+                                               Margin="0,4,0,0" />
+                                </StackPanel>
+                            </Grid>
+                            <StackPanel Grid.Row="1"
+                                        Orientation="Horizontal"
+                                        HorizontalAlignment="Right"
+                                        Margin="0,10,0,0">
+                                <Button x:Name="RecheckExplorerIntegrationButton"
+                                        Style="{StaticResource SecondaryButtonStyle}"
+                                        Content="{DynamicResource Str_Settings_General_ExplorerIntegration_Recheck}"
+                                        Padding="10,5.5"
+                                        Margin="0,0,6,0"
+                                        Click="OnRecheckExplorerIntegrationClick" />
+                                <Button x:Name="RepairExplorerIntegrationButton"
+                                        Style="{StaticResource SecondaryButtonStyle}"
+                                        Content="{DynamicResource Str_Settings_General_ExplorerIntegration_Repair}"
+                                        Padding="10,5.5"
+                                        Margin="0,0,6,0"
+                                        Click="OnRepairExplorerIntegrationClick" />
+                                <Button x:Name="RestartExplorerButton"
+                                        Style="{StaticResource SecondaryButtonStyle}"
+                                        Content="{DynamicResource Str_Settings_General_ExplorerIntegration_RestartExplorer}"
+                                        Padding="10,5.5"
+                                        Click="OnRestartExplorerClick" />
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+
+                    <!-- Explorer Context Menu Title Card -->
+                    <Border Background="{DynamicResource BgElevated}"
+                            BorderBrush="{DynamicResource BorderSubtle}"
+                            BorderThickness="1"
+                            CornerRadius="8"
+                            Padding="16,13"
+                            Margin="0,0,0,10">
+                        <StackPanel>
+                            <TextBlock Text="{DynamicResource Str_Settings_General_ContextMenuTitle_Title}"
+                                       FontSize="13"
+                                       FontWeight="Medium"
+                                       Foreground="{DynamicResource TextPrimary}" />
+                            <TextBlock Text="{DynamicResource Str_Settings_General_ContextMenuTitle_Desc}"
+                                       Foreground="{DynamicResource TextSecondary}"
+                                       FontSize="12"
+                                       TextWrapping="Wrap"
+                                       Margin="0,3,0,10" />
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="8" />
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="6" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <Grid Grid.Column="0">
+                                    <TextBox x:Name="ContextMenuTitleBox"
+                                             Style="{StaticResource InputTextBoxStyle}"
+                                             MaxLength="64"
+                                             TextChanged="OnContextMenuTitleDraftChanged" />
+                                    <TextBlock x:Name="ContextMenuTitlePlaceholder"
+                                               Text="{DynamicResource Str_Settings_General_ContextMenuTitle_Placeholder}"
+                                               Foreground="{DynamicResource TextMuted}"
+                                               FontSize="12"
+                                               Margin="10,0,0,0"
+                                               VerticalAlignment="Center"
+                                               IsHitTestVisible="False" />
+                                </Grid>
+                                <Button x:Name="DiscardContextMenuTitleButton"
+                                        Grid.Column="2"
+                                        Style="{StaticResource SecondaryButtonStyle}"
+                                        Content="{DynamicResource Str_Settings_Btn_Revert}"
+                                        Padding="11,6"
+                                        Click="OnDiscardContextMenuTitleClick" />
+                                <Button x:Name="SaveContextMenuTitleButton"
+                                        Grid.Column="4"
+                                        Style="{StaticResource PrimaryButtonStyle}"
+                                        Content="{DynamicResource Str_Settings_Terminal_Save}"
+                                        Padding="13,6"
+                                        Click="OnSaveContextMenuTitleClick" />
+                            </Grid>
+                        </StackPanel>
+                    </Border>
+
+                    <TextBlock Style="{StaticResource SettingsSectionLabelStyle}"
+                               Text="{DynamicResource Str_Settings_General_Section_Data}" />
+
+                    <!-- Configuration Files Card -->
                     <Border Background="{DynamicResource BgElevated}"
                             BorderBrush="{DynamicResource BorderSubtle}"
                             BorderThickness="1"
@@ -1756,6 +2035,7 @@
                         </Grid>
                     </Border>
 
+                    <!-- Logs & Diagnostics Card -->
                     <Border Background="{DynamicResource BgElevated}"
                             BorderBrush="{DynamicResource BorderSubtle}"
                             BorderThickness="1"
@@ -1795,6 +2075,9 @@
                             </StackPanel>
                         </Grid>
                     </Border>
+
+                    <TextBlock Style="{StaticResource SettingsSectionLabelStyle}"
+                               Text="{DynamicResource Str_Settings_General_Section_About}" />
 
                     <!-- About & Updates Card -->
                     <Border Background="{DynamicResource BgElevated}"
@@ -1845,6 +2128,7 @@
                         </Grid>
                     </Border>
 
+                    <!-- Reset All Settings Card -->
                     <Border Background="{DynamicResource BgElevated}"
                             BorderBrush="{DynamicResource DangerBorder}"
                             BorderThickness="1"

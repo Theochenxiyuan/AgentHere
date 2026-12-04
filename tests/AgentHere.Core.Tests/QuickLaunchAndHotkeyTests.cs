@@ -1,0 +1,188 @@
+using AgentHere.Core.Config;
+using AgentHere.Core.Execution;
+using Xunit;
+
+namespace AgentHere.Core.Tests;
+
+public sealed class QuickLaunchAndHotkeyTests
+{
+    [Fact]
+    public void GlobalHotkeySpec_ParsesFormatsAndRejectsUnsafeCombos()
+    {
+        Assert.True(GlobalHotkeySpec.TryParse("alt+space", out var altSpace));
+        Assert.NotNull(altSpace);
+        Assert.Equal("Alt+Space", altSpace.CanonicalString);
+        Assert.Equal("Alt + Space", altSpace.DisplayString);
+        Assert.Equal(HotkeyModifiers.Alt, altSpace.Modifiers);
+        Assert.Equal(0x20u, altSpace.VirtualKeyCode);
+
+        Assert.True(GlobalHotkeySpec.TryParse("Shift+Ctrl+Win+a", out var combo));
+        Assert.NotNull(combo);
+        Assert.Equal("Ctrl+Shift+Win+A", combo.CanonicalString);
+        Assert.Equal("Ctrl + Shift + Win + A", combo.DisplayString);
+
+        // Function keys allow Shift-only modifier
+        Assert.True(GlobalHotkeySpec.TryParse("Shift+F8", out var fnCombo));
+        Assert.NotNull(fnCombo);
+        Assert.Equal("Shift+F8", fnCombo.CanonicalString);
+
+        // Bare key or Shift+letter must be rejected
+        Assert.False(GlobalHotkeySpec.TryParse("Space", out _));
+        Assert.False(GlobalHotkeySpec.TryParse("Shift+A", out _));
+        Assert.False(GlobalHotkeySpec.TryParse("Ctrl+Alt", out _));
+        Assert.False(GlobalHotkeySpec.TryParse("", out _));
+
+        Assert.Equal(AppSettings.DefaultGlobalHotkeyGesture, GlobalHotkeySpec.NormalizeGesture("Shift+A"));
+    }
+
+    [Fact]
+    public void WorkingDirectoryResolver_FollowsFallbackPriorityAndUnboundCapability()
+    {
+        var existing = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+        {
+            @"D:\Work\captured",
+            @"D:\Work\default",
+            @"D:\Work\recent1",
+            @"C:\Users\alice",
+        };
+        bool Exists(string p) => existing.Contains(p);
+
+        // 1. Captured directory wins even for unbound-capable targets
+        var captured = WorkingDirectoryResolver.Resolve(
+            capturedDirectory: @"D:\Work\captured\",
+            configuredDefaultDirectory: @"D:\Work\default",
+            recentDirectories: [@"D:\Work\recent1"],
+            userProfileDirectory: @"C:\Users\alice",
+            requiresWorkingDirectory: false,
+            directoryExists: Exists);
+        Assert.False(captured.IsUnbound);
+        Assert.Equal(WorkingDirectorySource.Captured, captured.Source);
+        Assert.Equal(@"D:\Work\captured", captured.Directory);
+
+        // 2. Unbound when target does not require working directory and nothing captured
+        var unbound = WorkingDirectoryResolver.Resolve(
+            capturedDirectory: null,
+            configuredDefaultDirectory: @"D:\Work\default",
+            recentDirectories: [@"D:\Work\recent1"],
+            userProfileDirectory: @"C:\Users\alice",
+            requiresWorkingDirectory: false,
+            directoryExists: Exists);
+        Assert.True(unbound.IsUnbound);
+        Assert.Equal(WorkingDirectorySource.Unbound, unbound.Source);
+        Assert.Null(unbound.Directory);
+
+        // 3. Configured default directory when valid
+        var configured = WorkingDirectoryResolver.Resolve(
+            capturedDirectory: @"D:\Missing",
+            configuredDefaultDirectory: @"D:\Work\default",
+            recentDirectories: [@"D:\Work\recent1"],
+            userProfileDirectory: @"C:\Users\alice",
+            requiresWorkingDirectory: true,
+            directoryExists: Exists);
+        Assert.Equal(WorkingDirectorySource.ConfiguredDefault, configured.Source);
+        Assert.Equal(@"D:\Work\default", configured.Directory);
+
+        // 4. Stale default falls back to first existing recent directory
+        var recent = WorkingDirectoryResolver.Resolve(
+            capturedDirectory: null,
+            configuredDefaultDirectory: @"D:\DeletedDefault",
+            recentDirectories: [@"D:\DeletedRecent", @"D:\Work\recent1"],
+            userProfileDirectory: @"C:\Users\alice",
+            requiresWorkingDirectory: true,
+            directoryExists: Exists);
+        Assert.Equal(WorkingDirectorySource.RecentDirectory, recent.Source);
+        Assert.Equal(@"D:\Work\recent1", recent.Directory);
+
+        // 5. No recent directories -> user profile fallback
+        var profile = WorkingDirectoryResolver.Resolve(
+            capturedDirectory: null,
+            configuredDefaultDirectory: @"D:\DeletedDefault",
+            recentDirectories: [@"D:\DeletedRecent"],
+            userProfileDirectory: @"C:\Users\alice",
+            requiresWorkingDirectory: true,
+            directoryExists: Exists);
+        Assert.Equal(WorkingDirectorySource.UserProfile, profile.Source);
+        Assert.Equal(@"C:\Users\alice", profile.Directory);
+    }
+
+    [Fact]
+    public void WorkingDirectoryResolver_UpdateRecentDirectories_DeduplicatesAndCaps()
+    {
+        var updated = WorkingDirectoryResolver.UpdateRecentDirectories(
+            [@"D:\A", @"D:\B", @"D:\C"],
+            @"D:\b\",
+            maxItems: 3);
+
+        Assert.Equal([@"D:\b", @"D:\A", @"D:\C"], updated);
+
+        var capped = WorkingDirectoryResolver.UpdateRecentDirectories(updated, @"D:\D", maxItems: 3);
+        Assert.Equal([@"D:\D", @"D:\b", @"D:\A"], capped);
+    }
+
+    [Fact]
+    public void EntryTargetResolver_SeparatesExplorerAndQuickLaunchMemoryAndFixedDefaults()
+    {
+        IReadOnlyList<TargetProfile> activeTargets =
+        [
+            new TargetProfile { Id = "pi", DisplayName = "Pi", Executable = "pi" },
+            new TargetProfile { Id = "codex", DisplayName = "Codex", Executable = "codex" },
+            new TargetProfile { Id = "claude", DisplayName = "Claude", Executable = "claude" },
+        ];
+
+        var rememberedSettings = new AppSettings
+        {
+            LastTargetId = "pi",
+            LastQuickLaunchTargetId = "codex",
+        };
+
+        Assert.Equal("pi", EntryTargetResolver.ResolveInitialTargetId(LauncherEntryKind.ExplorerContextMenu, rememberedSettings, activeTargets));
+        Assert.Equal("codex", EntryTargetResolver.ResolveInitialTargetId(LauncherEntryKind.QuickLaunch, rememberedSettings, activeTargets));
+
+        var fixedSettings = rememberedSettings with
+        {
+            ExplorerDefaultTargetId = "claude",
+            QuickLaunchDefaultTargetId = "pi",
+        };
+
+        Assert.Equal("claude", EntryTargetResolver.ResolveInitialTargetId(LauncherEntryKind.ExplorerContextMenu, fixedSettings, activeTargets));
+        Assert.Equal("pi", EntryTargetResolver.ResolveInitialTargetId(LauncherEntryKind.QuickLaunch, fixedSettings, activeTargets));
+
+        // Disabled fixed default falls back cleanly
+        var disabledFixed = fixedSettings with { QuickLaunchDefaultTargetId = "removed-agent" };
+        Assert.Equal("codex", EntryTargetResolver.ResolveInitialTargetId(LauncherEntryKind.QuickLaunch, disabledFixed, activeTargets));
+    }
+
+    [Fact]
+    public void SelectionCapturePolicy_NormalizesClampsAndProtectsTerminals()
+    {
+        Assert.Null(SelectionCapturePolicy.NormalizeAndClamp(null));
+        Assert.Null(SelectionCapturePolicy.NormalizeAndClamp("   \r\n\t  "));
+
+        var normal = SelectionCapturePolicy.NormalizeAndClamp("line 1\r\nline 2\r\n");
+        Assert.NotNull(normal);
+        Assert.Equal(2, normal.LineCount);
+        Assert.False(normal.WasTruncated);
+        Assert.Equal(14, normal.OriginalLength);
+
+        var huge = new string('x', SelectionCapturePolicy.MaxSelectedTextLength + 250);
+        var clamped = SelectionCapturePolicy.NormalizeAndClamp(huge);
+        Assert.NotNull(clamped);
+        Assert.True(clamped.WasTruncated);
+        Assert.Equal(SelectionCapturePolicy.MaxSelectedTextLength, clamped.ClampedLength);
+        Assert.Equal(SelectionCapturePolicy.MaxSelectedTextLength + 250, clamped.OriginalLength);
+        Assert.True(clamped.PreviewText.Length <= SelectionCapturePolicy.PreviewMaxLength + 2);
+
+        // Terminal hosts must always be blocked from Ctrl+C fallback
+        Assert.True(SelectionCapturePolicy.IsClipboardFallbackBlocked("WindowsTerminal", null));
+        Assert.True(SelectionCapturePolicy.IsClipboardFallbackBlocked("wezterm-gui.exe", null));
+        Assert.True(SelectionCapturePolicy.IsClipboardFallbackBlocked("herdr-app.exe", null));
+        Assert.True(SelectionCapturePolicy.IsClipboardFallbackBlocked("kero.exe", null));
+        Assert.True(SelectionCapturePolicy.IsClipboardFallbackBlocked("pwsh", null));
+        Assert.True(SelectionCapturePolicy.IsClipboardFallbackBlocked("unknown", "CASCADIA_HOSTING_WINDOW_CLASS"));
+        Assert.True(SelectionCapturePolicy.IsClipboardFallbackBlocked("unknown", "ConsoleWindowClass"));
+
+        // Regular editor/browser apps are allowed
+        Assert.False(SelectionCapturePolicy.IsClipboardFallbackBlocked("Code.exe", "Chrome_WidgetWin_1"));
+        Assert.False(SelectionCapturePolicy.IsClipboardFallbackBlocked("notepad", "Notepad"));
+    }
+}

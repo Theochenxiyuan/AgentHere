@@ -5,10 +5,20 @@
     <!-- App & Common -->
     <sys:String x:Key="Str_App_UnhandledException">发生未处理异常：{0}</sys:String>
     <sys:String x:Key="Str_App_StartupFailed">AgentHere 启动失败：{0}</sys:String>
+    <sys:String x:Key="Str_Tray_QuickLaunch">快速呼出</sys:String>
     <sys:String x:Key="Str_Tray_Settings">设置...</sys:String>
     <sys:String x:Key="Str_Tray_Exit">退出</sys:String>
 
     <!-- Prompt Launcher Window -->
+    <sys:String x:Key="Str_Launcher_GlobalContext">全局上下文</sys:String>
+    <sys:String x:Key="Str_Launcher_UnboundDirectoryHint">未绑定工作目录</sys:String>
+    <sys:String x:Key="Str_Launcher_SwitchDirectoryToolTip">点击切换工作目录</sys:String>
+    <sys:String x:Key="Str_Launcher_CurrentDirectoryToolTip">当前目录：{0}（点击切换）</sys:String>
+    <sys:String x:Key="Str_Launcher_ChooseFolder">选择文件夹…</sys:String>
+    <sys:String x:Key="Str_Launcher_ChooseFolderTitle">选择工作目录</sys:String>
+    <sys:String x:Key="Str_Launcher_DefaultDirectoryBadge">默认</sys:String>
+    <sys:String x:Key="Str_Launcher_SelectedTextCapsuleLabel">选中文本 · {0} 行 / {1} 字</sys:String>
+    <sys:String x:Key="Str_Launcher_SelectedTextTruncated">选中文本过长，已截取前 {0} 个字符。</sys:String>
     <sys:String x:Key="Str_Launcher_MoreOptionsToolTip">更多选项</sys:String>
     <sys:String x:Key="Str_Launcher_CloseToolTip">关闭 (Esc)</sys:String>
     <sys:String x:Key="Str_Launcher_Menu_Settings">设置...</sys:String>
@@ -60,10 +70,10 @@
     <sys:String x:Key="Str_Settings_SidebarTitle">设置</sys:String>
     <sys:String x:Key="Str_Settings_Nav_Agents">Agent 目标</sys:String>
     <sys:String x:Key="Str_Settings_Nav_Templates">快捷模板 (/)</sys:String>
-    <sys:String x:Key="Str_Settings_Nav_General">通用设置</sys:String>
-    <sys:String x:Key="Str_Settings_Nav_Appearance">外观</sys:String>
+    <sys:String x:Key="Str_Settings_Nav_Launcher">发射框</sys:String>
     <sys:String x:Key="Str_Settings_Nav_Terminal">终端</sys:String>
-    <sys:String x:Key="Str_Settings_Nav_DataAbout">数据与关于</sys:String>
+    <sys:String x:Key="Str_Settings_Nav_Appearance">外观</sys:String>
+    <sys:String x:Key="Str_Settings_Nav_General">通用设置</sys:String>
 
     <!-- Settings Window: Agents Tab -->
     <sys:String x:Key="Str_Settings_Agents_Title">内置 Agent 预设</sys:String>
@@ -200,11 +210,17 @@
     <sys:String x:Key="Str_Settings_Templates_ResetConfirmAction">恢复默认模板</sys:String>
     <sys:String x:Key="Str_Settings_Templates_Status_Reset">✓ 已恢复默认快捷模板</sys:String>
 
-    <!-- Settings Window: General, Appearance & Terminal Tabs -->
-    <sys:String x:Key="Str_Settings_General_Title">通用设置</sys:String>
-    <sys:String x:Key="Str_Settings_Appearance_Title">外观</sys:String>
+    <!-- Settings Window: Launcher, Terminal, Appearance & General Tabs -->
+    <sys:String x:Key="Str_Settings_Launcher_Title">发射框</sys:String>
+    <sys:String x:Key="Str_Settings_Launcher_Section_QuickLaunch">呼出与快速启动</sys:String>
+    <sys:String x:Key="Str_Settings_Launcher_Section_Window">窗口行为</sys:String>
     <sys:String x:Key="Str_Settings_Terminal_Title">终端</sys:String>
-    <sys:String x:Key="Str_Settings_DataAbout_Title">数据与关于</sys:String>
+    <sys:String x:Key="Str_Settings_Appearance_Title">外观</sys:String>
+    <sys:String x:Key="Str_Settings_General_Title">通用设置</sys:String>
+    <sys:String x:Key="Str_Settings_General_Section_Preferences">语言与启动</sys:String>
+    <sys:String x:Key="Str_Settings_General_Section_ContextMenu">资源管理器右键菜单</sys:String>
+    <sys:String x:Key="Str_Settings_General_Section_Data">数据与诊断</sys:String>
+    <sys:String x:Key="Str_Settings_General_Section_About">关于与重置</sys:String>
     <sys:String x:Key="Str_Settings_General_Theme_Title">外观主题</sys:String>
     <sys:String x:Key="Str_Settings_General_Theme_Desc">默认跟随 Windows 的深浅色模式。</sys:String>
     <sys:String x:Key="Str_Settings_General_Theme_System">跟随系统</sys:String>
@@ -270,6 +286,36 @@
     <sys:String x:Key="Str_Settings_General_Exit_AutoClose">自动关闭</sys:String>
     <sys:String x:Key="Str_Settings_General_Exit_AutoCloseToolTip">不暂停，直接退出并跟随终端自身关闭策略</sys:String>
     <sys:String x:Key="Str_Settings_General_HideOnDeactivate_Title">失焦时自动隐藏发射框</sys:String>
+    <sys:String x:Key="Str_Settings_General_Hotkey_Title">全局呼出快捷键</sys:String>
+    <sys:String x:Key="Str_Settings_General_Hotkey_Desc">在任意应用中按下快捷键即可随时呼出或收起发射框。</sys:String>
+    <sys:String x:Key="Str_Settings_General_Hotkey_BadgeActive">已生效</sys:String>
+    <sys:String x:Key="Str_Settings_General_Hotkey_BadgeConflict">热键冲突</sys:String>
+    <sys:String x:Key="Str_Settings_General_Hotkey_BadgeFailed">注册失败</sys:String>
+    <sys:String x:Key="Str_Settings_General_Hotkey_RecorderHint">点击后按下新组合键…</sys:String>
+    <sys:String x:Key="Str_Settings_General_Hotkey_RecordingHint">请按下组合键（Esc 取消）</sys:String>
+    <sys:String x:Key="Str_Settings_General_Hotkey_InvalidCombo">请使用 Ctrl / Alt / Win 组合普通按键，或搭配 F1–F12。</sys:String>
+    <sys:String x:Key="Str_Settings_General_CaptureSelection_Title">热键呼出时自动读取选中文本</sys:String>
+    <sys:String x:Key="Str_Settings_General_CaptureSelection_Desc">优先直接读取原窗口选区，作为独立上下文附带进入发射框。</sys:String>
+    <sys:String x:Key="Str_Settings_General_ClipboardFallback_Title">无法直接读取时允许剪贴板兜底</sys:String>
+    <sys:String x:Key="Str_Settings_General_ClipboardFallback_Desc">在常规应用中暂借剪贴板读取选区并自动还原；终端窗口始终跳过。</sys:String>
+    <sys:String x:Key="Str_Settings_General_QuickLaunchDir_Title">快速启动默认目录</sys:String>
+    <sys:String x:Key="Str_Settings_General_QuickLaunchDir_Desc">未处于资源管理器窗口时默认使用的目录；留空按最近目录与主目录自动回退。</sys:String>
+    <sys:String x:Key="Str_Settings_General_QuickLaunchDir_Placeholder">留空使用自动回退</sys:String>
+    <sys:String x:Key="Str_Settings_General_QuickLaunchDir_BrowseTitle">选择快速启动默认目录</sys:String>
+    <sys:String x:Key="Str_Settings_General_QuickLaunchDir_NotFound">找不到指定的文件夹路径，请检查后重试。</sys:String>
+    <sys:String x:Key="Str_Settings_General_ExplorerDefaultAgent_Title">右键默认 Agent</sys:String>
+    <sys:String x:Key="Str_Settings_General_ExplorerDefaultAgent_Desc">从资源管理器右键呼出时默认选中的 Agent。</sys:String>
+    <sys:String x:Key="Str_Settings_General_QuickLaunchDefaultAgent_Title">快速启动默认 Agent</sys:String>
+    <sys:String x:Key="Str_Settings_General_QuickLaunchDefaultAgent_Desc">通过全局快捷键或托盘呼出时默认选中的 Agent。</sys:String>
+    <sys:String x:Key="Str_Settings_General_DefaultAgent_RememberLast">记住上次选择</sys:String>
+    <sys:String x:Key="Str_Settings_Status_HotkeySaved">✓ 已保存全局快捷键</sys:String>
+    <sys:String x:Key="Str_Settings_Status_HotkeyDiscarded">已还原快捷键修改</sys:String>
+    <sys:String x:Key="Str_Settings_Status_HotkeyRegistered">✓ 全局快捷键 {0} 已生效</sys:String>
+    <sys:String x:Key="Str_Settings_Status_HotkeyDisabled">✓ 已关闭全局快捷键</sys:String>
+    <sys:String x:Key="Str_Settings_Status_HotkeyConflict">快捷键 {0} 已被其他应用占用，请更换其他组合。</sys:String>
+    <sys:String x:Key="Str_Settings_Status_HotkeyFailed">无法注册快捷键 {0}，请更换其他组合。</sys:String>
+    <sys:String x:Key="Str_Settings_Status_QuickLaunchDirSaved">✓ 已保存快速启动默认目录</sys:String>
+    <sys:String x:Key="Str_Settings_Status_QuickLaunchDirDiscarded">已还原默认目录修改</sys:String>
     <sys:String x:Key="Str_Settings_General_ExplorerIntegration_Title">右键菜单集成</sys:String>
     <sys:String x:Key="Str_Settings_General_ExplorerIntegration_Badge_Ready">已就绪</sys:String>
     <sys:String x:Key="Str_Settings_General_ExplorerIntegration_Badge_Mismatch">路径不一致</sys:String>

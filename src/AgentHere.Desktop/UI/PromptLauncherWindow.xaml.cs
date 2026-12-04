@@ -15,18 +15,29 @@ using AgentHere.Desktop.Shell;
 
 namespace AgentHere.Desktop.UI;
 
+internal sealed record QuickLaunchContext(
+    string? CapturedDirectory,
+    string? ConfiguredDefaultDirectory,
+    IReadOnlyList<string> RecentDirectories,
+    CapturedSelectionText? CapturedSelection,
+    long SessionId);
+
 public partial class PromptLauncherWindow : Window
 {
+    private const string SelectedTextCapsuleKey = "::selected-text::";
+
     private readonly ThemeManager _themeManager;
     private readonly LanguageManager _languageManager;
     private readonly Func<TargetProfile, InvocationPayload, Task> _onLaunch;
-    private readonly Action<string> _onTargetChanged;
+    private readonly Action<LauncherEntryKind, string> _onTargetChanged;
     private readonly Action<string, string?> _onModelChanged;
     private readonly Action<string, string?> _onLaunchModeChanged;
+    private readonly Action<string>? _onWorkingDirectoryChanged;
     private readonly Action _onOpenSettings;
     private readonly Action _onExitApp;
 
     private readonly ObservableCollection<ContextCapsuleItem> _capsules = [];
+    private readonly ObservableCollection<FolderOptionItem> _folderOptions = [];
     private readonly ObservableCollection<TargetOptionItem> _targetOptions = [];
     private readonly ObservableCollection<LaunchModeOptionItem> _launchModeOptions = [];
     private readonly ObservableCollection<ModelOptionItem> _modelOptions = [];
@@ -34,15 +45,23 @@ public partial class PromptLauncherWindow : Window
     private readonly Dictionary<string, string?> _selectedModelsByTarget = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, string?> _selectedLaunchModesByTarget = new(StringComparer.OrdinalIgnoreCase);
 
+    private AppSettings _settings = DefaultConfigFactory.CreateDefaultSettings();
     private IReadOnlyList<TargetProfile> _targets = [];
     private IReadOnlyList<PromptTemplate> _templates = [];
     private string _selectedTargetId = "pi";
+    private LauncherEntryKind _currentEntryKind = LauncherEntryKind.ExplorerContextMenu;
     private string _workingDirectory = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+    private bool _isUnboundWorkspace;
+    private bool _hasCapturedDirectory;
+    private bool _hasManualDirectoryOverride;
+    private IReadOnlyList<string> _recentDirectoriesSnapshot = [];
+    private long _activeSessionId;
     private bool _hideOnDeactivate = true;
     private string _launcherPlacementMode = LauncherPlacementModes.AnchorCenter;
     private string _nonInteractiveExitBehavior = NonInteractiveExitBehaviors.AlwaysHold;
     private bool _isPrewarming;
     private bool _suppressDeactivateHide;
+    private long _folderPopupClosedTick;
     private long _settingsPopupClosedTick;
     private long _targetPopupClosedTick;
     private long _launchModePopupClosedTick;
@@ -52,9 +71,10 @@ public partial class PromptLauncherWindow : Window
         ThemeManager themeManager,
         LanguageManager languageManager,
         Func<TargetProfile, InvocationPayload, Task> onLaunch,
-        Action<string> onTargetChanged,
+        Action<LauncherEntryKind, string> onTargetChanged,
         Action<string, string?> onModelChanged,
         Action<string, string?> onLaunchModeChanged,
+        Action<string>? onWorkingDirectoryChanged,
         Action onOpenSettings,
         Action onExitApp)
     {
@@ -64,12 +84,14 @@ public partial class PromptLauncherWindow : Window
         _onTargetChanged = onTargetChanged;
         _onModelChanged = onModelChanged;
         _onLaunchModeChanged = onLaunchModeChanged;
+        _onWorkingDirectoryChanged = onWorkingDirectoryChanged;
         _onOpenSettings = onOpenSettings;
         _onExitApp = onExitApp;
 
         InitializeComponent();
         Icon = AppIconFactory.CreateWpfIcon(32);
         SelectedCapsulesItems.ItemsSource = _capsules;
+        FolderDropdownItems.ItemsSource = _folderOptions;
         TargetDropdownItems.ItemsSource = _targetOptions;
         LaunchModeDropdownItems.ItemsSource = _launchModeOptions;
         ModelDropdownItems.ItemsSource = _modelOptions;
@@ -94,12 +116,14 @@ public partial class PromptLauncherWindow : Window
 
     private void OnLanguageChanged(string _)
     {
+        UpdateFolderHeaderDisplay();
         RebuildTargetOptions();
     }
 
     private void ApplyThemeEffects(bool isDark)
     {
         LauncherShadowEffect.Opacity = isDark ? 0.54 : 0.20;
+        FolderPopupShadowEffect.Opacity = isDark ? 0.46 : 0.16;
         SettingsPopupShadowEffect.Opacity = isDark ? 0.46 : 0.16;
         TargetPopupShadowEffect.Opacity = isDark ? 0.46 : 0.16;
         LaunchModePopupShadowEffect.Opacity = isDark ? 0.46 : 0.16;
@@ -131,6 +155,7 @@ public partial class PromptLauncherWindow : Window
 
     public void ApplyConfig(LauncherConfigSnapshot config)
     {
+        _settings = config.Settings;
         _targets = config.Targets;
         _templates = config.Templates;
 
@@ -148,12 +173,9 @@ public partial class PromptLauncherWindow : Window
             _selectedLaunchModesByTarget[target.Id] = resolvedMode?.Id;
         }
 
-        var preferredId = config.Settings.LastTargetId;
-        if (string.IsNullOrWhiteSpace(preferredId) ||
-            !_targets.Any(t => string.Equals(t.Id, preferredId, StringComparison.OrdinalIgnoreCase)))
-        {
-            preferredId = _targets.FirstOrDefault()?.Id ?? "pi";
-        }
+        var preferredId = EntryTargetResolver.ResolveInitialTargetId(_currentEntryKind, _settings, _targets)
+            ?? _targets.FirstOrDefault()?.Id
+            ?? "pi";
 
         _selectedTargetId = preferredId;
         _hideOnDeactivate = config.Settings.HideOnDeactivate;
@@ -180,7 +202,21 @@ public partial class PromptLauncherWindow : Window
             validated.WorkingDirectory,
             validated.SelectedPaths);
 
-        PrepareContext(normalized.WorkingDirectory, normalized.SelectedPaths);
+        var isQuickLaunchKind =
+            string.Equals(validated.InvocationKind, "QuickLaunch", StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(validated.InvocationKind, "GlobalHotkey", StringComparison.OrdinalIgnoreCase);
+
+        _currentEntryKind = isQuickLaunchKind
+            ? LauncherEntryKind.QuickLaunch
+            : LauncherEntryKind.ExplorerContextMenu;
+        _activeSessionId++;
+        _hasCapturedDirectory = true;
+        _hasManualDirectoryOverride = false;
+        _isUnboundWorkspace = false;
+        _recentDirectoriesSnapshot = RecentDirectoryStore.LoadExisting();
+
+        SelectInitialTargetForEntry(_currentEntryKind);
+        PrepareContext(normalized.WorkingDirectory, normalized.SelectedPaths, isUnbound: false);
 
         if (validated.TotalSelectedCount is int totalCount &&
             totalCount > normalized.SelectedPaths.Count &&
@@ -194,11 +230,50 @@ public partial class PromptLauncherWindow : Window
         ShowAndFocus(validated.CursorPosition, validated.ExplorerWindowHandle);
     }
 
-    public void ShowQuickLaunch(string workingDirectory)
+    internal void ShowQuickLaunch(QuickLaunchContext context)
     {
-        var normalized = ContextSelectionNormalizer.Normalize(workingDirectory, []);
-        PrepareContext(normalized.WorkingDirectory, normalized.SelectedPaths);
+        _currentEntryKind = LauncherEntryKind.QuickLaunch;
+        _activeSessionId = context.SessionId;
+        _hasCapturedDirectory = !string.IsNullOrWhiteSpace(context.CapturedDirectory) &&
+                                Directory.Exists(context.CapturedDirectory);
+        _hasManualDirectoryOverride = false;
+        _recentDirectoriesSnapshot = context.RecentDirectories;
+
+        SelectInitialTargetForEntry(LauncherEntryKind.QuickLaunch);
+
+        var activeTarget = GetSelectedTarget();
+        var activeMode = GetEffectiveLaunchMode(activeTarget);
+        var requiresWorkingDir = activeTarget?.GetLaunchCapabilities(activeMode?.Id).RequiresWorkingDirectory ?? true;
+
+        var resolvedDir = WorkingDirectoryResolver.Resolve(
+            capturedDirectory: context.CapturedDirectory,
+            configuredDefaultDirectory: context.ConfiguredDefaultDirectory,
+            recentDirectories: context.RecentDirectories,
+            userProfileDirectory: Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
+            requiresWorkingDirectory: requiresWorkingDir);
+
+        _isUnboundWorkspace = resolvedDir.IsUnbound;
+        var initialCwd = resolvedDir.Directory ?? Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+
+        PrepareContext(initialCwd, [], isUnbound: resolvedDir.IsUnbound);
+
+        if (context.CapturedSelection is not null)
+        {
+            InsertOrReplaceSelectedTextCapsule(context.CapturedSelection, showTruncationBanner: true);
+        }
+
         ShowAndFocus(cursorPosition: null, explorerWindowHandle: 0);
+    }
+
+    public bool TryAttachCapturedSelection(long sessionId, CapturedSelectionText captured)
+    {
+        if (!IsVisible || _activeSessionId != sessionId)
+        {
+            return false;
+        }
+
+        InsertOrReplaceSelectedTextCapsule(captured, showTruncationBanner: true);
+        return true;
     }
 
     public void ShowError(string message)
@@ -210,20 +285,28 @@ public partial class PromptLauncherWindow : Window
         }
     }
 
-    private void PrepareContext(string cwd, IReadOnlyList<string> selectedPaths)
+    private void SelectInitialTargetForEntry(LauncherEntryKind entryKind)
+    {
+        var preferredId = EntryTargetResolver.ResolveInitialTargetId(entryKind, _settings, _targets)
+            ?? _targets.FirstOrDefault()?.Id
+            ?? "pi";
+        if (!string.Equals(_selectedTargetId, preferredId, StringComparison.OrdinalIgnoreCase))
+        {
+            _selectedTargetId = preferredId;
+            RebuildTargetOptions();
+        }
+    }
+
+    private static readonly Geometry FolderIconGeometry =
+        Geometry.Parse("M1.5,3.5 C1.5,2.67 2.17,2 3,2 L6.1,2 L7.5,3.6 L13,3.6 C13.83,3.6 14.5,4.27 14.5,5.1 L14.5,11.5 C14.5,12.33 13.83,13 13,13 L3,13 C2.17,13 1.5,12.33 1.5,11.5 Z");
+    private static readonly Geometry GlobalContextIconGeometry =
+        Geometry.Parse("M7.5,1.5 A6,6 0 1 0 7.5,13.5 A6,6 0 1 0 7.5,1.5 Z M1.8,7.5 L13.2,7.5 M7.5,1.5 C5.6,3.4 5.6,11.6 7.5,13.5 M7.5,1.5 C9.4,3.4 9.4,11.6 7.5,13.5");
+
+    private void PrepareContext(string cwd, IReadOnlyList<string> selectedPaths, bool isUnbound)
     {
         _workingDirectory = cwd;
-        var folderName = Path.GetFileName(Path.TrimEndingDirectorySeparator(cwd));
-        if (string.IsNullOrWhiteSpace(folderName))
-        {
-            folderName = cwd;
-        }
-
-        FolderHeaderPanel.ToolTip = cwd;
-        FolderNameText.Text = folderName;
-        FolderPathText.Text = string.Equals(folderName, cwd, StringComparison.OrdinalIgnoreCase)
-            ? string.Empty
-            : cwd;
+        _isUnboundWorkspace = isUnbound;
+        UpdateFolderHeaderDisplay();
 
         _capsules.Clear();
         foreach (var path in selectedPaths)
@@ -231,9 +314,12 @@ public partial class PromptLauncherWindow : Window
             var isDir = Directory.Exists(path);
             var display = ContextSelectionNormalizer.ToContextDisplayPath(cwd, path);
             _capsules.Add(new ContextCapsuleItem(
-                FullPath: path,
+                Kind: isDir ? CapsuleKind.Directory : CapsuleKind.File,
+                Key: path,
                 DisplayPath: isDir ? display + "\\" : display,
-                IsDirectory: isDir));
+                ToolTipText: path,
+                FullPath: path,
+                RawText: null));
         }
 
         CapsulesScrollViewer.Visibility = _capsules.Count > 0
@@ -247,6 +333,75 @@ public partial class PromptLauncherWindow : Window
         HideStatusBanner();
         UpdateActionButtons();
         UpdateLayout();
+    }
+
+    private void UpdateFolderHeaderDisplay()
+    {
+        if (_isUnboundWorkspace)
+        {
+            FolderIconPath.Data = GlobalContextIconGeometry;
+            FolderNameText.Text = Loc.Get("Str_Launcher_GlobalContext");
+            FolderPathText.Text = Loc.Get("Str_Launcher_UnboundDirectoryHint");
+            FolderHeaderButton.ToolTip = Loc.Get("Str_Launcher_SwitchDirectoryToolTip");
+            return;
+        }
+
+        FolderIconPath.Data = FolderIconGeometry;
+        var folderName = Path.GetFileName(Path.TrimEndingDirectorySeparator(_workingDirectory));
+        if (string.IsNullOrWhiteSpace(folderName))
+        {
+            folderName = _workingDirectory;
+        }
+
+        FolderNameText.Text = folderName;
+        FolderPathText.Text = string.Equals(folderName, _workingDirectory, StringComparison.OrdinalIgnoreCase)
+            ? string.Empty
+            : _workingDirectory;
+        FolderHeaderButton.ToolTip = Loc.Format("Str_Launcher_CurrentDirectoryToolTip", _workingDirectory);
+    }
+
+    private void InsertOrReplaceSelectedTextCapsule(CapturedSelectionText captured, bool showTruncationBanner)
+    {
+        var existingIndex = -1;
+        for (var i = 0; i < _capsules.Count; i++)
+        {
+            if (_capsules[i].IsSelectedText)
+            {
+                existingIndex = i;
+                break;
+            }
+        }
+
+        var display = Loc.Format("Str_Launcher_SelectedTextCapsuleLabel", captured.LineCount, captured.ClampedLength);
+        var capsule = new ContextCapsuleItem(
+            Kind: CapsuleKind.SelectedText,
+            Key: SelectedTextCapsuleKey,
+            DisplayPath: display,
+            ToolTipText: captured.PreviewText,
+            FullPath: null,
+            RawText: captured.Text);
+
+        if (existingIndex >= 0)
+        {
+            _capsules[existingIndex] = capsule;
+        }
+        else
+        {
+            _capsules.Insert(0, capsule);
+        }
+
+        CapsulesScrollViewer.Visibility = _capsules.Count > 0
+            ? Visibility.Visible
+            : Visibility.Collapsed;
+
+        if (showTruncationBanner && captured.WasTruncated)
+        {
+            ShowStatusBanner(
+                Loc.Format("Str_Launcher_SelectedTextTruncated", SelectionCapturePolicy.MaxSelectedTextLength),
+                isWarning: true);
+        }
+
+        UpdateActionButtons();
     }
 
     private void ShowAndFocus(ScreenPoint? cursorPosition, long explorerWindowHandle)
@@ -289,6 +444,7 @@ public partial class PromptLauncherWindow : Window
 
     private void HideLauncher()
     {
+        _activeSessionId++;
         FileDropOverlay.Visibility = Visibility.Collapsed;
         CloseAllPopups();
         CloseTemplatePanel();
@@ -300,6 +456,7 @@ public partial class PromptLauncherWindow : Window
 
     private void CloseAllPopups()
     {
+        FolderDropdownPopup.IsOpen = false;
         SettingsDropdownPopup.IsOpen = false;
         TargetDropdownPopup.IsOpen = false;
         LaunchModeDropdownPopup.IsOpen = false;
@@ -377,7 +534,11 @@ public partial class PromptLauncherWindow : Window
             return;
         }
 
-        var selectedPaths = _capsules.Select(c => c.FullPath).ToArray();
+        var selectedPaths = _capsules
+            .Where(c => !c.IsSelectedText && !string.IsNullOrWhiteSpace(c.FullPath))
+            .Select(c => c.FullPath!)
+            .ToArray();
+        var selectedText = _capsules.FirstOrDefault(c => c.IsSelectedText)?.RawText;
         var payload = new InvocationPayload(
             Cwd: _workingDirectory,
             SelectedPaths: selectedPaths,
@@ -385,7 +546,8 @@ public partial class PromptLauncherWindow : Window
             TargetId: target.Id,
             Mode: effectiveMode,
             ModelId: GetEffectiveSelectedModelId(target, activeLaunchMode?.Id),
-            CliLaunchModeId: activeLaunchMode?.Id);
+            CliLaunchModeId: activeLaunchMode?.Id,
+            SelectedText: selectedText);
 
         HideLauncher();
         _ = ExecuteLaunchAsync(target, payload);
@@ -433,8 +595,38 @@ public partial class PromptLauncherWindow : Window
         }
 
         _selectedTargetId = targetId;
+        SyncWorkspaceBindingForCurrentTarget();
         RebuildTargetOptions();
-        _onTargetChanged(targetId);
+        _onTargetChanged(_currentEntryKind, targetId);
+    }
+
+    private void SyncWorkspaceBindingForCurrentTarget()
+    {
+        if (_currentEntryKind != LauncherEntryKind.QuickLaunch ||
+            _hasCapturedDirectory ||
+            _hasManualDirectoryOverride)
+        {
+            return;
+        }
+
+        var target = GetSelectedTarget();
+        var activeMode = GetEffectiveLaunchMode(target);
+        var requiresWorkingDir = target?.GetLaunchCapabilities(activeMode?.Id).RequiresWorkingDirectory ?? true;
+        var resolved = WorkingDirectoryResolver.Resolve(
+            capturedDirectory: null,
+            configuredDefaultDirectory: _settings.QuickLaunchDefaultDirectory,
+            recentDirectories: _recentDirectoriesSnapshot,
+            userProfileDirectory: Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
+            requiresWorkingDirectory: requiresWorkingDir);
+
+        _isUnboundWorkspace = resolved.IsUnbound;
+        if (!string.IsNullOrWhiteSpace(resolved.Directory))
+        {
+            _workingDirectory = resolved.Directory;
+        }
+
+        UpdateFolderHeaderDisplay();
+        RefreshFileCapsuleDisplayPaths();
     }
 
     private static readonly Geometry TerminalTargetIconGeometry =
@@ -969,7 +1161,8 @@ public partial class PromptLauncherWindow : Window
         if (e.Key == Key.Escape)
         {
             e.Handled = true;
-            if (SettingsDropdownPopup.IsOpen ||
+            if (FolderDropdownPopup.IsOpen ||
+                SettingsDropdownPopup.IsOpen ||
                 TargetDropdownPopup.IsOpen ||
                 LaunchModeDropdownPopup.IsOpen ||
                 ModelDropdownPopup.IsOpen)
@@ -991,6 +1184,7 @@ public partial class PromptLauncherWindow : Window
     private void OnWindowDeactivated(object? sender, EventArgs e)
     {
         if (_isPrewarming || _suppressDeactivateHide ||
+            FolderDropdownPopup.IsOpen ||
             SettingsDropdownPopup.IsOpen ||
             TargetDropdownPopup.IsOpen ||
             LaunchModeDropdownPopup.IsOpen ||
@@ -1071,7 +1265,9 @@ public partial class PromptLauncherWindow : Window
     private void AppendDroppedPaths(IEnumerable<string> droppedPaths)
     {
         var existing = new HashSet<string>(
-            _capsules.Select(c => c.FullPath),
+            _capsules
+                .Where(c => !c.IsSelectedText && !string.IsNullOrWhiteSpace(c.FullPath))
+                .Select(c => c.FullPath!),
             StringComparer.OrdinalIgnoreCase);
         var normalizedCwd = NormalizeLocalPath(_workingDirectory);
 
@@ -1098,7 +1294,7 @@ public partial class PromptLauncherWindow : Window
                 continue;
             }
 
-            if (string.Equals(normalized, normalizedCwd, StringComparison.OrdinalIgnoreCase))
+            if (!_isUnboundWorkspace && string.Equals(normalized, normalizedCwd, StringComparison.OrdinalIgnoreCase))
             {
                 continue;
             }
@@ -1115,7 +1311,8 @@ public partial class PromptLauncherWindow : Window
             return;
         }
 
-        var availableSlots = Math.Max(0, ExplorerActivationProtocol.MaximumSelectedPathCount - _capsules.Count);
+        var currentFileCount = _capsules.Count(c => !c.IsSelectedText);
+        var availableSlots = Math.Max(0, ExplorerActivationProtocol.MaximumSelectedPathCount - currentFileCount);
         var toAdd = candidates.Take(availableSlots).ToList();
 
         foreach (var path in toAdd)
@@ -1123,9 +1320,12 @@ public partial class PromptLauncherWindow : Window
             var isDir = Directory.Exists(path);
             var display = ContextSelectionNormalizer.ToContextDisplayPath(_workingDirectory, path);
             _capsules.Add(new ContextCapsuleItem(
-                FullPath: path,
+                Kind: isDir ? CapsuleKind.Directory : CapsuleKind.File,
+                Key: path,
                 DisplayPath: isDir ? display + "\\" : display,
-                IsDirectory: isDir));
+                ToolTipText: path,
+                FullPath: path,
+                RawText: null));
         }
 
         CapsulesScrollViewer.Visibility = _capsules.Count > 0
@@ -1134,7 +1334,7 @@ public partial class PromptLauncherWindow : Window
 
         if (candidates.Count > availableSlots)
         {
-            var attemptedTotal = _capsules.Count + (candidates.Count - availableSlots);
+            var attemptedTotal = currentFileCount + candidates.Count;
             ShowStatusBanner(
                 Loc.Format("Str_Launcher_SelectionTruncated", ExplorerActivationProtocol.MaximumSelectedPathCount, attemptedTotal),
                 isWarning: true);
@@ -1142,6 +1342,126 @@ public partial class PromptLauncherWindow : Window
 
         UpdateActionButtons();
         FocusPromptInput();
+    }
+
+    private void RefreshFileCapsuleDisplayPaths()
+    {
+        for (var i = 0; i < _capsules.Count; i++)
+        {
+            var capsule = _capsules[i];
+            if (capsule.IsSelectedText || string.IsNullOrWhiteSpace(capsule.FullPath))
+            {
+                continue;
+            }
+
+            var display = _isUnboundWorkspace
+                ? capsule.FullPath
+                : ContextSelectionNormalizer.ToContextDisplayPath(_workingDirectory, capsule.FullPath);
+            _capsules[i] = capsule with
+            {
+                DisplayPath = capsule.IsDirectory ? display + "\\" : display,
+            };
+        }
+    }
+
+    private void SwitchWorkingDirectory(string newDirectory)
+    {
+        if (string.IsNullOrWhiteSpace(newDirectory) || !Directory.Exists(newDirectory))
+        {
+            return;
+        }
+
+        var normalized = WorkingDirectoryResolver.NormalizeDirectoryPath(newDirectory);
+        _workingDirectory = normalized;
+        _isUnboundWorkspace = false;
+        _hasManualDirectoryOverride = true;
+        _recentDirectoriesSnapshot = WorkingDirectoryResolver.UpdateRecentDirectories(_recentDirectoriesSnapshot, normalized);
+
+        // Remove any file capsule that equals the new working directory itself
+        for (var i = _capsules.Count - 1; i >= 0; i--)
+        {
+            var item = _capsules[i];
+            if (!item.IsSelectedText &&
+                !string.IsNullOrWhiteSpace(item.FullPath) &&
+                string.Equals(item.FullPath, normalized, StringComparison.OrdinalIgnoreCase))
+            {
+                _capsules.RemoveAt(i);
+            }
+        }
+
+        CapsulesScrollViewer.Visibility = _capsules.Count > 0
+            ? Visibility.Visible
+            : Visibility.Collapsed;
+
+        UpdateFolderHeaderDisplay();
+        RefreshFileCapsuleDisplayPaths();
+        UpdateActionButtons();
+        _onWorkingDirectoryChanged?.Invoke(normalized);
+    }
+
+    private void RebuildFolderOptions()
+    {
+        _folderOptions.Clear();
+
+        var configuredDefault = _settings.QuickLaunchDefaultDirectory;
+        var hasValidDefault = !string.IsNullOrWhiteSpace(configuredDefault) && Directory.Exists(configuredDefault);
+        var normalizedDefault = hasValidDefault
+            ? WorkingDirectoryResolver.NormalizeDirectoryPath(configuredDefault!)
+            : null;
+
+        var addedPaths = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        if (normalizedDefault is not null && addedPaths.Add(normalizedDefault))
+        {
+            var isSelected = !_isUnboundWorkspace &&
+                string.Equals(_workingDirectory, normalizedDefault, StringComparison.OrdinalIgnoreCase);
+            _folderOptions.Add(new FolderOptionItem(
+                DisplayName: FormatFolderDisplayName(normalizedDefault),
+                FullPath: normalizedDefault,
+                DefaultBadgeVisibility: Visibility.Visible,
+                IsSelected: isSelected,
+                CheckVisibility: isSelected ? Visibility.Visible : Visibility.Collapsed));
+        }
+
+        var recentList = RecentDirectoryStore.LoadExisting();
+        _recentDirectoriesSnapshot = recentList;
+        foreach (var path in recentList.Take(8))
+        {
+            if (!addedPaths.Add(path))
+            {
+                continue;
+            }
+
+            var isSelected = !_isUnboundWorkspace &&
+                string.Equals(_workingDirectory, path, StringComparison.OrdinalIgnoreCase);
+            _folderOptions.Add(new FolderOptionItem(
+                DisplayName: FormatFolderDisplayName(path),
+                FullPath: path,
+                DefaultBadgeVisibility: Visibility.Collapsed,
+                IsSelected: isSelected,
+                CheckVisibility: isSelected ? Visibility.Visible : Visibility.Collapsed));
+        }
+
+        if (!_isUnboundWorkspace &&
+            Directory.Exists(_workingDirectory) &&
+            addedPaths.Add(_workingDirectory))
+        {
+            _folderOptions.Add(new FolderOptionItem(
+                DisplayName: FormatFolderDisplayName(_workingDirectory),
+                FullPath: _workingDirectory,
+                DefaultBadgeVisibility: Visibility.Collapsed,
+                IsSelected: true,
+                CheckVisibility: Visibility.Visible));
+        }
+
+        FolderDropdownDivider.Visibility = _folderOptions.Count > 0
+            ? Visibility.Visible
+            : Visibility.Collapsed;
+    }
+
+    private static string FormatFolderDisplayName(string path)
+    {
+        var name = Path.GetFileName(Path.TrimEndingDirectorySeparator(path));
+        return string.IsNullOrWhiteSpace(name) ? path : name;
     }
 
     private static string NormalizeLocalPath(string path)
@@ -1155,10 +1475,10 @@ public partial class PromptLauncherWindow : Window
 
     private void OnRemoveCapsuleClick(object sender, RoutedEventArgs e)
     {
-        if (sender is System.Windows.Controls.Button { Tag: string fullPath })
+        if (sender is System.Windows.Controls.Button { Tag: string key })
         {
             var item = _capsules.FirstOrDefault(c =>
-                string.Equals(c.FullPath, fullPath, StringComparison.OrdinalIgnoreCase));
+                string.Equals(c.Key, key, StringComparison.OrdinalIgnoreCase));
             if (item is not null)
             {
                 _capsules.Remove(item);
@@ -1172,6 +1492,69 @@ public partial class PromptLauncherWindow : Window
         FocusPromptInput();
     }
 
+    private void OnFolderHeaderButtonClick(object sender, RoutedEventArgs e)
+    {
+        if (Environment.TickCount64 - _folderPopupClosedTick < 180)
+        {
+            return;
+        }
+
+        SettingsDropdownPopup.IsOpen = false;
+        TargetDropdownPopup.IsOpen = false;
+        LaunchModeDropdownPopup.IsOpen = false;
+        ModelDropdownPopup.IsOpen = false;
+
+        if (!FolderDropdownPopup.IsOpen)
+        {
+            RebuildFolderOptions();
+        }
+
+        FolderDropdownPopup.IsOpen = !FolderDropdownPopup.IsOpen;
+    }
+
+    private void OnFolderDropdownClosed(object? sender, EventArgs e)
+    {
+        _folderPopupClosedTick = Environment.TickCount64;
+    }
+
+    private void OnFolderOptionClick(object sender, RoutedEventArgs e)
+    {
+        FolderDropdownPopup.IsOpen = false;
+        if (sender is System.Windows.Controls.Button { Tag: string folderPath })
+        {
+            SwitchWorkingDirectory(folderPath);
+        }
+
+        FocusPromptInput();
+    }
+
+    private void OnBrowseFolderMenuClick(object sender, RoutedEventArgs e)
+    {
+        FolderDropdownPopup.IsOpen = false;
+        _suppressDeactivateHide = true;
+        try
+        {
+            var dialog = new Microsoft.Win32.OpenFolderDialog
+            {
+                Title = Loc.Get("Str_Launcher_ChooseFolderTitle"),
+                InitialDirectory = Directory.Exists(_workingDirectory)
+                    ? _workingDirectory
+                    : Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
+            };
+
+            if (dialog.ShowDialog(this) == true && !string.IsNullOrWhiteSpace(dialog.FolderName))
+            {
+                SwitchWorkingDirectory(dialog.FolderName);
+            }
+        }
+        finally
+        {
+            _suppressDeactivateHide = false;
+            WindowPlacementHelper.ForceForeground(this);
+            FocusPromptInput();
+        }
+    }
+
     private void OnTargetDropdownButtonClick(object sender, RoutedEventArgs e)
     {
         if (Environment.TickCount64 - _targetPopupClosedTick < 180)
@@ -1182,6 +1565,7 @@ public partial class PromptLauncherWindow : Window
         SettingsDropdownPopup.IsOpen = false;
         LaunchModeDropdownPopup.IsOpen = false;
         ModelDropdownPopup.IsOpen = false;
+        FolderDropdownPopup.IsOpen = false;
         TargetDropdownPopup.IsOpen = !TargetDropdownPopup.IsOpen;
     }
 
@@ -1211,6 +1595,7 @@ public partial class PromptLauncherWindow : Window
         SettingsDropdownPopup.IsOpen = false;
         TargetDropdownPopup.IsOpen = false;
         ModelDropdownPopup.IsOpen = false;
+        FolderDropdownPopup.IsOpen = false;
         LaunchModeDropdownPopup.IsOpen = !LaunchModeDropdownPopup.IsOpen;
     }
 
@@ -1240,6 +1625,7 @@ public partial class PromptLauncherWindow : Window
         SettingsDropdownPopup.IsOpen = false;
         TargetDropdownPopup.IsOpen = false;
         LaunchModeDropdownPopup.IsOpen = false;
+        FolderDropdownPopup.IsOpen = false;
         ModelDropdownPopup.IsOpen = !ModelDropdownPopup.IsOpen;
     }
 
@@ -1289,6 +1675,7 @@ public partial class PromptLauncherWindow : Window
         TargetDropdownPopup.IsOpen = false;
         LaunchModeDropdownPopup.IsOpen = false;
         ModelDropdownPopup.IsOpen = false;
+        FolderDropdownPopup.IsOpen = false;
         SettingsDropdownPopup.IsOpen = !SettingsDropdownPopup.IsOpen;
     }
 
@@ -1310,10 +1697,31 @@ public partial class PromptLauncherWindow : Window
         _onExitApp();
     }
 
+    private enum CapsuleKind
+    {
+        File,
+        Directory,
+        SelectedText,
+    }
+
     private sealed record ContextCapsuleItem(
-        string FullPath,
+        CapsuleKind Kind,
+        string Key,
         string DisplayPath,
-        bool IsDirectory);
+        string ToolTipText,
+        string? FullPath,
+        string? RawText)
+    {
+        public bool IsDirectory => Kind == CapsuleKind.Directory;
+        public bool IsSelectedText => Kind == CapsuleKind.SelectedText;
+    }
+
+    private sealed record FolderOptionItem(
+        string DisplayName,
+        string FullPath,
+        Visibility DefaultBadgeVisibility,
+        bool IsSelected,
+        Visibility CheckVisibility);
 
     private sealed record TargetOptionItem(
         string Id,

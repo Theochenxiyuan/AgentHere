@@ -29,6 +29,45 @@
             </Border.Effect>
 
             <StackPanel>
+                <Button x:Name="QuickLaunchButton"
+                        Style="{StaticResource PopupMenuItemButtonStyle}"
+                        Click="OnQuickLaunchClick">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <Path Grid.Column="0"
+                              Data="M2,3 L6,7 L2,11 M7.5,11 L12.5,11"
+                              Stroke="{DynamicResource TextSecondary}"
+                              StrokeThickness="1.25"
+                              StrokeStartLineCap="Round"
+                              StrokeEndLineCap="Round"
+                              StrokeLineJoin="Round"
+                              Width="13"
+                              Height="13"
+                              Stretch="Uniform"
+                              VerticalAlignment="Center"
+                              Margin="0,0,9,0" />
+                        <TextBlock Grid.Column="1"
+                                   Text="{DynamicResource Str_Tray_QuickLaunch}"
+                                   VerticalAlignment="Center" />
+                        <TextBlock x:Name="QuickLaunchHotkeyHintText"
+                                   Grid.Column="2"
+                                   Foreground="{DynamicResource TextMuted}"
+                                   FontFamily="Cascadia Mono, Consolas, Microsoft YaHei UI"
+                                   FontSize="10.5"
+                                   Margin="14,0,0,0"
+                                   VerticalAlignment="Center"
+                                   Visibility="Collapsed" />
+                    </Grid>
+                </Button>
+
+                <Border Height="1"
+                        Background="{DynamicResource DividerBrush}"
+                        Margin="6,4" />
+
                 <Button Style="{StaticResource PopupMenuItemButtonStyle}"
                         Click="OnSettingsClick">
                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center">

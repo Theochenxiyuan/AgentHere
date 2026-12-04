@@ -213,6 +213,13 @@ internal static class DiagnosticsReportService
         sb.AppendLine($"Language: {config.Settings.Language} (effective: {AppLanguageModes.ResolveEffectiveLanguage(config.Settings.Language)})");
         sb.AppendLine($"ThemeMode: {config.Settings.ThemeMode}");
         sb.AppendLine($"LauncherPlacement: {config.Settings.LauncherPlacementMode}");
+        sb.AppendLine($"GlobalHotkeyEnabled: {config.Settings.GlobalHotkeyEnabled}");
+        sb.AppendLine($"GlobalHotkeyGesture: {config.Settings.GlobalHotkeyGesture}");
+        sb.AppendLine($"QuickLaunchDefaultDirectory: {DiagnosticsSanitizer.SanitizePath(config.Settings.QuickLaunchDefaultDirectory)}");
+        sb.AppendLine($"CaptureSelectionOnHotkey: {config.Settings.CaptureSelectionOnHotkey}");
+        sb.AppendLine($"AllowClipboardFallbackOnHotkey: {config.Settings.AllowClipboardFallbackOnHotkey}");
+        sb.AppendLine($"ExplorerDefaultTargetId: {config.Settings.ExplorerDefaultTargetId ?? "(remember-last)"}");
+        sb.AppendLine($"QuickLaunchDefaultTargetId: {config.Settings.QuickLaunchDefaultTargetId ?? "(remember-last)"}");
         sb.AppendLine($"HideOnDeactivate: {config.Settings.HideOnDeactivate}");
         sb.AppendLine($"ShowTrayIcon: {config.Settings.ShowTrayIcon}");
         sb.AppendLine($"AutoStart: {config.Settings.AutoStart}");
