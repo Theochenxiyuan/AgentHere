@@ -29,6 +29,7 @@ public partial class SettingsWindow : Window
     private readonly string _configDirectory;
     private readonly ThemeManager _themeManager;
     private readonly LanguageManager _languageManager;
+    private readonly UiScaleManager _uiScaleManager;
     private readonly TargetProber _targetProber;
     private readonly TerminalHostProber _terminalHostProber;
     private readonly Action<AppSettings> _onSaveSettings;
@@ -65,7 +66,10 @@ public partial class SettingsWindow : Window
     private string _selectedContextMenuPlacementMode = LauncherPlacementModes.AnchorCenter;
     private string _selectedQuickLaunchPlacementMode = LauncherPlacementModes.AnchorCenter;
     private string _selectedLauncherWidth = LauncherWidthModes.Standard;
-    private string _selectedLauncherTextSize = LauncherTextSizes.Standard;
+    private int _selectedUiScale = UiScaleLevels.Default;
+    private double _appliedUiScale = 1d;
+    private System.Windows.Size _baseWindowSize;
+    private System.Windows.Size _baseMinWindowSize;
     private int _selectedLauncherBackgroundOpacity = LauncherBackgroundOpacityLevels.Default;
     private string _selectedTerminalHostMode = TerminalHostModes.Classic;
     private string _selectedClassicTerminalType = ClassicTerminalTypes.WindowsTerminal;
@@ -96,6 +100,7 @@ public partial class SettingsWindow : Window
         string configDirectory,
         ThemeManager themeManager,
         LanguageManager languageManager,
+        UiScaleManager uiScaleManager,
         TargetProber targetProber,
         TerminalHostProber terminalHostProber,
         Action<AppSettings> onSaveSettings,
@@ -114,6 +119,7 @@ public partial class SettingsWindow : Window
         _configDirectory = configDirectory;
         _themeManager = themeManager;
         _languageManager = languageManager;
+        _uiScaleManager = uiScaleManager;
         _targetProber = targetProber;
         _terminalHostProber = terminalHostProber;
         _onSaveSettings = onSaveSettings;
@@ -143,8 +149,18 @@ public partial class SettingsWindow : Window
         SidebarVersionText.Text = displayVersion;
         AboutVersionTitleText.Text = $"AgentHere {displayVersion}";
 
+        _baseWindowSize = new System.Windows.Size(Width, Height);
+        _baseMinWindowSize = new System.Windows.Size(MinWidth, MinHeight);
+        _appliedUiScale = _uiScaleManager.Scale;
+        SettingsRootGrid.LayoutTransform = UiScaleManager.CreateTransform(_appliedUiScale);
+        ApplyScaledMinSize(SystemParameters.WorkArea);
+
         var savedWindowState = SettingsWindowStateStore.Load();
-        WindowPlacementHelper.ApplySettingsWindowPlacement(this, savedWindowState, Width, Height);
+        WindowPlacementHelper.ApplySettingsWindowPlacement(
+            this,
+            savedWindowState,
+            _baseWindowSize.Width * _appliedUiScale,
+            _baseWindowSize.Height * _appliedUiScale);
         _restoreMaximizedOnSourceInit = savedWindowState?.IsMaximized == true;
 
         PresetsListBox.ItemsSource = _visiblePresets;
@@ -155,6 +171,7 @@ public partial class SettingsWindow : Window
 
         _themeManager.ThemeChanged += OnThemeChanged;
         _languageManager.LanguageChanged += OnLanguageChanged;
+        _uiScaleManager.ScaleChanged += OnUiScaleChanged;
         Closing += OnWindowClosing;
         Closed += OnWindowClosed;
 
@@ -276,6 +293,7 @@ public partial class SettingsWindow : Window
         _sidebarStatusClearTimer.Stop();
         _themeManager.ThemeChanged -= OnThemeChanged;
         _languageManager.LanguageChanged -= OnLanguageChanged;
+        _uiScaleManager.ScaleChanged -= OnUiScaleChanged;
     }
 
     private void ApplyDwmTitleBarTheme(bool isDark)
@@ -313,7 +331,7 @@ public partial class SettingsWindow : Window
             _selectedContextMenuPlacementMode = snapshot.Settings.ResolvePlacementMode(LauncherEntryKind.ExplorerContextMenu);
             _selectedQuickLaunchPlacementMode = snapshot.Settings.ResolvePlacementMode(LauncherEntryKind.QuickLaunch);
             _selectedLauncherWidth = LauncherWidthModes.Normalize(snapshot.Settings.LauncherWidth);
-            _selectedLauncherTextSize = LauncherTextSizes.Normalize(snapshot.Settings.LauncherTextSize);
+            _selectedUiScale = UiScaleLevels.Normalize(snapshot.Settings.UiScale);
             _selectedLauncherBackgroundOpacity = LauncherBackgroundOpacityLevels.Normalize(snapshot.Settings.LauncherBackgroundOpacity);
             _selectedTerminalHostMode = TerminalHostModes.Normalize(snapshot.Settings.TerminalHostMode);
             _selectedClassicTerminalType = ClassicTerminalTypes.Normalize(snapshot.Settings.ClassicTerminalType);
@@ -339,10 +357,11 @@ public partial class SettingsWindow : Window
             LauncherWidthWideRadio.IsChecked = _selectedLauncherWidth == LauncherWidthModes.Wide;
             LauncherWidthExtraWideRadio.IsChecked = _selectedLauncherWidth == LauncherWidthModes.ExtraWide;
 
-            TextSizeSmallRadio.IsChecked = _selectedLauncherTextSize == LauncherTextSizes.Small;
-            TextSizeStandardRadio.IsChecked = _selectedLauncherTextSize == LauncherTextSizes.Standard;
-            TextSizeLargeRadio.IsChecked = _selectedLauncherTextSize == LauncherTextSizes.Large;
-            TextSizeExtraLargeRadio.IsChecked = _selectedLauncherTextSize == LauncherTextSizes.ExtraLarge;
+            UiScale90Radio.IsChecked = _selectedUiScale == 90;
+            UiScale100Radio.IsChecked = _selectedUiScale == 100;
+            UiScale110Radio.IsChecked = _selectedUiScale == 110;
+            UiScale125Radio.IsChecked = _selectedUiScale == 125;
+            UiScale150Radio.IsChecked = _selectedUiScale == 150;
 
             HostModeClassicRadio.IsChecked = _selectedTerminalHostMode == TerminalHostModes.Classic;
             HostModeAgentEnvRadio.IsChecked = _selectedTerminalHostMode == TerminalHostModes.AgentEnvironment;
@@ -480,7 +499,7 @@ public partial class SettingsWindow : Window
             ContextMenuPlacementMode = _selectedContextMenuPlacementMode,
             QuickLaunchPlacementMode = _selectedQuickLaunchPlacementMode,
             LauncherWidth = _selectedLauncherWidth,
-            LauncherTextSize = _selectedLauncherTextSize,
+            UiScale = _selectedUiScale,
             LauncherBackgroundOpacity = _selectedLauncherBackgroundOpacity,
             TerminalHostMode = _selectedTerminalHostMode,
             ClassicTerminalType = _selectedClassicTerminalType,
@@ -948,28 +967,54 @@ public partial class SettingsWindow : Window
         _ = PersistSettings(Loc.Format("Str_Settings_Status_LauncherWidthChanged", label));
     }
 
-    private void OnLauncherTextSizeRadioChecked(object sender, RoutedEventArgs e)
+    private void OnUiScaleRadioChecked(object sender, RoutedEventArgs e)
     {
-        if (_suppressFormEvents || sender is not System.Windows.Controls.RadioButton { Tag: string size })
+        if (_suppressFormEvents ||
+            sender is not System.Windows.Controls.RadioButton { Tag: string tag } ||
+            !int.TryParse(tag, NumberStyles.Integer, CultureInfo.InvariantCulture, out var percent))
         {
             return;
         }
 
-        var normalized = LauncherTextSizes.Normalize(size);
-        if (string.Equals(normalized, _selectedLauncherTextSize, StringComparison.OrdinalIgnoreCase))
+        var normalized = UiScaleLevels.Normalize(percent);
+        if (normalized == _selectedUiScale)
         {
             return;
         }
 
-        _selectedLauncherTextSize = normalized;
-        var label = _selectedLauncherTextSize switch
+        _selectedUiScale = normalized;
+        _ = PersistSettings(Loc.Format("Str_Settings_Status_UiScaleChanged", normalized));
+    }
+
+    private void OnUiScaleChanged(double scale)
+    {
+        var ratio = scale / _appliedUiScale;
+        _appliedUiScale = scale;
+        SettingsRootGrid.LayoutTransform = UiScaleManager.CreateTransform(scale);
+
+        var workArea = WindowPlacementHelper.GetWorkAreaDips(this);
+        ApplyScaledMinSize(workArea);
+        if (WindowState != WindowState.Normal)
         {
-            LauncherTextSizes.Small => Loc.Get("Str_Settings_Appearance_TextSize_Small"),
-            LauncherTextSizes.Large => Loc.Get("Str_Settings_Appearance_TextSize_Large"),
-            LauncherTextSizes.ExtraLarge => Loc.Get("Str_Settings_Appearance_TextSize_ExtraLarge"),
-            _ => Loc.Get("Str_Settings_Appearance_TextSize_Standard"),
-        };
-        _ = PersistSettings(Loc.Format("Str_Settings_Status_TextSizeChanged", label));
+            return;
+        }
+
+        // Resize with the content so the layout keeps its proportions, staying on the current monitor.
+        var width = Math.Clamp(Width * ratio, MinWidth, Math.Max(MinWidth, workArea.Width - 24));
+        var height = Math.Clamp(Height * ratio, MinHeight, Math.Max(MinHeight, workArea.Height - 24));
+        var centerX = Left + (Width / 2);
+        var centerY = Top + (Height / 2);
+        Width = width;
+        Height = height;
+        Left = Math.Clamp(centerX - (width / 2), workArea.Left, Math.Max(workArea.Left, workArea.Right - width));
+        Top = Math.Clamp(centerY - (height / 2), workArea.Top, Math.Max(workArea.Top, workArea.Bottom - height));
+    }
+
+    private void ApplyScaledMinSize(Rect workArea)
+    {
+        // Large scales on small screens would otherwise push the minimum size past the work area.
+        MinWidth = Math.Min(_baseMinWindowSize.Width * _appliedUiScale, Math.Max(_baseMinWindowSize.Width, workArea.Width - 24));
+        MinHeight = Math.Min(_baseMinWindowSize.Height * _appliedUiScale, Math.Max(_baseMinWindowSize.Height, workArea.Height - 24));
     }
 
     private void OnLauncherOpacitySelectionChanged(object sender, SelectionChangedEventArgs e)

@@ -38,6 +38,7 @@ public partial class App : System.Windows.Application
     private TargetModelDiscoveryService? _modelDiscoveryService;
     private ThemeManager? _themeManager;
     private LanguageManager? _languageManager;
+    private UiScaleManager? _uiScaleManager;
 
     protected override void OnStartup(StartupEventArgs e)
     {
@@ -118,6 +119,9 @@ public partial class App : System.Windows.Application
             _themeManager = new ThemeManager();
             _themeManager.ApplyMode(_config.Settings.ThemeMode);
 
+            _uiScaleManager = new UiScaleManager();
+            _uiScaleManager.Apply(_config.Settings.UiScale);
+
             AutoStartRegistration.Sync(_config.Settings.AutoStart);
             ContextMenuTitleRegistration.Sync(_config.Settings.ContextMenuTitle);
 
@@ -136,6 +140,7 @@ public partial class App : System.Windows.Application
 
             _trayIcon = new TrayIconController(
                 themeManager: _themeManager,
+                uiScaleManager: _uiScaleManager,
                 onOpenSettings: OpenSettingsWindow,
                 onExit: ExitApplication,
                 onActivateQuickLaunch: () => TriggerQuickLaunch(
@@ -643,6 +648,7 @@ public partial class App : System.Windows.Application
             configDirectory: _configStore.ConfigDirectory,
             themeManager: _themeManager!,
             languageManager: _languageManager!,
+            uiScaleManager: _uiScaleManager!,
             targetProber: _targetProber!,
             terminalHostProber: _terminalHostProber!,
             onSaveSettings: HandleSaveSettingsFromWindow,
@@ -685,7 +691,7 @@ public partial class App : System.Windows.Application
                 {
                     "agents" => 0,
                     "templates" => 1,
-                    "launcher" => 2,
+                    "activation" or "launcher" => 2,
                     "terminal" => 3,
                     "appearance" => 4,
                     "general" or "about" or "data" or "explorer" => 5,
@@ -823,6 +829,7 @@ public partial class App : System.Windows.Application
         _config = snapshot;
         _languageManager?.ApplyMode(snapshot.Settings.Language);
         _themeManager?.ApplyMode(snapshot.Settings.ThemeMode);
+        _uiScaleManager?.Apply(snapshot.Settings.UiScale);
         AutoStartRegistration.Sync(snapshot.Settings.AutoStart);
         ContextMenuTitleRegistration.Sync(snapshot.Settings.ContextMenuTitle);
         _trayIcon?.SetVisible(snapshot.Settings.ShowTrayIcon);

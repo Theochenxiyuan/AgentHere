@@ -336,7 +336,7 @@ public sealed class LauncherConfigStore
                 QuickLaunchPlacementMode = LauncherPlacementModes.Normalize(parsed.QuickLaunchPlacementMode ?? parsed.LauncherPlacementMode),
                 LauncherPlacementMode = null,
                 LauncherWidth = LauncherWidthModes.Normalize(parsed.LauncherWidth),
-                LauncherTextSize = LauncherTextSizes.Normalize(parsed.LauncherTextSize),
+                UiScale = UiScaleLevels.Normalize(parsed.UiScale),
                 LauncherBackgroundOpacity = LauncherBackgroundOpacityLevels.Normalize(parsed.LauncherBackgroundOpacity),
                 TerminalHostMode = TerminalHostModes.Normalize(parsed.TerminalHostMode),
                 ClassicTerminalType = ClassicTerminalTypes.Normalize(parsed.ClassicTerminalType),

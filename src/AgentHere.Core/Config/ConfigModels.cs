@@ -273,7 +273,7 @@ public sealed record AppSettings
     /// <summary>Single placement setting from v1.0.x; only read to seed the per-entry modes and dropped on save.</summary>
     public string? LauncherPlacementMode { get; init; }
     public string LauncherWidth { get; init; } = LauncherWidthModes.Standard;
-    public string LauncherTextSize { get; init; } = LauncherTextSizes.Standard;
+    public int UiScale { get; init; } = UiScaleLevels.Default;
     public int LauncherBackgroundOpacity { get; init; } = LauncherBackgroundOpacityLevels.Default;
     public string TerminalHostMode { get; init; } = TerminalHostModes.Classic;
     public string ClassicTerminalType { get; init; } = ClassicTerminalTypes.WindowsTerminal;
@@ -518,40 +518,22 @@ public static class LauncherWidthModes
     };
 }
 
-public static class LauncherTextSizes
+/// <summary>App-wide UI scale in percent, applied on top of the Windows display scaling.</summary>
+public static class UiScaleLevels
 {
-    public const string Small = "small";
-    public const string Standard = "standard";
-    public const string Large = "large";
-    public const string ExtraLarge = "extra-large";
+    public const int Minimum = 90;
+    public const int Maximum = 150;
+    public const int Default = 100;
 
-    public static string Normalize(string? value)
+    public static IReadOnlyList<int> Options { get; } = [90, 100, 110, 125, 150];
+
+    public static int Normalize(int value)
     {
-        if (string.Equals(value, Small, StringComparison.OrdinalIgnoreCase))
-        {
-            return Small;
-        }
-
-        if (string.Equals(value, Large, StringComparison.OrdinalIgnoreCase))
-        {
-            return Large;
-        }
-
-        if (string.Equals(value, ExtraLarge, StringComparison.OrdinalIgnoreCase))
-        {
-            return ExtraLarge;
-        }
-
-        return Standard;
+        var clamped = Math.Clamp(value, Minimum, Maximum);
+        return Options.MinBy(option => Math.Abs(option - clamped));
     }
 
-    public static double GetScale(string? value) => Normalize(value) switch
-    {
-        Small => 0.9,
-        Large => 1.15,
-        ExtraLarge => 1.3,
-        _ => 1.0,
-    };
+    public static double GetScale(int value) => Normalize(value) / 100d;
 }
 
 public static class LauncherBackgroundOpacityLevels

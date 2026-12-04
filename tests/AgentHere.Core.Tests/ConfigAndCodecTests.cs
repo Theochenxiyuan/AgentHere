@@ -422,7 +422,7 @@ public sealed class ConfigAndCodecTests : IDisposable
 
         var defaults = store.Load();
         Assert.Equal(LauncherWidthModes.Standard, defaults.Settings.LauncherWidth);
-        Assert.Equal(LauncherTextSizes.Standard, defaults.Settings.LauncherTextSize);
+        Assert.Equal(UiScaleLevels.Default, defaults.Settings.UiScale);
         Assert.Equal(100, defaults.Settings.LauncherBackgroundOpacity);
 
         var saved = store.SaveAll(
@@ -430,11 +430,11 @@ public sealed class ConfigAndCodecTests : IDisposable
             DefaultConfigFactory.CreateDefaultSettings() with
             {
                 LauncherWidth = LauncherWidthModes.ExtraWide,
-                LauncherTextSize = LauncherTextSizes.Large,
+                UiScale = 125,
                 LauncherBackgroundOpacity = 85,
             });
         Assert.Equal(LauncherWidthModes.ExtraWide, saved.Settings.LauncherWidth);
-        Assert.Equal(LauncherTextSizes.Large, saved.Settings.LauncherTextSize);
+        Assert.Equal(125, saved.Settings.UiScale);
         Assert.Equal(85, saved.Settings.LauncherBackgroundOpacity);
 
         File.WriteAllText(
@@ -442,13 +442,13 @@ public sealed class ConfigAndCodecTests : IDisposable
             """
             {
               "launcherWidth": "WIDE",
-              "launcherTextSize": "huge",
+              "uiScale": 400,
               "launcherBackgroundOpacity": 12
             }
             """);
         var normalized = store.Load();
         Assert.Equal(LauncherWidthModes.Wide, normalized.Settings.LauncherWidth);
-        Assert.Equal(LauncherTextSizes.Standard, normalized.Settings.LauncherTextSize);
+        Assert.Equal(UiScaleLevels.Maximum, normalized.Settings.UiScale);
         Assert.Equal(LauncherBackgroundOpacityLevels.Minimum, normalized.Settings.LauncherBackgroundOpacity);
 
         File.WriteAllText(
@@ -468,13 +468,17 @@ public sealed class ConfigAndCodecTests : IDisposable
         Assert.Equal(expected, LauncherWidthModes.GetWindowWidth(mode));
 
     [Theory]
-    [InlineData(LauncherTextSizes.Small, 0.9)]
-    [InlineData(LauncherTextSizes.Standard, 1.0)]
-    [InlineData(LauncherTextSizes.Large, 1.15)]
-    [InlineData(LauncherTextSizes.ExtraLarge, 1.3)]
-    [InlineData("tiny", 1.0)]
-    public void LauncherTextSizes_MapToScale(string? size, double expected) =>
-        Assert.Equal(expected, LauncherTextSizes.GetScale(size));
+    [InlineData(90, 0.9)]
+    [InlineData(100, 1.0)]
+    [InlineData(110, 1.1)]
+    [InlineData(125, 1.25)]
+    [InlineData(150, 1.5)]
+    [InlineData(115, 1.1)]
+    [InlineData(120, 1.25)]
+    [InlineData(0, 0.9)]
+    [InlineData(400, 1.5)]
+    public void UiScaleLevels_SnapToOptionAndMapToScale(int percent, double expected) =>
+        Assert.Equal(expected, UiScaleLevels.GetScale(percent), precision: 6);
 
     [Theory]
     [InlineData(100, 100)]

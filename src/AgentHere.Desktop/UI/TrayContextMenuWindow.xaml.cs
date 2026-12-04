@@ -9,6 +9,7 @@ namespace AgentHere.Desktop.UI;
 public partial class TrayContextMenuWindow : Window
 {
     private readonly ThemeManager _themeManager;
+    private readonly UiScaleManager _uiScaleManager;
     private readonly Action? _onActivateQuickLaunch;
     private readonly Action _onOpenSettings;
     private readonly Action _onExit;
@@ -16,11 +17,13 @@ public partial class TrayContextMenuWindow : Window
 
     internal TrayContextMenuWindow(
         ThemeManager themeManager,
+        UiScaleManager uiScaleManager,
         Action onOpenSettings,
         Action onExit,
         Action? onActivateQuickLaunch = null)
     {
         _themeManager = themeManager;
+        _uiScaleManager = uiScaleManager;
         _onActivateQuickLaunch = onActivateQuickLaunch;
         _onOpenSettings = onOpenSettings;
         _onExit = onExit;
@@ -30,9 +33,18 @@ public partial class TrayContextMenuWindow : Window
             ? Visibility.Visible
             : Visibility.Collapsed;
         ApplyThemeEffects(_themeManager.IsDark);
+        OnUiScaleChanged(_uiScaleManager.Scale);
         _themeManager.ThemeChanged += OnThemeChanged;
-        Closed += (_, _) => _themeManager.ThemeChanged -= OnThemeChanged;
+        _uiScaleManager.ScaleChanged += OnUiScaleChanged;
+        Closed += (_, _) =>
+        {
+            _themeManager.ThemeChanged -= OnThemeChanged;
+            _uiScaleManager.ScaleChanged -= OnUiScaleChanged;
+        };
     }
+
+    private void OnUiScaleChanged(double scale) =>
+        MenuRootGrid.LayoutTransform = UiScaleManager.CreateTransform(scale);
 
     public void UpdateHotkeyHint(string? displayGesture)
     {

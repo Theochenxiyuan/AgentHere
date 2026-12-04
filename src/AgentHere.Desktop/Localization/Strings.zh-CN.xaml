@@ -70,7 +70,7 @@
     <sys:String x:Key="Str_Settings_SidebarTitle">设置</sys:String>
     <sys:String x:Key="Str_Settings_Nav_Agents">Agent 目标</sys:String>
     <sys:String x:Key="Str_Settings_Nav_Templates">快捷模板 (/)</sys:String>
-    <sys:String x:Key="Str_Settings_Nav_Launcher">发射框</sys:String>
+    <sys:String x:Key="Str_Settings_Nav_Launcher">呼出与启动</sys:String>
     <sys:String x:Key="Str_Settings_Nav_Terminal">终端</sys:String>
     <sys:String x:Key="Str_Settings_Nav_Appearance">外观</sys:String>
     <sys:String x:Key="Str_Settings_Nav_General">通用设置</sys:String>
@@ -211,11 +211,14 @@
     <sys:String x:Key="Str_Settings_Templates_Status_Reset">✓ 已恢复默认快捷模板</sys:String>
 
     <!-- Settings Window: Launcher, Terminal, Appearance & General Tabs -->
-    <sys:String x:Key="Str_Settings_Launcher_Title">发射框</sys:String>
-    <sys:String x:Key="Str_Settings_Launcher_Section_QuickLaunch">呼出与快速启动</sys:String>
-    <sys:String x:Key="Str_Settings_Launcher_Section_Window">窗口行为</sys:String>
+    <sys:String x:Key="Str_Settings_Launcher_Title">呼出与启动</sys:String>
+    <sys:String x:Key="Str_Settings_Launcher_Section_QuickLaunch">全局快捷键</sys:String>
+    <sys:String x:Key="Str_Settings_Launcher_Section_Defaults">默认目录与 Agent</sys:String>
+    <sys:String x:Key="Str_Settings_Launcher_Section_Window">弹出与隐藏</sys:String>
     <sys:String x:Key="Str_Settings_Terminal_Title">终端</sys:String>
     <sys:String x:Key="Str_Settings_Appearance_Title">外观</sys:String>
+    <sys:String x:Key="Str_Settings_Appearance_Section_General">通用</sys:String>
+    <sys:String x:Key="Str_Settings_Appearance_Section_Launcher">发射框</sys:String>
     <sys:String x:Key="Str_Settings_General_Title">通用设置</sys:String>
     <sys:String x:Key="Str_Settings_General_Section_Preferences">语言与启动</sys:String>
     <sys:String x:Key="Str_Settings_General_Section_ContextMenu">资源管理器右键菜单</sys:String>
@@ -241,19 +244,15 @@
     <sys:String x:Key="Str_Settings_Appearance_Placement_CursorBelowToolTip">在鼠标指针下方弹出，并自动避开屏幕边缘</sys:String>
     <sys:String x:Key="Str_Settings_Appearance_Placement_PrimaryCenter">主屏幕居中</sys:String>
     <sys:String x:Key="Str_Settings_Appearance_Placement_PrimaryCenterToolTip">始终在主显示器居中偏上弹出</sys:String>
-    <sys:String x:Key="Str_Settings_Launcher_Width_Title">发射框宽度</sys:String>
+    <sys:String x:Key="Str_Settings_Launcher_Width_Title">宽度</sys:String>
     <sys:String x:Key="Str_Settings_Launcher_Width_Desc">调整发射框的宽度。较宽时可以完整显示更长的路径和 Agent 名称。</sys:String>
     <sys:String x:Key="Str_Settings_Launcher_Width_Compact">紧凑</sys:String>
     <sys:String x:Key="Str_Settings_Launcher_Width_Standard">标准</sys:String>
     <sys:String x:Key="Str_Settings_Launcher_Width_Wide">宽</sys:String>
     <sys:String x:Key="Str_Settings_Launcher_Width_ExtraWide">超宽</sys:String>
-    <sys:String x:Key="Str_Settings_Appearance_TextSize_Title">发射框文字大小</sys:String>
-    <sys:String x:Key="Str_Settings_Appearance_TextSize_Desc">按比例缩放发射框里的文字、图标和下拉菜单，窗口宽度会随之调整。</sys:String>
-    <sys:String x:Key="Str_Settings_Appearance_TextSize_Small">小</sys:String>
-    <sys:String x:Key="Str_Settings_Appearance_TextSize_Standard">标准</sys:String>
-    <sys:String x:Key="Str_Settings_Appearance_TextSize_Large">大</sys:String>
-    <sys:String x:Key="Str_Settings_Appearance_TextSize_ExtraLarge">特大</sys:String>
-    <sys:String x:Key="Str_Settings_Appearance_Opacity_Title">发射框背景不透明度</sys:String>
+    <sys:String x:Key="Str_Settings_Appearance_UiScale_Title">界面缩放</sys:String>
+    <sys:String x:Key="Str_Settings_Appearance_UiScale_Desc">调整发射框、设置窗口和托盘菜单的大小。</sys:String>
+    <sys:String x:Key="Str_Settings_Appearance_Opacity_Title">背景不透明度</sys:String>
     <sys:String x:Key="Str_Settings_Appearance_Opacity_Desc">调低后可以透过发射框背景看到下方内容，文字和按钮保持清晰。</sys:String>
     <sys:String x:Key="Str_Settings_Appearance_Opacity_Opaque">不透明</sys:String>
     <sys:String x:Key="Str_Settings_Terminal_HostMode_Title">启动环境</sys:String>
@@ -383,7 +382,7 @@
     <sys:String x:Key="Str_Settings_Status_LanguageChanged">✓ 已切换界面语言</sys:String>
     <sys:String x:Key="Str_Settings_Status_PlacementChanged">✓ {0}已设为「{1}」</sys:String>
     <sys:String x:Key="Str_Settings_Status_LauncherWidthChanged">✓ 发射框宽度已设为「{0}」</sys:String>
-    <sys:String x:Key="Str_Settings_Status_TextSizeChanged">✓ 文字大小已设为「{0}」</sys:String>
+    <sys:String x:Key="Str_Settings_Status_UiScaleChanged">✓ 界面缩放已设为 {0}%</sys:String>
     <sys:String x:Key="Str_Settings_Status_BackgroundOpacityChanged">✓ 背景不透明度已设为「{0}」</sys:String>
     <sys:String x:Key="Str_Settings_Status_WtWindowChanged">✓ WT 窗口策略已设为「{0}」</sys:String>
     <sys:String x:Key="Str_Settings_Status_TerminalHostModeChanged">✓ 启动环境已切换为「{0}」</sys:String>

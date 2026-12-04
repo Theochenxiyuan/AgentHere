@@ -13,6 +13,7 @@ internal sealed class TrayIconController : IDisposable
 
     public TrayIconController(
         ThemeManager themeManager,
+        UiScaleManager uiScaleManager,
         Action onOpenSettings,
         Action onExit,
         Action? onActivateQuickLaunch = null)
@@ -20,6 +21,7 @@ internal sealed class TrayIconController : IDisposable
         _icon = AppIconFactory.CreateDrawingIcon(32);
         _menuWindow = new TrayContextMenuWindow(
             themeManager: themeManager,
+            uiScaleManager: uiScaleManager,
             onOpenSettings: onOpenSettings,
             onExit: onExit,
             onActivateQuickLaunch: onActivateQuickLaunch);

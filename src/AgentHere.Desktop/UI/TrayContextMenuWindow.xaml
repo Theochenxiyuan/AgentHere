@@ -13,7 +13,7 @@
         Deactivated="OnWindowDeactivated"
         Closing="OnWindowClosing">
 
-    <Grid Margin="10">
+    <Grid x:Name="MenuRootGrid" Margin="10">
         <Border MinWidth="168"
                 Background="{DynamicResource BgPopup}"
                 BorderBrush="{DynamicResource BorderOuter}"

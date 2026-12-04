@@ -351,7 +351,7 @@ public static class DefaultConfigFactory
         ContextMenuPlacementMode = LauncherPlacementModes.AnchorCenter,
         QuickLaunchPlacementMode = LauncherPlacementModes.AnchorCenter,
         LauncherWidth = LauncherWidthModes.Standard,
-        LauncherTextSize = LauncherTextSizes.Standard,
+        UiScale = UiScaleLevels.Default,
         LauncherBackgroundOpacity = LauncherBackgroundOpacityLevels.Default,
         TerminalHostMode = TerminalHostModes.Classic,
         ClassicTerminalType = ClassicTerminalTypes.WindowsTerminal,

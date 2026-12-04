@@ -215,7 +215,7 @@ internal static class DiagnosticsReportService
         sb.AppendLine($"ContextMenuPlacement: {config.Settings.ResolvePlacementMode(LauncherEntryKind.ExplorerContextMenu)}");
         sb.AppendLine($"QuickLaunchPlacement: {config.Settings.ResolvePlacementMode(LauncherEntryKind.QuickLaunch)}");
         sb.AppendLine($"LauncherWidth: {config.Settings.LauncherWidth}");
-        sb.AppendLine($"LauncherTextSize: {config.Settings.LauncherTextSize}");
+        sb.AppendLine($"UiScale: {config.Settings.UiScale}%");
         sb.AppendLine($"LauncherBackgroundOpacity: {config.Settings.LauncherBackgroundOpacity}");
         sb.AppendLine($"GlobalHotkeyEnabled: {config.Settings.GlobalHotkeyEnabled}");
         sb.AppendLine($"GlobalHotkeyGesture: {config.Settings.GlobalHotkeyGesture}");

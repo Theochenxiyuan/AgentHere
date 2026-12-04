@@ -1,6 +1,7 @@
 using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Interop;
+using System.Windows.Media;
 using AgentHere.Core.Activation;
 using AgentHere.Core.Config;
 
@@ -247,6 +248,24 @@ internal static partial class WindowPlacementHelper
         window.Top = primaryWork.Top + Math.Max(0, (primaryWork.Height - initialHeight) / 2);
     }
 
+    /// <summary>Work area of the monitor hosting <paramref name="window"/>, in the window's DIPs.</summary>
+    public static Rect GetWorkAreaDips(Window window)
+    {
+        var handle = new WindowInteropHelper(window).Handle;
+        var info = new MonitorInfo { Size = Marshal.SizeOf<MonitorInfo>() };
+        if (handle == IntPtr.Zero || !GetMonitorInfo(MonitorFromWindow(handle, MonitorDefaultToNearest), ref info))
+        {
+            return SystemParameters.WorkArea;
+        }
+
+        var dpi = VisualTreeHelper.GetDpi(window);
+        return new Rect(
+            info.Work.Left / dpi.DpiScaleX,
+            info.Work.Top / dpi.DpiScaleY,
+            (info.Work.Right - info.Work.Left) / dpi.DpiScaleX,
+            (info.Work.Bottom - info.Work.Top) / dpi.DpiScaleY);
+    }
+
     private static System.Windows.Size GetNearestMonitorWorkSizeDips(SettingsWindowState savedState)
     {
         var anchor = new NativePoint
@@ -321,6 +340,9 @@ internal static partial class WindowPlacementHelper
 
     [LibraryImport("user32.dll")]
     private static partial IntPtr MonitorFromPoint(NativePoint point, uint flags);
+
+    [LibraryImport("user32.dll")]
+    private static partial IntPtr MonitorFromWindow(IntPtr window, uint flags);
 
     [LibraryImport("user32.dll", EntryPoint = "GetMonitorInfoW")]
     [return: MarshalAs(UnmanagedType.Bool)]

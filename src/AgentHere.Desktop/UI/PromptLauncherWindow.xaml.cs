@@ -59,7 +59,7 @@ public partial class PromptLauncherWindow : Window
     private bool _hideOnDeactivate = true;
     private string _nonInteractiveExitBehavior = NonInteractiveExitBehaviors.AlwaysHold;
     private double _launcherBaseWidth = LauncherWidthModes.StandardWindowWidth;
-    private double _launcherTextScale = 1d;
+    private double _uiScale = 1d;
     private double _launcherBackgroundOpacity = 1d;
     private bool _isPrewarming;
     private bool _suppressDeactivateHide;
@@ -125,19 +125,11 @@ public partial class PromptLauncherWindow : Window
     private void ApplyAppearanceSettings(AppSettings settings)
     {
         _launcherBaseWidth = LauncherWidthModes.GetWindowWidth(settings.LauncherWidth);
-        _launcherTextScale = LauncherTextSizes.GetScale(settings.LauncherTextSize);
+        _uiScale = UiScaleLevels.GetScale(settings.UiScale);
         _launcherBackgroundOpacity = LauncherBackgroundOpacityLevels.Normalize(settings.LauncherBackgroundOpacity) / 100d;
 
-        Transform scaleTransform = Transform.Identity;
-        if (Math.Abs(_launcherTextScale - 1d) > 0.001)
-        {
-            var scale = new ScaleTransform(_launcherTextScale, _launcherTextScale);
-            scale.Freeze();
-            scaleTransform = scale;
-        }
-
         // Popups inherit their placement target's transform, so this also scales every dropdown.
-        LauncherRootGrid.LayoutTransform = scaleTransform;
+        LauncherRootGrid.LayoutTransform = UiScaleManager.CreateTransform(_uiScale);
 
         Width = GetDesiredWindowWidth();
         LauncherCardBackground.Opacity = _launcherBackgroundOpacity;
@@ -152,7 +144,7 @@ public partial class PromptLauncherWindow : Window
     {
         // The root Grid margin (shadow room) sits outside the LayoutTransform, so only the card scales.
         var shadowMargin = LauncherRootGrid.Margin.Left + LauncherRootGrid.Margin.Right;
-        return ((_launcherBaseWidth - shadowMargin) * _launcherTextScale) + shadowMargin;
+        return ((_launcherBaseWidth - shadowMargin) * _uiScale) + shadowMargin;
     }
 
     private void OnLauncherShadowBorderSizeChanged(object sender, SizeChangedEventArgs e) => UpdateLauncherShadowClip();
