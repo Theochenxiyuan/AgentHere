@@ -71,14 +71,22 @@ internal static partial class WindowPlacementHelper
         var dpi = GetMonitorDpi(monitor);
         var scale = dpi / 96d;
 
+        var workWidth = info.Work.Right - info.Work.Left;
+        var workHeight = info.Work.Bottom - info.Work.Top;
+
         var logicalWidth = window.ActualWidth > 0 ? window.ActualWidth : window.Width;
+        var maxLogicalWidth = workWidth / scale;
+        if (logicalWidth > maxLogicalWidth)
+        {
+            window.Width = maxLogicalWidth;
+            window.UpdateLayout();
+            logicalWidth = window.ActualWidth > 0 ? Math.Min(window.ActualWidth, maxLogicalWidth) : maxLogicalWidth;
+        }
+
         var logicalHeight = window.ActualHeight > 0 ? window.ActualHeight : (double.IsNaN(window.Height) ? 260 : window.Height);
 
         var pixelWidth = Math.Max(1, (int)Math.Round(logicalWidth * scale));
         var pixelHeight = Math.Max(1, (int)Math.Round(logicalHeight * scale));
-
-        var workWidth = info.Work.Right - info.Work.Left;
-        var workHeight = info.Work.Bottom - info.Work.Top;
 
         int x;
         int y;

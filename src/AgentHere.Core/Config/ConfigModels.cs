@@ -267,7 +267,14 @@ public sealed record AppSettings
     public string? ContextMenuTitle { get; init; }
     public string ThemeMode { get; init; } = AppThemeModes.System;
     public string Language { get; init; } = AppLanguageModes.System;
-    public string LauncherPlacementMode { get; init; } = LauncherPlacementModes.AnchorCenter;
+    public string? ContextMenuPlacementMode { get; init; }
+    public string? QuickLaunchPlacementMode { get; init; }
+
+    /// <summary>Single placement setting from v1.0.x; only read to seed the per-entry modes and dropped on save.</summary>
+    public string? LauncherPlacementMode { get; init; }
+    public string LauncherWidth { get; init; } = LauncherWidthModes.Standard;
+    public string LauncherTextSize { get; init; } = LauncherTextSizes.Standard;
+    public int LauncherBackgroundOpacity { get; init; } = LauncherBackgroundOpacityLevels.Default;
     public string TerminalHostMode { get; init; } = TerminalHostModes.Classic;
     public string ClassicTerminalType { get; init; } = ClassicTerminalTypes.WindowsTerminal;
     public string AgentTerminalEnvironment { get; init; } = AgentTerminalEnvironments.Herdr;
@@ -317,6 +324,11 @@ public sealed record AppSettings
 
         return string.IsNullOrWhiteSpace(trimmed) ? null : trimmed;
     }
+
+    public string ResolvePlacementMode(LauncherEntryKind entryKind) =>
+        LauncherPlacementModes.Normalize(entryKind == LauncherEntryKind.QuickLaunch
+            ? QuickLaunchPlacementMode
+            : ContextMenuPlacementMode);
 
     public string? GetTerminalPathOverride(string terminalId)
     {
@@ -464,6 +476,98 @@ public static class LauncherPlacementModes
         }
 
         return AnchorCenter;
+    }
+}
+
+public static class LauncherWidthModes
+{
+    public const string Compact = "compact";
+    public const string Standard = "standard";
+    public const string Wide = "wide";
+    public const string ExtraWide = "extra-wide";
+
+    public const double StandardWindowWidth = 648;
+
+    public static string Normalize(string? value)
+    {
+        if (string.Equals(value, Compact, StringComparison.OrdinalIgnoreCase))
+        {
+            return Compact;
+        }
+
+        if (string.Equals(value, Wide, StringComparison.OrdinalIgnoreCase))
+        {
+            return Wide;
+        }
+
+        if (string.Equals(value, ExtraWide, StringComparison.OrdinalIgnoreCase))
+        {
+            return ExtraWide;
+        }
+
+        return Standard;
+    }
+
+    /// <summary>Unscaled launcher window width in DIPs, including the shadow margin.</summary>
+    public static double GetWindowWidth(string? value) => Normalize(value) switch
+    {
+        Compact => 576,
+        Wide => 760,
+        ExtraWide => 880,
+        _ => StandardWindowWidth,
+    };
+}
+
+public static class LauncherTextSizes
+{
+    public const string Small = "small";
+    public const string Standard = "standard";
+    public const string Large = "large";
+    public const string ExtraLarge = "extra-large";
+
+    public static string Normalize(string? value)
+    {
+        if (string.Equals(value, Small, StringComparison.OrdinalIgnoreCase))
+        {
+            return Small;
+        }
+
+        if (string.Equals(value, Large, StringComparison.OrdinalIgnoreCase))
+        {
+            return Large;
+        }
+
+        if (string.Equals(value, ExtraLarge, StringComparison.OrdinalIgnoreCase))
+        {
+            return ExtraLarge;
+        }
+
+        return Standard;
+    }
+
+    public static double GetScale(string? value) => Normalize(value) switch
+    {
+        Small => 0.9,
+        Large => 1.15,
+        ExtraLarge => 1.3,
+        _ => 1.0,
+    };
+}
+
+public static class LauncherBackgroundOpacityLevels
+{
+    public const int Minimum = 70;
+    public const int Maximum = 100;
+    public const int Default = Maximum;
+
+    public static IReadOnlyList<int> Options { get; } = [100, 95, 90, 85, 80, 70];
+
+    public static int Normalize(int value) => Math.Clamp(value, Minimum, Maximum);
+
+    public static int SnapToOption(int value)
+    {
+        var normalized = Normalize(value);
+        return Options.MinBy(option => Math.Abs(option - normalized));
     }
 }
 

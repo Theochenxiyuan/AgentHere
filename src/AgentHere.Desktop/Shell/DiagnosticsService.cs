@@ -212,7 +212,11 @@ internal static class DiagnosticsReportService
         sb.AppendLine("--- Preferences & Terminal ---");
         sb.AppendLine($"Language: {config.Settings.Language} (effective: {AppLanguageModes.ResolveEffectiveLanguage(config.Settings.Language)})");
         sb.AppendLine($"ThemeMode: {config.Settings.ThemeMode}");
-        sb.AppendLine($"LauncherPlacement: {config.Settings.LauncherPlacementMode}");
+        sb.AppendLine($"ContextMenuPlacement: {config.Settings.ResolvePlacementMode(LauncherEntryKind.ExplorerContextMenu)}");
+        sb.AppendLine($"QuickLaunchPlacement: {config.Settings.ResolvePlacementMode(LauncherEntryKind.QuickLaunch)}");
+        sb.AppendLine($"LauncherWidth: {config.Settings.LauncherWidth}");
+        sb.AppendLine($"LauncherTextSize: {config.Settings.LauncherTextSize}");
+        sb.AppendLine($"LauncherBackgroundOpacity: {config.Settings.LauncherBackgroundOpacity}");
         sb.AppendLine($"GlobalHotkeyEnabled: {config.Settings.GlobalHotkeyEnabled}");
         sb.AppendLine($"GlobalHotkeyGesture: {config.Settings.GlobalHotkeyGesture}");
         sb.AppendLine($"QuickLaunchDefaultDirectory: {DiagnosticsSanitizer.SanitizePath(config.Settings.QuickLaunchDefaultDirectory)}");

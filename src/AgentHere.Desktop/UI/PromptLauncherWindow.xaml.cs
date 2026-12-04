@@ -57,8 +57,10 @@ public partial class PromptLauncherWindow : Window
     private IReadOnlyList<string> _recentDirectoriesSnapshot = [];
     private long _activeSessionId;
     private bool _hideOnDeactivate = true;
-    private string _launcherPlacementMode = LauncherPlacementModes.AnchorCenter;
     private string _nonInteractiveExitBehavior = NonInteractiveExitBehaviors.AlwaysHold;
+    private double _launcherBaseWidth = LauncherWidthModes.StandardWindowWidth;
+    private double _launcherTextScale = 1d;
+    private double _launcherBackgroundOpacity = 1d;
     private bool _isPrewarming;
     private bool _suppressDeactivateHide;
     private long _folderPopupClosedTick;
@@ -120,6 +122,61 @@ public partial class PromptLauncherWindow : Window
         RebuildTargetOptions();
     }
 
+    private void ApplyAppearanceSettings(AppSettings settings)
+    {
+        _launcherBaseWidth = LauncherWidthModes.GetWindowWidth(settings.LauncherWidth);
+        _launcherTextScale = LauncherTextSizes.GetScale(settings.LauncherTextSize);
+        _launcherBackgroundOpacity = LauncherBackgroundOpacityLevels.Normalize(settings.LauncherBackgroundOpacity) / 100d;
+
+        Transform scaleTransform = Transform.Identity;
+        if (Math.Abs(_launcherTextScale - 1d) > 0.001)
+        {
+            var scale = new ScaleTransform(_launcherTextScale, _launcherTextScale);
+            scale.Freeze();
+            scaleTransform = scale;
+        }
+
+        // Popups inherit their placement target's transform, so this also scales every dropdown.
+        LauncherRootGrid.LayoutTransform = scaleTransform;
+
+        Width = GetDesiredWindowWidth();
+        LauncherCardBackground.Opacity = _launcherBackgroundOpacity;
+        UpdateLauncherShadowClip();
+
+        var widthDelta = _launcherBaseWidth - LauncherWidthModes.StandardWindowWidth;
+        FolderPathText.MaxWidth = Math.Max(200, 360 + widthDelta);
+        UpdateBottomBarLayout();
+    }
+
+    private double GetDesiredWindowWidth()
+    {
+        // The root Grid margin (shadow room) sits outside the LayoutTransform, so only the card scales.
+        var shadowMargin = LauncherRootGrid.Margin.Left + LauncherRootGrid.Margin.Right;
+        return ((_launcherBaseWidth - shadowMargin) * _launcherTextScale) + shadowMargin;
+    }
+
+    private void OnLauncherShadowBorderSizeChanged(object sender, SizeChangedEventArgs e) => UpdateLauncherShadowClip();
+
+    private void UpdateLauncherShadowClip()
+    {
+        var width = LauncherShadowBorder.ActualWidth;
+        var height = LauncherShadowBorder.ActualHeight;
+        if (_launcherBackgroundOpacity >= 0.999 || width <= 0 || height <= 0)
+        {
+            LauncherShadowBorder.Clip = null;
+            return;
+        }
+
+        // Keep only the shadow halo outside the card; otherwise it darkens the translucent background.
+        const double shadowPad = 64;
+        var radius = LauncherCardBorder.CornerRadius.TopLeft;
+        var outer = new RectangleGeometry(new Rect(-shadowPad, -shadowPad, width + (shadowPad * 2), height + (shadowPad * 2)));
+        var inner = new RectangleGeometry(new Rect(0, 0, width, height), radius, radius);
+        var clip = new CombinedGeometry(GeometryCombineMode.Exclude, outer, inner);
+        clip.Freeze();
+        LauncherShadowBorder.Clip = clip;
+    }
+
     private void ApplyThemeEffects(bool isDark)
     {
         LauncherShadowEffect.Opacity = isDark ? 0.54 : 0.20;
@@ -179,10 +236,10 @@ public partial class PromptLauncherWindow : Window
 
         _selectedTargetId = preferredId;
         _hideOnDeactivate = config.Settings.HideOnDeactivate;
-        _launcherPlacementMode = LauncherPlacementModes.Normalize(config.Settings.LauncherPlacementMode);
         _nonInteractiveExitBehavior = NonInteractiveExitBehaviors.Normalize(config.Settings.NonInteractiveExitBehavior);
         Topmost = true;
         ShowInTaskbar = false;
+        ApplyAppearanceSettings(config.Settings);
         RebuildTargetOptions();
 
         if (config.Warnings.Count > 0)
@@ -409,13 +466,19 @@ public partial class PromptLauncherWindow : Window
         _suppressDeactivateHide = true;
         try
         {
+            // Placement may have shrunk the window to fit a smaller monitor last time.
+            Width = GetDesiredWindowWidth();
             if (!IsVisible)
             {
                 Show();
             }
 
             UpdateLayout();
-            WindowPlacementHelper.PlaceLauncherWindow(this, cursorPosition, explorerWindowHandle, _launcherPlacementMode);
+            WindowPlacementHelper.PlaceLauncherWindow(
+                this,
+                cursorPosition,
+                explorerWindowHandle,
+                _settings.ResolvePlacementMode(_currentEntryKind));
             WindowPlacementHelper.ForceForeground(this);
             FocusPromptInput();
 
@@ -839,22 +902,28 @@ public partial class PromptLauncherWindow : Window
     {
         var hasModePicker = LaunchModeDropdownButton.Visibility == Visibility.Visible;
         var hasModelPicker = ModelDropdownButton.Visibility == Visibility.Visible;
+        var widthBonus = (_launcherBaseWidth - LauncherWidthModes.StandardWindowWidth) / 4;
 
+        double targetMaxWidth;
+        double modelMaxWidth;
         if (hasModePicker && hasModelPicker)
         {
-            SelectedTargetNameText.MaxWidth = 104;
-            SelectedModelNameText.MaxWidth = 104;
+            targetMaxWidth = 104;
+            modelMaxWidth = 104;
         }
         else if (hasModePicker || hasModelPicker)
         {
-            SelectedTargetNameText.MaxWidth = 140;
-            SelectedModelNameText.MaxWidth = 140;
+            targetMaxWidth = 140;
+            modelMaxWidth = 140;
         }
         else
         {
-            SelectedTargetNameText.MaxWidth = 168;
-            SelectedModelNameText.MaxWidth = 140;
+            targetMaxWidth = 168;
+            modelMaxWidth = 140;
         }
+
+        SelectedTargetNameText.MaxWidth = Math.Max(72, targetMaxWidth + widthBonus);
+        SelectedModelNameText.MaxWidth = Math.Max(72, modelMaxWidth + widthBonus);
     }
 
     private void SelectModel(string? modelId)

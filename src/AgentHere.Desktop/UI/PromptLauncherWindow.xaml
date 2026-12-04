@@ -20,12 +20,13 @@
         Closing="OnWindowClosing">
 
     <!-- Outer margin gives DropShadow room without clipping -->
-    <Grid Margin="18">
-        <Border x:Name="LauncherCardBorder"
+    <Grid x:Name="LauncherRootGrid" Margin="18">
+        <!-- Shadow lives on its own layer so it can be clipped to the outside of the card when the background is translucent -->
+        <Border x:Name="LauncherShadowBorder"
                 Background="{DynamicResource BgSurface}"
-                BorderBrush="{DynamicResource BorderOuter}"
-                BorderThickness="1"
-                CornerRadius="12">
+                CornerRadius="12"
+                IsHitTestVisible="False"
+                SizeChanged="OnLauncherShadowBorderSizeChanged">
             <Border.Effect>
                 <DropShadowEffect x:Name="LauncherShadowEffect"
                                   BlurRadius="26"
@@ -33,7 +34,16 @@
                                   Opacity="0.52"
                                   Color="#000000" />
             </Border.Effect>
-
+        </Border>
+        <Border x:Name="LauncherCardBackground"
+                Background="{DynamicResource BgSurface}"
+                CornerRadius="12"
+                IsHitTestVisible="False" />
+        <Border x:Name="LauncherCardBorder"
+                Background="Transparent"
+                BorderBrush="{DynamicResource BorderOuter}"
+                BorderThickness="1"
+                CornerRadius="12">
             <Grid>
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto" />

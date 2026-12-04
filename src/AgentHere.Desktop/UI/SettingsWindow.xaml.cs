@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using System.ComponentModel;
+using System.Globalization;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using System.Windows;
@@ -61,7 +62,11 @@ public partial class SettingsWindow : Window
     private string? _committedContextMenuTitle;
     private string _selectedThemeMode = AppThemeModes.System;
     private string _selectedLanguageMode = AppLanguageModes.System;
-    private string _selectedLauncherPlacementMode = LauncherPlacementModes.AnchorCenter;
+    private string _selectedContextMenuPlacementMode = LauncherPlacementModes.AnchorCenter;
+    private string _selectedQuickLaunchPlacementMode = LauncherPlacementModes.AnchorCenter;
+    private string _selectedLauncherWidth = LauncherWidthModes.Standard;
+    private string _selectedLauncherTextSize = LauncherTextSizes.Standard;
+    private int _selectedLauncherBackgroundOpacity = LauncherBackgroundOpacityLevels.Default;
     private string _selectedTerminalHostMode = TerminalHostModes.Classic;
     private string _selectedClassicTerminalType = ClassicTerminalTypes.WindowsTerminal;
     private string _selectedAgentTerminalEnvironment = AgentTerminalEnvironments.Herdr;
@@ -305,7 +310,11 @@ public partial class SettingsWindow : Window
             _committedContextMenuTitle = AppSettings.NormalizeContextMenuTitle(snapshot.Settings.ContextMenuTitle);
             _selectedThemeMode = AppThemeModes.Normalize(snapshot.Settings.ThemeMode);
             _selectedLanguageMode = AppLanguageModes.Normalize(snapshot.Settings.Language);
-            _selectedLauncherPlacementMode = LauncherPlacementModes.Normalize(snapshot.Settings.LauncherPlacementMode);
+            _selectedContextMenuPlacementMode = snapshot.Settings.ResolvePlacementMode(LauncherEntryKind.ExplorerContextMenu);
+            _selectedQuickLaunchPlacementMode = snapshot.Settings.ResolvePlacementMode(LauncherEntryKind.QuickLaunch);
+            _selectedLauncherWidth = LauncherWidthModes.Normalize(snapshot.Settings.LauncherWidth);
+            _selectedLauncherTextSize = LauncherTextSizes.Normalize(snapshot.Settings.LauncherTextSize);
+            _selectedLauncherBackgroundOpacity = LauncherBackgroundOpacityLevels.Normalize(snapshot.Settings.LauncherBackgroundOpacity);
             _selectedTerminalHostMode = TerminalHostModes.Normalize(snapshot.Settings.TerminalHostMode);
             _selectedClassicTerminalType = ClassicTerminalTypes.Normalize(snapshot.Settings.ClassicTerminalType);
             _selectedAgentTerminalEnvironment = AgentTerminalEnvironments.Normalize(snapshot.Settings.AgentTerminalEnvironment);
@@ -321,7 +330,19 @@ public partial class SettingsWindow : Window
             ThemeLightRadio.IsChecked = _selectedThemeMode == AppThemeModes.Light;
 
             SelectComboBoxByTag(LanguageComboBox, _selectedLanguageMode);
-            SelectComboBoxByTag(LauncherPlacementComboBox, _selectedLauncherPlacementMode);
+            SelectComboBoxByTag(ContextMenuPlacementComboBox, _selectedContextMenuPlacementMode);
+            SelectComboBoxByTag(QuickLaunchPlacementComboBox, _selectedQuickLaunchPlacementMode);
+            SelectComboBoxByTag(LauncherOpacityComboBox, GetLauncherOpacityComboTag());
+
+            LauncherWidthCompactRadio.IsChecked = _selectedLauncherWidth == LauncherWidthModes.Compact;
+            LauncherWidthStandardRadio.IsChecked = _selectedLauncherWidth == LauncherWidthModes.Standard;
+            LauncherWidthWideRadio.IsChecked = _selectedLauncherWidth == LauncherWidthModes.Wide;
+            LauncherWidthExtraWideRadio.IsChecked = _selectedLauncherWidth == LauncherWidthModes.ExtraWide;
+
+            TextSizeSmallRadio.IsChecked = _selectedLauncherTextSize == LauncherTextSizes.Small;
+            TextSizeStandardRadio.IsChecked = _selectedLauncherTextSize == LauncherTextSizes.Standard;
+            TextSizeLargeRadio.IsChecked = _selectedLauncherTextSize == LauncherTextSizes.Large;
+            TextSizeExtraLargeRadio.IsChecked = _selectedLauncherTextSize == LauncherTextSizes.ExtraLarge;
 
             HostModeClassicRadio.IsChecked = _selectedTerminalHostMode == TerminalHostModes.Classic;
             HostModeAgentEnvRadio.IsChecked = _selectedTerminalHostMode == TerminalHostModes.AgentEnvironment;
@@ -456,7 +477,11 @@ public partial class SettingsWindow : Window
             ContextMenuTitle = _committedContextMenuTitle,
             ThemeMode = _selectedThemeMode,
             Language = _selectedLanguageMode,
-            LauncherPlacementMode = _selectedLauncherPlacementMode,
+            ContextMenuPlacementMode = _selectedContextMenuPlacementMode,
+            QuickLaunchPlacementMode = _selectedQuickLaunchPlacementMode,
+            LauncherWidth = _selectedLauncherWidth,
+            LauncherTextSize = _selectedLauncherTextSize,
+            LauncherBackgroundOpacity = _selectedLauncherBackgroundOpacity,
             TerminalHostMode = _selectedTerminalHostMode,
             ClassicTerminalType = _selectedClassicTerminalType,
             AgentTerminalEnvironment = _selectedAgentTerminalEnvironment,
@@ -862,26 +887,111 @@ public partial class SettingsWindow : Window
 
     private void OnLauncherPlacementSelectionChanged(object sender, SelectionChangedEventArgs e)
     {
-        if (_suppressFormEvents || GetSelectedComboBoxTag(LauncherPlacementComboBox) is not string mode)
+        if (_suppressFormEvents ||
+            sender is not System.Windows.Controls.ComboBox comboBox ||
+            GetSelectedComboBoxTag(comboBox) is not string mode)
         {
             return;
         }
 
+        var isQuickLaunch = ReferenceEquals(comboBox, QuickLaunchPlacementComboBox);
         var normalized = LauncherPlacementModes.Normalize(mode);
-        if (string.Equals(normalized, _selectedLauncherPlacementMode, StringComparison.OrdinalIgnoreCase))
+        var current = isQuickLaunch ? _selectedQuickLaunchPlacementMode : _selectedContextMenuPlacementMode;
+        if (string.Equals(normalized, current, StringComparison.OrdinalIgnoreCase))
         {
             return;
         }
 
-        _selectedLauncherPlacementMode = normalized;
-        var label = _selectedLauncherPlacementMode switch
+        if (isQuickLaunch)
+        {
+            _selectedQuickLaunchPlacementMode = normalized;
+        }
+        else
+        {
+            _selectedContextMenuPlacementMode = normalized;
+        }
+
+        var label = normalized switch
         {
             LauncherPlacementModes.CursorAbove => Loc.Get("Str_Settings_Appearance_Placement_CursorAbove"),
             LauncherPlacementModes.CursorBelow => Loc.Get("Str_Settings_Appearance_Placement_CursorBelow"),
             LauncherPlacementModes.PrimaryCenter => Loc.Get("Str_Settings_Appearance_Placement_PrimaryCenter"),
             _ => Loc.Get("Str_Settings_Appearance_Placement_AnchorCenter"),
         };
-        _ = PersistSettings(Loc.Format("Str_Settings_Status_PlacementChanged", label));
+        var entryTitle = Loc.Get(isQuickLaunch
+            ? "Str_Settings_Launcher_Placement_QuickLaunch_Title"
+            : "Str_Settings_Launcher_Placement_ContextMenu_Title");
+        _ = PersistSettings(Loc.Format("Str_Settings_Status_PlacementChanged", entryTitle, label));
+    }
+
+    private void OnLauncherWidthRadioChecked(object sender, RoutedEventArgs e)
+    {
+        if (_suppressFormEvents || sender is not System.Windows.Controls.RadioButton { Tag: string mode })
+        {
+            return;
+        }
+
+        var normalized = LauncherWidthModes.Normalize(mode);
+        if (string.Equals(normalized, _selectedLauncherWidth, StringComparison.OrdinalIgnoreCase))
+        {
+            return;
+        }
+
+        _selectedLauncherWidth = normalized;
+        var label = _selectedLauncherWidth switch
+        {
+            LauncherWidthModes.Compact => Loc.Get("Str_Settings_Launcher_Width_Compact"),
+            LauncherWidthModes.Wide => Loc.Get("Str_Settings_Launcher_Width_Wide"),
+            LauncherWidthModes.ExtraWide => Loc.Get("Str_Settings_Launcher_Width_ExtraWide"),
+            _ => Loc.Get("Str_Settings_Launcher_Width_Standard"),
+        };
+        _ = PersistSettings(Loc.Format("Str_Settings_Status_LauncherWidthChanged", label));
+    }
+
+    private void OnLauncherTextSizeRadioChecked(object sender, RoutedEventArgs e)
+    {
+        if (_suppressFormEvents || sender is not System.Windows.Controls.RadioButton { Tag: string size })
+        {
+            return;
+        }
+
+        var normalized = LauncherTextSizes.Normalize(size);
+        if (string.Equals(normalized, _selectedLauncherTextSize, StringComparison.OrdinalIgnoreCase))
+        {
+            return;
+        }
+
+        _selectedLauncherTextSize = normalized;
+        var label = _selectedLauncherTextSize switch
+        {
+            LauncherTextSizes.Small => Loc.Get("Str_Settings_Appearance_TextSize_Small"),
+            LauncherTextSizes.Large => Loc.Get("Str_Settings_Appearance_TextSize_Large"),
+            LauncherTextSizes.ExtraLarge => Loc.Get("Str_Settings_Appearance_TextSize_ExtraLarge"),
+            _ => Loc.Get("Str_Settings_Appearance_TextSize_Standard"),
+        };
+        _ = PersistSettings(Loc.Format("Str_Settings_Status_TextSizeChanged", label));
+    }
+
+    private void OnLauncherOpacitySelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (_suppressFormEvents ||
+            GetSelectedComboBoxTag(LauncherOpacityComboBox) is not string tag ||
+            !int.TryParse(tag, NumberStyles.Integer, CultureInfo.InvariantCulture, out var percent))
+        {
+            return;
+        }
+
+        var normalized = LauncherBackgroundOpacityLevels.Normalize(percent);
+        if (normalized == _selectedLauncherBackgroundOpacity)
+        {
+            return;
+        }
+
+        _selectedLauncherBackgroundOpacity = normalized;
+        var label = normalized >= LauncherBackgroundOpacityLevels.Maximum
+            ? Loc.Get("Str_Settings_Appearance_Opacity_Opaque")
+            : $"{normalized}%";
+        _ = PersistSettings(Loc.Format("Str_Settings_Status_BackgroundOpacityChanged", label));
     }
 
     private void OnTerminalHostModeRadioChecked(object sender, RoutedEventArgs e)
@@ -1379,7 +1489,9 @@ public partial class SettingsWindow : Window
         try
         {
             RefreshSingleComboBox(LanguageComboBox, _selectedLanguageMode);
-            RefreshSingleComboBox(LauncherPlacementComboBox, _selectedLauncherPlacementMode);
+            RefreshSingleComboBox(ContextMenuPlacementComboBox, _selectedContextMenuPlacementMode);
+            RefreshSingleComboBox(QuickLaunchPlacementComboBox, _selectedQuickLaunchPlacementMode);
+            RefreshSingleComboBox(LauncherOpacityComboBox, GetLauncherOpacityComboTag());
             RefreshSingleComboBox(ClassicTerminalTypeComboBox, _selectedClassicTerminalType);
             RefreshSingleComboBox(WtWindowBehaviorComboBox, _selectedTerminalWindowBehavior);
             RefreshSingleComboBox(NonInteractiveExitComboBox, _selectedNonInteractiveExitBehavior);
@@ -1391,6 +1503,10 @@ public partial class SettingsWindow : Window
             _suppressFormEvents = false;
         }
     }
+
+    // Hand-edited settings may hold a value between the preset options.
+    private string GetLauncherOpacityComboTag() =>
+        LauncherBackgroundOpacityLevels.SnapToOption(_selectedLauncherBackgroundOpacity).ToString(CultureInfo.InvariantCulture);
 
     private static void RefreshSingleComboBox(System.Windows.Controls.ComboBox comboBox, string tag)
     {

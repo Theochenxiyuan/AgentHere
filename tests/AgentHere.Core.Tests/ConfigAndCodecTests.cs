@@ -343,47 +343,148 @@ public sealed class ConfigAndCodecTests : IDisposable
     {
         var store = new LauncherConfigStore(_tempDir, new WindowsCommandShimResolver(new FakeEnv()));
 
-        var savedCursorAbove = store.SaveAll(
+        var defaults = store.Load();
+        Assert.Equal(LauncherPlacementModes.AnchorCenter, defaults.Settings.ResolvePlacementMode(LauncherEntryKind.ExplorerContextMenu));
+        Assert.Equal(LauncherPlacementModes.AnchorCenter, defaults.Settings.ResolvePlacementMode(LauncherEntryKind.QuickLaunch));
+
+        var saved = store.SaveAll(
             DefaultConfigFactory.CreateDefaultTemplates(),
             DefaultConfigFactory.CreateDefaultSettings() with
             {
                 TerminalWindowBehavior = TerminalWindowBehaviors.NewWindow,
-                LauncherPlacementMode = LauncherPlacementModes.CursorAbove,
+                ContextMenuPlacementMode = LauncherPlacementModes.CursorBelow,
+                QuickLaunchPlacementMode = LauncherPlacementModes.PrimaryCenter,
             });
-        Assert.Equal(TerminalWindowBehaviors.NewWindow, savedCursorAbove.Settings.TerminalWindowBehavior);
-        Assert.Equal(LauncherPlacementModes.CursorAbove, savedCursorAbove.Settings.LauncherPlacementMode);
+        Assert.Equal(TerminalWindowBehaviors.NewWindow, saved.Settings.TerminalWindowBehavior);
+        Assert.Equal(LauncherPlacementModes.CursorBelow, saved.Settings.ResolvePlacementMode(LauncherEntryKind.ExplorerContextMenu));
+        Assert.Equal(LauncherPlacementModes.PrimaryCenter, saved.Settings.ResolvePlacementMode(LauncherEntryKind.QuickLaunch));
 
-        var savedCursorBelow = store.SaveAll(
-            DefaultConfigFactory.CreateDefaultTemplates(),
-            DefaultConfigFactory.CreateDefaultSettings() with
-            {
-                TerminalWindowBehavior = TerminalWindowBehaviors.NewWindow,
-                LauncherPlacementMode = LauncherPlacementModes.CursorBelow,
-            });
-        Assert.Equal(LauncherPlacementModes.CursorBelow, savedCursorBelow.Settings.LauncherPlacementMode);
-
-        var savedSplitAndPrimary = store.SaveAll(
+        var savedSplit = store.SaveAll(
             DefaultConfigFactory.CreateDefaultTemplates(),
             DefaultConfigFactory.CreateDefaultSettings() with
             {
                 TerminalWindowBehavior = TerminalWindowBehaviors.SplitPane,
-                LauncherPlacementMode = LauncherPlacementModes.PrimaryCenter,
+                ContextMenuPlacementMode = LauncherPlacementModes.CursorAbove,
             });
-        Assert.Equal(TerminalWindowBehaviors.SplitPane, savedSplitAndPrimary.Settings.TerminalWindowBehavior);
-        Assert.Equal(LauncherPlacementModes.PrimaryCenter, savedSplitAndPrimary.Settings.LauncherPlacementMode);
+        Assert.Equal(TerminalWindowBehaviors.SplitPane, savedSplit.Settings.TerminalWindowBehavior);
+        Assert.Equal(LauncherPlacementModes.CursorAbove, savedSplit.Settings.ContextMenuPlacementMode);
 
         File.WriteAllText(
             Path.Combine(_tempDir, LauncherConfigStore.SettingsFileName),
             """
             {
               "terminalWindowBehavior": "unknown-mode",
-              "launcherPlacementMode": "near-cursor"
+              "contextMenuPlacementMode": "near-cursor",
+              "quickLaunchPlacementMode": "CURSOR-BELOW"
             }
             """);
         var normalized = store.Load();
         Assert.Equal(TerminalWindowBehaviors.NewTab, normalized.Settings.TerminalWindowBehavior);
-        Assert.Equal(LauncherPlacementModes.AnchorCenter, normalized.Settings.LauncherPlacementMode);
+        Assert.Equal(LauncherPlacementModes.AnchorCenter, normalized.Settings.ContextMenuPlacementMode);
+        Assert.Equal(LauncherPlacementModes.CursorBelow, normalized.Settings.QuickLaunchPlacementMode);
     }
+
+    [Fact]
+    public void ConfigStore_MigratesLegacyLauncherPlacementToBothEntries()
+    {
+        var store = new LauncherConfigStore(_tempDir, new WindowsCommandShimResolver(new FakeEnv()));
+        var settingsPath = Path.Combine(_tempDir, LauncherConfigStore.SettingsFileName);
+        Directory.CreateDirectory(_tempDir);
+
+        File.WriteAllText(settingsPath, """{ "launcherPlacementMode": "cursor-above" }""");
+        var legacy = store.Load();
+        Assert.Equal(LauncherPlacementModes.CursorAbove, legacy.Settings.ContextMenuPlacementMode);
+        Assert.Equal(LauncherPlacementModes.CursorAbove, legacy.Settings.QuickLaunchPlacementMode);
+        Assert.Null(legacy.Settings.LauncherPlacementMode);
+
+        File.WriteAllText(
+            settingsPath,
+            """
+            {
+              "launcherPlacementMode": "cursor-above",
+              "quickLaunchPlacementMode": "primary-center"
+            }
+            """);
+        var mixed = store.Load();
+        Assert.Equal(LauncherPlacementModes.CursorAbove, mixed.Settings.ContextMenuPlacementMode);
+        Assert.Equal(LauncherPlacementModes.PrimaryCenter, mixed.Settings.QuickLaunchPlacementMode);
+
+        store.SaveAll(DefaultConfigFactory.CreateDefaultTemplates(), mixed.Settings);
+        var savedJson = File.ReadAllText(settingsPath);
+        Assert.DoesNotContain("launcherPlacementMode", savedJson, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("\"contextMenuPlacementMode\": \"cursor-above\"", savedJson, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void ConfigStore_PersistsAndNormalizesLauncherAppearanceSettings()
+    {
+        var store = new LauncherConfigStore(_tempDir, new WindowsCommandShimResolver(new FakeEnv()));
+
+        var defaults = store.Load();
+        Assert.Equal(LauncherWidthModes.Standard, defaults.Settings.LauncherWidth);
+        Assert.Equal(LauncherTextSizes.Standard, defaults.Settings.LauncherTextSize);
+        Assert.Equal(100, defaults.Settings.LauncherBackgroundOpacity);
+
+        var saved = store.SaveAll(
+            DefaultConfigFactory.CreateDefaultTemplates(),
+            DefaultConfigFactory.CreateDefaultSettings() with
+            {
+                LauncherWidth = LauncherWidthModes.ExtraWide,
+                LauncherTextSize = LauncherTextSizes.Large,
+                LauncherBackgroundOpacity = 85,
+            });
+        Assert.Equal(LauncherWidthModes.ExtraWide, saved.Settings.LauncherWidth);
+        Assert.Equal(LauncherTextSizes.Large, saved.Settings.LauncherTextSize);
+        Assert.Equal(85, saved.Settings.LauncherBackgroundOpacity);
+
+        File.WriteAllText(
+            Path.Combine(_tempDir, LauncherConfigStore.SettingsFileName),
+            """
+            {
+              "launcherWidth": "WIDE",
+              "launcherTextSize": "huge",
+              "launcherBackgroundOpacity": 12
+            }
+            """);
+        var normalized = store.Load();
+        Assert.Equal(LauncherWidthModes.Wide, normalized.Settings.LauncherWidth);
+        Assert.Equal(LauncherTextSizes.Standard, normalized.Settings.LauncherTextSize);
+        Assert.Equal(LauncherBackgroundOpacityLevels.Minimum, normalized.Settings.LauncherBackgroundOpacity);
+
+        File.WriteAllText(
+            Path.Combine(_tempDir, LauncherConfigStore.SettingsFileName),
+            """{ "launcherBackgroundOpacity": 250 }""");
+        Assert.Equal(LauncherBackgroundOpacityLevels.Maximum, store.Load().Settings.LauncherBackgroundOpacity);
+    }
+
+    [Theory]
+    [InlineData(LauncherWidthModes.Compact, 576)]
+    [InlineData(LauncherWidthModes.Standard, 648)]
+    [InlineData(LauncherWidthModes.Wide, 760)]
+    [InlineData(LauncherWidthModes.ExtraWide, 880)]
+    [InlineData("unknown", 648)]
+    [InlineData(null, 648)]
+    public void LauncherWidthModes_MapToWindowWidth(string? mode, double expected) =>
+        Assert.Equal(expected, LauncherWidthModes.GetWindowWidth(mode));
+
+    [Theory]
+    [InlineData(LauncherTextSizes.Small, 0.9)]
+    [InlineData(LauncherTextSizes.Standard, 1.0)]
+    [InlineData(LauncherTextSizes.Large, 1.15)]
+    [InlineData(LauncherTextSizes.ExtraLarge, 1.3)]
+    [InlineData("tiny", 1.0)]
+    public void LauncherTextSizes_MapToScale(string? size, double expected) =>
+        Assert.Equal(expected, LauncherTextSizes.GetScale(size));
+
+    [Theory]
+    [InlineData(100, 100)]
+    [InlineData(93, 95)]
+    [InlineData(87, 85)]
+    [InlineData(76, 80)]
+    [InlineData(74, 70)]
+    [InlineData(10, 70)]
+    public void LauncherBackgroundOpacityLevels_SnapToNearestOption(int value, int expected) =>
+        Assert.Equal(expected, LauncherBackgroundOpacityLevels.SnapToOption(value));
 
     [Fact]
     public void ConfigStore_CustomTargetsEscapeHatch_AppendsAndHandlesCorruptJson()

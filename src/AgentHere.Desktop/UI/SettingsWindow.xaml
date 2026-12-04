@@ -1203,7 +1203,7 @@
                     <TextBlock Style="{StaticResource SettingsSectionLabelStyle}"
                                Text="{DynamicResource Str_Settings_Launcher_Section_Window}" />
 
-                    <!-- Launcher Placement Card -->
+                    <!-- Launcher Width Card -->
                     <Border Background="{DynamicResource BgElevated}"
                             BorderBrush="{DynamicResource BorderSubtle}"
                             BorderThickness="1"
@@ -1217,36 +1217,142 @@
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
                             <StackPanel Grid.Column="0" VerticalAlignment="Center">
-                                <TextBlock Text="{DynamicResource Str_Settings_Appearance_Placement_Title}"
+                                <TextBlock Text="{DynamicResource Str_Settings_Launcher_Width_Title}"
                                            FontSize="13"
                                            FontWeight="Medium"
                                            Foreground="{DynamicResource TextPrimary}" />
-                                <TextBlock Text="{DynamicResource Str_Settings_Appearance_Placement_Desc}"
+                                <TextBlock Text="{DynamicResource Str_Settings_Launcher_Width_Desc}"
                                            Foreground="{DynamicResource TextSecondary}"
                                            FontSize="12"
                                            TextWrapping="Wrap"
                                            Margin="0,3,0,0" />
                             </StackPanel>
-                            <ComboBox x:Name="LauncherPlacementComboBox"
-                                      Grid.Column="2"
-                                      Style="{StaticResource SettingsComboBoxStyle}"
-                                      HorizontalAlignment="Right"
-                                      VerticalAlignment="Center"
-                                      SelectionChanged="OnLauncherPlacementSelectionChanged">
-                                <ComboBoxItem Tag="anchor-center"
-                                              Content="{DynamicResource Str_Settings_Appearance_Placement_AnchorCenter}"
-                                              ToolTip="{DynamicResource Str_Settings_Appearance_Placement_AnchorCenterToolTip}" />
-                                <ComboBoxItem Tag="cursor-above"
-                                              Content="{DynamicResource Str_Settings_Appearance_Placement_CursorAbove}"
-                                              ToolTip="{DynamicResource Str_Settings_Appearance_Placement_CursorAboveToolTip}" />
-                                <ComboBoxItem Tag="cursor-below"
-                                              Content="{DynamicResource Str_Settings_Appearance_Placement_CursorBelow}"
-                                              ToolTip="{DynamicResource Str_Settings_Appearance_Placement_CursorBelowToolTip}" />
-                                <ComboBoxItem Tag="primary-center"
-                                              Content="{DynamicResource Str_Settings_Appearance_Placement_PrimaryCenter}"
-                                              ToolTip="{DynamicResource Str_Settings_Appearance_Placement_PrimaryCenterToolTip}" />
-                            </ComboBox>
+                            <Border Grid.Column="2"
+                                    HorizontalAlignment="Right"
+                                    VerticalAlignment="Center"
+                                    Background="{DynamicResource BgSegmentTrack}"
+                                    BorderBrush="{DynamicResource BorderSubtle}"
+                                    BorderThickness="1"
+                                    CornerRadius="7"
+                                    Padding="2">
+                                <StackPanel Orientation="Horizontal">
+                                    <RadioButton x:Name="LauncherWidthCompactRadio"
+                                                 GroupName="LauncherWidthGroup"
+                                                 Style="{StaticResource SegmentedRadioStyle}"
+                                                 Content="{DynamicResource Str_Settings_Launcher_Width_Compact}"
+                                                 Tag="compact"
+                                                 Checked="OnLauncherWidthRadioChecked" />
+                                    <RadioButton x:Name="LauncherWidthStandardRadio"
+                                                 GroupName="LauncherWidthGroup"
+                                                 Style="{StaticResource SegmentedRadioStyle}"
+                                                 Content="{DynamicResource Str_Settings_Launcher_Width_Standard}"
+                                                 Tag="standard"
+                                                 Checked="OnLauncherWidthRadioChecked" />
+                                    <RadioButton x:Name="LauncherWidthWideRadio"
+                                                 GroupName="LauncherWidthGroup"
+                                                 Style="{StaticResource SegmentedRadioStyle}"
+                                                 Content="{DynamicResource Str_Settings_Launcher_Width_Wide}"
+                                                 Tag="wide"
+                                                 Checked="OnLauncherWidthRadioChecked" />
+                                    <RadioButton x:Name="LauncherWidthExtraWideRadio"
+                                                 GroupName="LauncherWidthGroup"
+                                                 Style="{StaticResource SegmentedRadioStyle}"
+                                                 Content="{DynamicResource Str_Settings_Launcher_Width_ExtraWide}"
+                                                 Tag="extra-wide"
+                                                 Checked="OnLauncherWidthRadioChecked" />
+                                </StackPanel>
+                            </Border>
                         </Grid>
+                    </Border>
+
+                    <!-- Per-Entry Launcher Placement Card -->
+                    <Border Background="{DynamicResource BgElevated}"
+                            BorderBrush="{DynamicResource BorderSubtle}"
+                            BorderThickness="1"
+                            CornerRadius="8"
+                            Padding="16,13"
+                            Margin="0,0,0,10">
+                        <StackPanel>
+                            <Grid Margin="0,0,0,10">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="16" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                                    <TextBlock Text="{DynamicResource Str_Settings_Launcher_Placement_ContextMenu_Title}"
+                                               FontSize="13"
+                                               FontWeight="Medium"
+                                               Foreground="{DynamicResource TextPrimary}" />
+                                    <TextBlock Text="{DynamicResource Str_Settings_Launcher_Placement_ContextMenu_Desc}"
+                                               Foreground="{DynamicResource TextSecondary}"
+                                               FontSize="12"
+                                               TextWrapping="Wrap"
+                                               Margin="0,3,0,0" />
+                                </StackPanel>
+                                <ComboBox x:Name="ContextMenuPlacementComboBox"
+                                          Grid.Column="2"
+                                          Style="{StaticResource SettingsComboBoxStyle}"
+                                          HorizontalAlignment="Right"
+                                          VerticalAlignment="Center"
+                                          SelectionChanged="OnLauncherPlacementSelectionChanged">
+                                    <ComboBoxItem Tag="anchor-center"
+                                                  Content="{DynamicResource Str_Settings_Appearance_Placement_AnchorCenter}"
+                                                  ToolTip="{DynamicResource Str_Settings_Appearance_Placement_AnchorCenterToolTip}" />
+                                    <ComboBoxItem Tag="cursor-above"
+                                                  Content="{DynamicResource Str_Settings_Appearance_Placement_CursorAbove}"
+                                                  ToolTip="{DynamicResource Str_Settings_Appearance_Placement_CursorAboveToolTip}" />
+                                    <ComboBoxItem Tag="cursor-below"
+                                                  Content="{DynamicResource Str_Settings_Appearance_Placement_CursorBelow}"
+                                                  ToolTip="{DynamicResource Str_Settings_Appearance_Placement_CursorBelowToolTip}" />
+                                    <ComboBoxItem Tag="primary-center"
+                                                  Content="{DynamicResource Str_Settings_Appearance_Placement_PrimaryCenter}"
+                                                  ToolTip="{DynamicResource Str_Settings_Appearance_Placement_PrimaryCenterToolTip}" />
+                                </ComboBox>
+                            </Grid>
+
+                            <Border Height="1"
+                                    Background="{DynamicResource DividerBrush}"
+                                    Margin="0,0,0,10" />
+
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="16" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                                    <TextBlock Text="{DynamicResource Str_Settings_Launcher_Placement_QuickLaunch_Title}"
+                                               FontSize="13"
+                                               FontWeight="Medium"
+                                               Foreground="{DynamicResource TextPrimary}" />
+                                    <TextBlock Text="{DynamicResource Str_Settings_Launcher_Placement_QuickLaunch_Desc}"
+                                               Foreground="{DynamicResource TextSecondary}"
+                                               FontSize="12"
+                                               TextWrapping="Wrap"
+                                               Margin="0,3,0,0" />
+                                </StackPanel>
+                                <ComboBox x:Name="QuickLaunchPlacementComboBox"
+                                          Grid.Column="2"
+                                          Style="{StaticResource SettingsComboBoxStyle}"
+                                          HorizontalAlignment="Right"
+                                          VerticalAlignment="Center"
+                                          SelectionChanged="OnLauncherPlacementSelectionChanged">
+                                    <ComboBoxItem Tag="anchor-center"
+                                                  Content="{DynamicResource Str_Settings_Appearance_Placement_AnchorCenter}"
+                                                  ToolTip="{DynamicResource Str_Settings_Appearance_Placement_AnchorCenterToolTip}" />
+                                    <ComboBoxItem Tag="cursor-above"
+                                                  Content="{DynamicResource Str_Settings_Appearance_Placement_CursorAbove}"
+                                                  ToolTip="{DynamicResource Str_Settings_Appearance_Placement_CursorAboveToolTip}" />
+                                    <ComboBoxItem Tag="cursor-below"
+                                                  Content="{DynamicResource Str_Settings_Appearance_Placement_CursorBelow}"
+                                                  ToolTip="{DynamicResource Str_Settings_Appearance_Placement_CursorBelowToolTip}" />
+                                    <ComboBoxItem Tag="primary-center"
+                                                  Content="{DynamicResource Str_Settings_Appearance_Placement_PrimaryCenter}"
+                                                  ToolTip="{DynamicResource Str_Settings_Appearance_Placement_PrimaryCenterToolTip}" />
+                                </ComboBox>
+                            </Grid>
+                        </StackPanel>
                     </Border>
 
                     <!-- Hide On Deactivate Card -->
@@ -1744,6 +1850,109 @@
                                                  Checked="OnThemeRadioChecked" />
                                 </StackPanel>
                             </Border>
+                        </Grid>
+                    </Border>
+
+                    <!-- Launcher Text Size Card -->
+                    <Border Background="{DynamicResource BgElevated}"
+                            BorderBrush="{DynamicResource BorderSubtle}"
+                            BorderThickness="1"
+                            CornerRadius="8"
+                            Padding="16,13"
+                            Margin="0,10,0,0">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="16" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                                <TextBlock Text="{DynamicResource Str_Settings_Appearance_TextSize_Title}"
+                                           FontSize="13"
+                                           FontWeight="Medium"
+                                           Foreground="{DynamicResource TextPrimary}" />
+                                <TextBlock Text="{DynamicResource Str_Settings_Appearance_TextSize_Desc}"
+                                           Foreground="{DynamicResource TextSecondary}"
+                                           FontSize="12"
+                                           TextWrapping="Wrap"
+                                           Margin="0,3,0,0" />
+                            </StackPanel>
+                            <Border Grid.Column="2"
+                                    HorizontalAlignment="Right"
+                                    VerticalAlignment="Center"
+                                    Background="{DynamicResource BgSegmentTrack}"
+                                    BorderBrush="{DynamicResource BorderSubtle}"
+                                    BorderThickness="1"
+                                    CornerRadius="7"
+                                    Padding="2">
+                                <StackPanel Orientation="Horizontal">
+                                    <RadioButton x:Name="TextSizeSmallRadio"
+                                                 GroupName="LauncherTextSizeGroup"
+                                                 Style="{StaticResource SegmentedRadioStyle}"
+                                                 Content="{DynamicResource Str_Settings_Appearance_TextSize_Small}"
+                                                 Tag="small"
+                                                 Checked="OnLauncherTextSizeRadioChecked" />
+                                    <RadioButton x:Name="TextSizeStandardRadio"
+                                                 GroupName="LauncherTextSizeGroup"
+                                                 Style="{StaticResource SegmentedRadioStyle}"
+                                                 Content="{DynamicResource Str_Settings_Appearance_TextSize_Standard}"
+                                                 Tag="standard"
+                                                 Checked="OnLauncherTextSizeRadioChecked" />
+                                    <RadioButton x:Name="TextSizeLargeRadio"
+                                                 GroupName="LauncherTextSizeGroup"
+                                                 Style="{StaticResource SegmentedRadioStyle}"
+                                                 Content="{DynamicResource Str_Settings_Appearance_TextSize_Large}"
+                                                 Tag="large"
+                                                 Checked="OnLauncherTextSizeRadioChecked" />
+                                    <RadioButton x:Name="TextSizeExtraLargeRadio"
+                                                 GroupName="LauncherTextSizeGroup"
+                                                 Style="{StaticResource SegmentedRadioStyle}"
+                                                 Content="{DynamicResource Str_Settings_Appearance_TextSize_ExtraLarge}"
+                                                 Tag="extra-large"
+                                                 Checked="OnLauncherTextSizeRadioChecked" />
+                                </StackPanel>
+                            </Border>
+                        </Grid>
+                    </Border>
+
+                    <!-- Launcher Background Opacity Card -->
+                    <Border Background="{DynamicResource BgElevated}"
+                            BorderBrush="{DynamicResource BorderSubtle}"
+                            BorderThickness="1"
+                            CornerRadius="8"
+                            Padding="16,13"
+                            Margin="0,10,0,0">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="16" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                                <TextBlock Text="{DynamicResource Str_Settings_Appearance_Opacity_Title}"
+                                           FontSize="13"
+                                           FontWeight="Medium"
+                                           Foreground="{DynamicResource TextPrimary}" />
+                                <TextBlock Text="{DynamicResource Str_Settings_Appearance_Opacity_Desc}"
+                                           Foreground="{DynamicResource TextSecondary}"
+                                           FontSize="12"
+                                           TextWrapping="Wrap"
+                                           Margin="0,3,0,0" />
+                            </StackPanel>
+                            <ComboBox x:Name="LauncherOpacityComboBox"
+                                      Grid.Column="2"
+                                      Style="{StaticResource SettingsComboBoxStyle}"
+                                      HorizontalAlignment="Right"
+                                      VerticalAlignment="Center"
+                                      SelectionChanged="OnLauncherOpacitySelectionChanged">
+                                <ComboBoxItem Tag="100"
+                                              Content="{DynamicResource Str_Settings_Appearance_Opacity_Opaque}" />
+                                <ComboBoxItem Tag="95" Content="95%" />
+                                <ComboBoxItem Tag="90" Content="90%" />
+                                <ComboBoxItem Tag="85" Content="85%" />
+                                <ComboBoxItem Tag="80" Content="80%" />
+                                <ComboBoxItem Tag="70" Content="70%" />
+                            </ComboBox>
                         </Grid>
                     </Border>
                     </StackPanel>
