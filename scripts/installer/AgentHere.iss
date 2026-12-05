@@ -76,7 +76,7 @@ Filename: "{app}\AgentHere.Desktop.exe"; Parameters: "--background --after-updat
 
 [UninstallRun]
 Filename: "{sys}\taskkill.exe"; Parameters: "/F /IM AgentHere.Desktop.exe"; Flags: runhidden waituntilterminated; RunOnceId: "KillAgentHere"
-Filename: "{app}\AgentHere.Desktop.exe"; Parameters: "--unregister-explorer"; Flags: runhidden waituntilterminated runasoriginaluser; RunOnceId: "UnregisterAgentHere"
+Filename: "{app}\AgentHere.Desktop.exe"; Parameters: "--unregister-explorer"; Flags: runhidden waituntilterminated; RunOnceId: "UnregisterAgentHere"
 #if SignerThumbprint != ""
 Filename: "{sys}\certutil.exe"; Parameters: "-delstore TrustedPeople {#SignerThumbprint}"; Flags: runhidden waituntilterminated; RunOnceId: "RemoveAgentHereCertificate"; MinVersion: 10.0.22000
 #endif
