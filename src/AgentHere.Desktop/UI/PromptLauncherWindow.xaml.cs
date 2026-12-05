@@ -50,6 +50,9 @@ public partial class PromptLauncherWindow : Window
     private double _launcherBackgroundOpacity = 1d;
     private bool _isPrewarming;
     private bool _suppressDeactivateHide;
+    private ScreenPixelRect? _lastSubmitCardBounds;
+
+    internal event Action? LauncherAppearing;
 
     internal PromptLauncherWindow(
         ThemeManager themeManager,
@@ -123,6 +126,13 @@ public partial class PromptLauncherWindow : Window
     public bool AllowClose { get; set; }
 
     public string WorkingDirectory => _workingDirectory;
+
+    internal ScreenPixelRect? ConsumeLastSubmitCardBounds()
+    {
+        var bounds = _lastSubmitCardBounds;
+        _lastSubmitCardBounds = null;
+        return bounds;
+    }
 
     private void OnThemeChanged(bool isDark) => ApplyThemeEffects(isDark);
 
@@ -381,6 +391,7 @@ public partial class PromptLauncherWindow : Window
 
     private void ShowAndFocus(ScreenPoint? cursorPosition, long explorerWindowHandle)
     {
+        LauncherAppearing?.Invoke();
         _suppressDeactivateHide = true;
         try
         {
@@ -497,6 +508,9 @@ public partial class PromptLauncherWindow : Window
             SelectedText: CapsulesBar.GetSelectedText());
 
         var isUnboundWorkspace = _isUnboundWorkspace;
+        _lastSubmitCardBounds = WindowPlacementHelper.TryGetElementScreenBounds(LauncherCardBorder, out var cardBounds)
+            ? cardBounds
+            : null;
         HideLauncher();
         _ = ExecuteLaunchAsync(target, payload, isUnboundWorkspace);
     }

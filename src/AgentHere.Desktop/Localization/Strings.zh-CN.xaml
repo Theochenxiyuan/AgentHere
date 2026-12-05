@@ -68,6 +68,8 @@
     <sys:String x:Key="Str_Launcher_OpenOnlyToolTip_Prefill">打开目标并预填当前内容，不自动发送 (Enter)</sys:String>
     <sys:String x:Key="Str_Launcher_OpenOnlyToolTip_Clipboard">打开目标并将当前内容复制到剪贴板，不自动发送 (Enter)</sys:String>
     <sys:String x:Key="Str_Launcher_OpenOnlyToolTip_Direct">在当前目录直接打开目标 (Enter)</sys:String>
+    <sys:String x:Key="Str_Launcher_ClipboardCopied">已将内容复制到剪贴板</sys:String>
+    <sys:String x:Key="Str_Launcher_ClipboardCopyFailed">未能复制到剪贴板</sys:String>
 
     <!-- Settings Window: Navigation & Chrome -->
     <sys:String x:Key="Str_Settings_WindowTitle">AgentHere — 设置</sys:String>

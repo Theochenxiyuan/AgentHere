@@ -68,6 +68,8 @@
     <sys:String x:Key="Str_Launcher_OpenOnlyToolTip_Prefill">Open target and prefill prompt without sending (Enter)</sys:String>
     <sys:String x:Key="Str_Launcher_OpenOnlyToolTip_Clipboard">Open target and copy prompt to clipboard without sending (Enter)</sys:String>
     <sys:String x:Key="Str_Launcher_OpenOnlyToolTip_Direct">Open target directly in the current directory (Enter)</sys:String>
+    <sys:String x:Key="Str_Launcher_ClipboardCopied">Copied content to clipboard</sys:String>
+    <sys:String x:Key="Str_Launcher_ClipboardCopyFailed">Couldn't copy to clipboard</sys:String>
 
     <!-- Settings Window: Navigation & Chrome -->
     <sys:String x:Key="Str_Settings_WindowTitle">AgentHere — Settings</sys:String>

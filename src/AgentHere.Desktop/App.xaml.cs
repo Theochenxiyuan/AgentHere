@@ -8,6 +8,7 @@ using AgentHere.Desktop.Execution;
 using AgentHere.Desktop.Localization;
 using AgentHere.Desktop.Shell;
 using AgentHere.Desktop.UI;
+using AgentHere.Desktop.UI.Launcher;
 using AgentHere.Desktop.UI.Settings;
 
 namespace AgentHere.Desktop;
@@ -21,6 +22,8 @@ public partial class App : System.Windows.Application
     private QuickLaunchCoordinator? _quickLaunchCoordinator;
     private TrayIconController? _trayIcon;
     private PromptLauncherWindow? _launcherWindow;
+    private ClipboardToastWindow? _clipboardToastWindow;
+    private ScreenPixelRect? _activeClipboardToastAnchor;
     private SettingsWindow? _settingsWindow;
     private AppConfigCoordinator? _configCoordinator;
     private TargetProber? _targetProber;
@@ -126,6 +129,9 @@ public partial class App : System.Windows.Application
             _uiScaleManager = new UiScaleManager();
             _uiScaleManager.Apply(config.Settings.UiScale);
 
+            _clipboardToastWindow = new ClipboardToastWindow(_themeManager, _uiScaleManager);
+            _launchRouter.ClipboardCopyCompleted += OnClipboardCopyCompleted;
+
             AutoStartRegistration.Sync(config.Settings.AutoStart);
             ContextMenuTitleRegistration.Sync(config.Settings.ContextMenuTitle);
 
@@ -133,7 +139,7 @@ public partial class App : System.Windows.Application
                 themeManager: _themeManager,
                 languageManager: _languageManager,
                 history: _promptHistory,
-                onLaunch: HandleLaunchAsync,
+                onLaunch: HandleLauncherSubmitAsync,
                 onTargetChanged: _configCoordinator.HandleTargetChanged,
                 onModelChanged: _configCoordinator.HandleModelChanged,
                 onLaunchModeChanged: _configCoordinator.HandleLaunchModeChanged,
@@ -141,6 +147,7 @@ public partial class App : System.Windows.Application
                 onOpenSettings: OpenSettingsAfterMenuHidden,
                 onOpenHistory: OpenHistoryAfterMenuHidden,
                 onExitApp: ExitApplication);
+            _launcherWindow.LauncherAppearing += () => _clipboardToastWindow?.HideImmediate();
             _launcherWindow.ApplyConfig(config);
             _launcherWindow.PrewarmHidden();
 
@@ -202,10 +209,21 @@ public partial class App : System.Windows.Application
         _activationServer?.Dispose();
         _trayIcon?.Dispose();
         _settingsWindow?.Close();
+        if (_clipboardToastWindow is not null)
+        {
+            _clipboardToastWindow.AllowClose = true;
+            _clipboardToastWindow.Close();
+        }
+
         if (_launcherWindow is not null)
         {
             _launcherWindow.AllowClose = true;
             _launcherWindow.Close();
+        }
+
+        if (_launchRouter is not null)
+        {
+            _launchRouter.ClipboardCopyCompleted -= OnClipboardCopyCompleted;
         }
 
         _instanceMutex?.Dispose();
@@ -213,6 +231,53 @@ public partial class App : System.Windows.Application
         _modelDiscoveryService?.Dispose();
         _themeManager?.Dispose();
         base.OnExit(e);
+    }
+
+    private async Task HandleLauncherSubmitAsync(TargetProfile target, InvocationPayload payload, bool isUnboundWorkspace)
+    {
+        _activeClipboardToastAnchor = _launcherWindow?.ConsumeLastSubmitCardBounds();
+        try
+        {
+            await HandleLaunchAsync(target, payload, isUnboundWorkspace);
+        }
+        finally
+        {
+            _activeClipboardToastAnchor = null;
+        }
+    }
+
+    private async Task HandleHistoryLaunchAsync(TargetProfile target, InvocationPayload payload, bool isUnboundWorkspace)
+    {
+        _activeClipboardToastAnchor = _settingsWindow is { IsVisible: true } &&
+            WindowPlacementHelper.TryGetWindowScreenBounds(_settingsWindow, out var bounds)
+            ? bounds
+            : null;
+        try
+        {
+            await HandleLaunchAsync(target, payload, isUnboundWorkspace);
+        }
+        finally
+        {
+            _activeClipboardToastAnchor = null;
+        }
+    }
+
+    private void OnClipboardCopyCompleted(bool succeeded)
+    {
+        if (_clipboardToastWindow is null)
+        {
+            return;
+        }
+
+        var anchor = _activeClipboardToastAnchor;
+        if (Dispatcher.CheckAccess())
+        {
+            _clipboardToastWindow.ShowCopyResult(succeeded, anchor);
+        }
+        else
+        {
+            _ = Dispatcher.InvokeAsync(() => _clipboardToastWindow.ShowCopyResult(succeeded, anchor));
+        }
     }
 
     private Task HandleLaunchAsync(TargetProfile target, InvocationPayload payload, bool isUnboundWorkspace) =>
@@ -333,7 +398,7 @@ public partial class App : System.Windows.Application
             promptHistory: new PromptHistoryBindings(
                 Store: _promptHistory!,
                 GetTargets: () => _configCoordinator?.Current?.Targets ?? config.Targets,
-                Launch: HandleLaunchAsync,
+                Launch: HandleHistoryLaunchAsync,
                 EditInLauncher: entry => _launcherWindow?.ShowWithHistoryEntry(entry),
                 HasUnsentLauncherText: () => _launcherWindow?.HasUnsentPromptText == true),
             initialTabIndex: initialTabIndex,

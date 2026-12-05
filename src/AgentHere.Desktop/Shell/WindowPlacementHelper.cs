@@ -7,6 +7,12 @@ using AgentHere.Core.Config;
 
 namespace AgentHere.Desktop.Shell;
 
+internal readonly record struct ScreenPixelRect(int Left, int Top, int Right, int Bottom)
+{
+    public int CenterX => Left + ((Right - Left) / 2);
+    public int CenterY => Top + ((Bottom - Top) / 2);
+}
+
 internal static partial class WindowPlacementHelper
 {
     private const uint MonitorDefaultToPrimary = 0x00000001;
@@ -173,6 +179,103 @@ internal static partial class WindowPlacementHelper
 
         var x = Math.Clamp(preferredX, minX, maxX);
         var y = Math.Clamp(preferredY, minY, maxY);
+
+        var handle = new WindowInteropHelper(window).Handle;
+        if (handle != IntPtr.Zero)
+        {
+            _ = SetWindowPos(handle, IntPtr.Zero, x, y, 0, 0, SwpNoSize | SwpNoZOrder | SwpNoActivate);
+        }
+        else
+        {
+            window.Left = x / scale;
+            window.Top = y / scale;
+        }
+    }
+
+    public static bool TryGetElementScreenBounds(System.Windows.FrameworkElement element, out ScreenPixelRect bounds)
+    {
+        bounds = default;
+        if (!element.IsLoaded || element.ActualWidth <= 0 || element.ActualHeight <= 0)
+        {
+            return false;
+        }
+
+        try
+        {
+            var topLeft = element.PointToScreen(new System.Windows.Point(0, 0));
+            var bottomRight = element.PointToScreen(new System.Windows.Point(element.ActualWidth, element.ActualHeight));
+            bounds = new ScreenPixelRect(
+                Left: (int)Math.Round(topLeft.X),
+                Top: (int)Math.Round(topLeft.Y),
+                Right: (int)Math.Round(bottomRight.X),
+                Bottom: (int)Math.Round(bottomRight.Y));
+            return true;
+        }
+        catch (InvalidOperationException)
+        {
+            return false;
+        }
+    }
+
+    public static bool TryGetWindowScreenBounds(Window window, out ScreenPixelRect bounds)
+    {
+        bounds = default;
+        var handle = new WindowInteropHelper(window).Handle;
+        if (handle == IntPtr.Zero || !GetWindowRect(handle, out var rect))
+        {
+            return false;
+        }
+
+        bounds = new ScreenPixelRect(rect.Left, rect.Top, rect.Right, rect.Bottom);
+        return true;
+    }
+
+    public static void PlaceFloatingToastCentered(Window window, ScreenPixelRect? anchorBounds)
+    {
+        IntPtr monitor;
+        var info = new MonitorInfo { Size = Marshal.SizeOf<MonitorInfo>() };
+
+        int centerX;
+        int centerY;
+        if (anchorBounds is { } anchor)
+        {
+            var point = new NativePoint { X = anchor.CenterX, Y = anchor.CenterY };
+            monitor = MonitorFromPoint(point, MonitorDefaultToNearest);
+            if (!GetMonitorInfo(monitor, ref info))
+            {
+                return;
+            }
+
+            centerX = anchor.CenterX;
+            centerY = anchor.CenterY;
+        }
+        else
+        {
+            monitor = MonitorFromPoint(new NativePoint(), MonitorDefaultToPrimary);
+            if (!GetMonitorInfo(monitor, ref info))
+            {
+                return;
+            }
+
+            centerX = info.Work.Left + ((info.Work.Right - info.Work.Left) / 2);
+            centerY = info.Work.Top + (int)Math.Round((info.Work.Bottom - info.Work.Top) * 0.36);
+        }
+
+        var dpi = GetMonitorDpi(monitor);
+        var scale = dpi / 96d;
+        var logicalWidth = window.ActualWidth > 0 ? window.ActualWidth : 240;
+        var logicalHeight = window.ActualHeight > 0 ? window.ActualHeight : 56;
+        var pixelWidth = Math.Max(1, (int)Math.Round(logicalWidth * scale));
+        var pixelHeight = Math.Max(1, (int)Math.Round(logicalHeight * scale));
+        var margin = (int)Math.Round(12 * scale);
+
+        var minX = Math.Min(info.Work.Left + margin, Math.Max(info.Work.Left, info.Work.Right - pixelWidth));
+        var maxX = Math.Max(minX, info.Work.Right - pixelWidth - margin);
+        var minY = Math.Min(info.Work.Top + margin, Math.Max(info.Work.Top, info.Work.Bottom - pixelHeight));
+        var maxY = Math.Max(minY, info.Work.Bottom - pixelHeight - margin);
+
+        var x = Math.Clamp(centerX - (pixelWidth / 2), minX, maxX);
+        var y = Math.Clamp(centerY - (pixelHeight / 2), minY, maxY);
 
         var handle = new WindowInteropHelper(window).Handle;
         if (handle != IntPtr.Zero)

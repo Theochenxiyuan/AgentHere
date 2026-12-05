@@ -31,29 +31,21 @@ internal sealed class LaunchRouter : IDisposable
         _desktopDeepLinkLauncher = desktopDeepLinkLauncher;
     }
 
+    public event Action<bool>? ClipboardCopyCompleted;
+
     public async Task LaunchAsync(
         TargetProfile target,
         InvocationPayload payload,
         LauncherConfigSnapshot config,
         string? effectiveLanguage)
     {
-        var capabilities = target.GetLaunchCapabilities(payload.CliLaunchModeId);
-        var effectivePayload = capabilities.SupportsAutoSend
-            ? payload
-            : payload with { Mode = LaunchMode.OpenAgent };
+        var clipboardPlan = OpenClipboardPolicy.Prepare(target, payload, config.Templates);
+        var effectivePayload = clipboardPlan.EffectivePayload;
 
-        if (effectivePayload.Mode == LaunchMode.OpenAgent && !capabilities.SupportsPrefillOnOpen)
+        if (clipboardPlan.ShouldCopyToClipboard)
         {
-            var composedPrompt = PromptComposer.Compose(
-                effectivePayload.Cwd,
-                effectivePayload.SelectedPaths,
-                effectivePayload.Prompt,
-                config.Templates,
-                effectivePayload.SelectedText);
-            if (!string.IsNullOrWhiteSpace(composedPrompt))
-            {
-                TryCopyTextToClipboard(composedPrompt);
-            }
+            var copied = TryCopyTextToClipboard(clipboardPlan.ClipboardText!);
+            ClipboardCopyCompleted?.Invoke(copied);
         }
 
         try
@@ -127,14 +119,14 @@ internal sealed class LaunchRouter : IDisposable
         _openChamberDesktopLauncher.Dispose();
     }
 
-    private static void TryCopyTextToClipboard(string text)
+    private static bool TryCopyTextToClipboard(string text)
     {
         for (var attempt = 0; attempt < 3; attempt++)
         {
             try
             {
                 System.Windows.Clipboard.SetText(text);
-                return;
+                return true;
             }
             catch (ExternalException) when (attempt < 2)
             {
@@ -142,8 +134,10 @@ internal sealed class LaunchRouter : IDisposable
             }
             catch (ExternalException)
             {
-                return;
+                return false;
             }
         }
+
+        return false;
     }
 }
