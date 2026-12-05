@@ -50,6 +50,7 @@ public partial class SettingsWindow : Window, ISettingsPageHost
     private System.Windows.Size _baseMinWindowSize;
     private int _activeTabIndex;
     private bool _restoreMaximizedOnSourceInit;
+    private bool _isPrewarming;
 
     internal SettingsWindow(
         LauncherConfigSnapshot initialConfig,
@@ -137,6 +138,22 @@ public partial class SettingsWindow : Window, ISettingsPageHost
 
     internal void SelectSection(int index) => SelectTab(SettingsSections.Clamp(index));
 
+    /// <summary>Loads templates and layout for every section without showing the window, then closes it.</summary>
+    internal void PrewarmAndClose()
+    {
+        _isPrewarming = true;
+        UIElement[] panels = [HistoryPanel, AgentsPanel, TemplatesPanel, LauncherPanel, TerminalPanel, AppearancePanel, GeneralPanel];
+        foreach (var panel in panels)
+        {
+            panel.Visibility = Visibility.Visible;
+        }
+
+        var size = new System.Windows.Size(_baseWindowSize.Width, _baseWindowSize.Height);
+        SettingsRootGrid.Measure(size);
+        SettingsRootGrid.Arrange(new Rect(size));
+        Close();
+    }
+
     protected override void OnSourceInitialized(EventArgs e)
     {
         base.OnSourceInitialized(e);
@@ -180,6 +197,11 @@ public partial class SettingsWindow : Window, ISettingsPageHost
     private void OnWindowClosing(object? sender, CancelEventArgs e)
     {
         _onSetHotkeyPaused(false);
+        if (_isPrewarming)
+        {
+            return;
+        }
+
         SettingsWindowStateStore.SaveFromWindow(this);
     }
 

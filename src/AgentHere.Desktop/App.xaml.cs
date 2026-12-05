@@ -138,8 +138,8 @@ public partial class App : System.Windows.Application
                 onModelChanged: _configCoordinator.HandleModelChanged,
                 onLaunchModeChanged: _configCoordinator.HandleLaunchModeChanged,
                 onWorkingDirectoryChanged: dir => RecentDirectoryStore.Record(dir),
-                onOpenSettings: OpenSettingsWindow,
-                onOpenHistory: OpenHistory,
+                onOpenSettings: OpenSettingsAfterMenuHidden,
+                onOpenHistory: OpenHistoryAfterMenuHidden,
                 onExitApp: ExitApplication);
             _launcherWindow.ApplyConfig(config);
             _launcherWindow.PrewarmHidden();
@@ -147,8 +147,8 @@ public partial class App : System.Windows.Application
             _trayIcon = new TrayIconController(
                 themeManager: _themeManager,
                 uiScaleManager: _uiScaleManager,
-                onOpenSettings: OpenSettingsWindow,
-                onOpenHistory: OpenHistory,
+                onOpenSettings: OpenSettingsAfterMenuHidden,
+                onOpenHistory: OpenHistoryAfterMenuHidden,
                 onExit: ExitApplication,
                 onActivateQuickLaunch: () => _quickLaunchCoordinator?.TriggerQuickLaunch(capturedDirectory: null));
             _trayIcon.SetVisible(config.Settings.ShowTrayIcon);
@@ -181,6 +181,8 @@ public partial class App : System.Windows.Application
                     initialSettingsTabIndex ?? (repairResult is not null ? SettingsSections.General : SettingsSections.Agents),
                     repairResult);
             }
+
+            SettingsWindowPrewarmer.Schedule(Dispatcher, TimeSpan.FromSeconds(3), CreatePrewarmSettingsWindow);
         }
         catch (Exception exception)
         {
@@ -246,6 +248,10 @@ public partial class App : System.Windows.Application
 
     private void OpenHistory() => OpenSettingsWindow(SettingsSections.History, null);
 
+    private void OpenSettingsAfterMenuHidden() => UiDeferral.RunAfterHide(Dispatcher, OpenSettingsWindow);
+
+    private void OpenHistoryAfterMenuHidden() => UiDeferral.RunAfterHide(Dispatcher, OpenHistory);
+
     /// <param name="initialTabIndex">Section to show; <c>null</c> keeps an open window on its current section.</param>
     private void OpenSettingsWindow(
         int? initialTabIndex,
@@ -274,9 +280,32 @@ public partial class App : System.Windows.Application
         }
 
         // Lazy-instantiate SettingsWindow; freed immediately when closed
-        var window = new SettingsWindow(
+        var window = CreateSettingsWindow(
+            config,
+            initialTabIndex ?? SettingsSections.Agents,
+            initialExplorerRepairResult);
+        window.Closed += (_, _) => _settingsWindow = null;
+
+        _settingsWindow = window;
+        window.Show();
+        WindowPlacementHelper.ForceForeground(window);
+    }
+
+    private SettingsWindow? CreatePrewarmSettingsWindow()
+    {
+        var config = _configCoordinator?.Current;
+        return _settingsWindow is null && config is not null
+            ? CreateSettingsWindow(config, SettingsSections.Agents, initialExplorerRepairResult: null)
+            : null;
+    }
+
+    private SettingsWindow CreateSettingsWindow(
+        LauncherConfigSnapshot config,
+        int initialTabIndex,
+        ExplorerIntegrationRepairResult? initialExplorerRepairResult) =>
+        new(
             initialConfig: config,
-            configDirectory: _configCoordinator.ConfigDirectory,
+            configDirectory: _configCoordinator!.ConfigDirectory,
             themeManager: _themeManager!,
             languageManager: _languageManager!,
             uiScaleManager: _uiScaleManager!,
@@ -307,14 +336,8 @@ public partial class App : System.Windows.Application
                 Launch: HandleLaunchAsync,
                 EditInLauncher: entry => _launcherWindow?.ShowWithHistoryEntry(entry),
                 HasUnsentLauncherText: () => _launcherWindow?.HasUnsentPromptText == true),
-            initialTabIndex: initialTabIndex ?? SettingsSections.Agents,
+            initialTabIndex: initialTabIndex,
             initialExplorerRepairResult: initialExplorerRepairResult);
-        window.Closed += (_, _) => _settingsWindow = null;
-
-        _settingsWindow = window;
-        window.Show();
-        WindowPlacementHelper.ForceForeground(window);
-    }
 
     private LauncherConfigSnapshot ReloadConfigurationFromDisk()
     {

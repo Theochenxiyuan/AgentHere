@@ -15,9 +15,6 @@ namespace AgentHere.Desktop.UI.Settings.Pages;
 
 public partial class HistoryPage : System.Windows.Controls.UserControl
 {
-    private static readonly Geometry ChevronDownGeometry = Geometry.Parse("M 0 0 L 3.8 3.8 L 7.6 0");
-    private static readonly Geometry ChevronUpGeometry = Geometry.Parse("M 0 3.8 L 3.8 0 L 7.6 3.8");
-
     private readonly ObservableCollection<HistoryListItem> _items = [];
     private readonly DispatcherTimer _copyFeedbackTimer;
     private ISettingsPageHost? _host;
@@ -438,14 +435,12 @@ public partial class HistoryPage : System.Windows.Controls.UserControl
         // the button dismisses the popup without the same MouseDown re-triggering Click to reopen it.
         RetentionMenuButton.IsHitTestVisible = false;
         RetentionMenuButton.Tag = "Open";
-        RetentionChevronPath.Data = ChevronUpGeometry;
         RetentionChevronPath.SetResourceReference(System.Windows.Shapes.Shape.StrokeProperty, "TextPrimary");
     }
 
     private void OnRetentionPopupClosed(object? sender, EventArgs e)
     {
         RetentionMenuButton.Tag = null;
-        RetentionChevronPath.Data = ChevronDownGeometry;
         RetentionChevronPath.SetResourceReference(System.Windows.Shapes.Shape.StrokeProperty, "TextSecondary");
         Dispatcher.BeginInvoke(
             DispatcherPriority.Input,
