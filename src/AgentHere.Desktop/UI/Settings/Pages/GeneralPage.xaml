@@ -1,6 +1,7 @@
 <UserControl x:Class="AgentHere.Desktop.UI.Settings.Pages.GeneralPage"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:pages="clr-namespace:AgentHere.Desktop.UI.Settings.Pages">
     <ScrollViewer VerticalScrollBarVisibility="Auto"
                   HorizontalScrollBarVisibility="Disabled">
         <Grid Margin="0,0,4,0">
@@ -353,7 +354,10 @@
             <TextBlock Style="{StaticResource SettingsSectionLabelStyle}"
                        Text="{DynamicResource Str_Settings_General_Section_About}" />
 
-            <!-- About & Updates Card -->
+            <pages:AboutUpdatesCard x:Name="AboutCard"
+                                    Margin="0,0,0,10" />
+
+            <!-- Auto Check Updates Card -->
             <Border Background="{DynamicResource BgElevated}"
                     BorderBrush="{DynamicResource BorderSubtle}"
                     BorderThickness="1"
@@ -361,44 +365,21 @@
                     Padding="16,13"
                     Margin="0,0,0,10">
                 <Grid>
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="16" />
-                        <ColumnDefinition Width="Auto" />
-                    </Grid.ColumnDefinitions>
-                    <StackPanel Grid.Column="0" VerticalAlignment="Center">
-                        <TextBlock x:Name="AboutVersionTitleText"
+                    <StackPanel Margin="0,0,60,0">
+                        <TextBlock Text="{DynamicResource Str_Settings_General_AutoUpdate_Title}"
                                    FontSize="13"
                                    FontWeight="Medium"
                                    Foreground="{DynamicResource TextPrimary}" />
-                        <TextBlock Text="github.com/Theochenxiyuan/AgentHere"
+                        <TextBlock Text="{DynamicResource Str_Settings_General_AutoUpdate_Desc}"
                                    Foreground="{DynamicResource TextSecondary}"
-                                   FontFamily="Cascadia Mono, Consolas, Microsoft YaHei UI"
-                                   FontSize="11.5"
-                                   TextTrimming="CharacterEllipsis"
+                                   FontSize="12"
+                                   TextWrapping="Wrap"
                                    Margin="0,3,0,0" />
                     </StackPanel>
-                    <StackPanel Grid.Column="2"
-                                Orientation="Horizontal"
-                                HorizontalAlignment="Right"
-                                VerticalAlignment="Center">
-                        <Button Style="{StaticResource SecondaryButtonStyle}"
-                                Content="{DynamicResource Str_Settings_General_About_GitHub}"
-                                Padding="10,6"
-                                Margin="0,0,8,0"
-                                Click="OnOpenGitHubRepoClick" />
-                        <Button x:Name="CheckUpdatesButton"
-                                Style="{StaticResource SecondaryButtonStyle}"
-                                Content="{DynamicResource Str_Settings_General_About_CheckUpdates}"
-                                Padding="10,6"
-                                Click="OnCheckUpdatesClick" />
-                        <Button x:Name="OpenLatestReleaseButton"
-                                Style="{StaticResource PrimaryButtonStyle}"
-                                Padding="11,6"
-                                Margin="8,0,0,0"
-                                Visibility="Collapsed"
-                                Click="OnOpenLatestReleaseClick" />
-                    </StackPanel>
+                    <CheckBox x:Name="AutoCheckUpdatesToggle"
+                              HorizontalAlignment="Right"
+                              Style="{StaticResource ToggleSwitchStyle}"
+                              Click="OnGeneralToggleClick" />
                 </Grid>
             </Border>
 

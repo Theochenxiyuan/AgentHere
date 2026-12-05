@@ -1,8 +1,5 @@
 using System.Diagnostics;
 using System.IO;
-using System.Net;
-using System.Net.Http;
-using System.Net.Http.Headers;
 using System.Runtime.InteropServices;
 using System.Text;
 using AgentHere.Core.Config;
@@ -11,109 +8,6 @@ using AgentHere.Core.Execution;
 using AgentHere.Desktop.Execution;
 
 namespace AgentHere.Desktop.Shell;
-
-internal enum UpdateCheckOutcomeKind
-{
-    UpToDate,
-    UpdateAvailable,
-    NoPublishedRelease,
-    Error,
-}
-
-internal sealed record UpdateCheckOutcome(
-    UpdateCheckOutcomeKind Kind,
-    string CurrentVersion,
-    string? LatestVersion = null,
-    string? ReleaseUrl = null,
-    string? ErrorMessage = null);
-
-internal static class ReleaseUpdateService
-{
-    private static readonly HttpClient Http = CreateClient();
-
-    public static async Task<UpdateCheckOutcome> CheckForUpdatesAsync(CancellationToken cancellationToken)
-    {
-        var currentVersion = AppVersionHelper.GetDisplayVersion();
-        try
-        {
-            using var request = new HttpRequestMessage(HttpMethod.Get, ProjectLinks.LatestReleaseApiUrl);
-            request.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/vnd.github+json"));
-
-            using var response = await Http.SendAsync(request, cancellationToken);
-            if (response.StatusCode == HttpStatusCode.NotFound)
-            {
-                return new UpdateCheckOutcome(
-                    UpdateCheckOutcomeKind.NoPublishedRelease,
-                    currentVersion);
-            }
-
-            if (!response.IsSuccessStatusCode)
-            {
-                return new UpdateCheckOutcome(
-                    UpdateCheckOutcomeKind.Error,
-                    currentVersion,
-                    ErrorMessage: $"HTTP {(int)response.StatusCode}");
-            }
-
-            var json = await response.Content.ReadAsStringAsync(cancellationToken);
-            var parsed = ReleaseVersionComparer.ParseLatestReleaseJson(json, currentVersion);
-            if (string.IsNullOrWhiteSpace(parsed.LatestVersion))
-            {
-                return new UpdateCheckOutcome(
-                    UpdateCheckOutcomeKind.NoPublishedRelease,
-                    currentVersion);
-            }
-
-            return parsed.HasUpdate
-                ? new UpdateCheckOutcome(
-                    UpdateCheckOutcomeKind.UpdateAvailable,
-                    currentVersion,
-                    parsed.LatestVersion,
-                    parsed.ReleaseUrl)
-                : new UpdateCheckOutcome(
-                    UpdateCheckOutcomeKind.UpToDate,
-                    currentVersion,
-                    parsed.LatestVersion,
-                    parsed.ReleaseUrl);
-        }
-        catch (OperationCanceledException)
-        {
-            throw;
-        }
-        catch (Exception exception)
-        {
-            return new UpdateCheckOutcome(
-                UpdateCheckOutcomeKind.Error,
-                currentVersion,
-                ErrorMessage: exception.Message);
-        }
-    }
-
-    public static void OpenExternalUrl(string url)
-    {
-        if (string.IsNullOrWhiteSpace(url))
-        {
-            return;
-        }
-
-        Process.Start(new ProcessStartInfo
-        {
-            FileName = url,
-            UseShellExecute = true,
-        });
-    }
-
-    private static HttpClient CreateClient()
-    {
-        var client = new HttpClient
-        {
-            Timeout = TimeSpan.FromSeconds(8),
-        };
-        client.DefaultRequestHeaders.UserAgent.Add(
-            new ProductInfoHeaderValue("AgentHere", AppVersionHelper.GetDisplayVersion()));
-        return client;
-    }
-}
 
 internal static class AppLogStore
 {
@@ -228,6 +122,7 @@ internal static class DiagnosticsReportService
         sb.AppendLine($"PastedImageLocation: {PastedImageLocations.Normalize(config.Settings.PastedImageLocation)}");
         sb.AppendLine($"ShowTrayIcon: {config.Settings.ShowTrayIcon}");
         sb.AppendLine($"AutoStart: {config.Settings.AutoStart}");
+        sb.AppendLine($"AutoCheckUpdates: {config.Settings.AutoCheckUpdates}");
         sb.AppendLine($"ContextMenuTitle: {AppSettings.NormalizeContextMenuTitle(config.Settings.ContextMenuTitle) ?? AppSettings.DefaultContextMenuTitle}");
         sb.AppendLine($"TerminalHostMode: {config.Settings.TerminalHostMode}");
         sb.AppendLine($"ClassicTerminalType: {config.Settings.ClassicTerminalType}");

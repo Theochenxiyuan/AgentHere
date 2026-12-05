@@ -1,8 +1,8 @@
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Threading;
 using AgentHere.Core.Activation;
 using AgentHere.Core.Config;
-using AgentHere.Core.Diagnostics;
 using AgentHere.Desktop.Localization;
 using AgentHere.Desktop.Shell;
 
@@ -14,26 +14,24 @@ public partial class GeneralPage : System.Windows.Controls.UserControl
     private string _selectedLanguageMode = AppLanguageModes.System;
     private string? _committedContextMenuTitle;
     private bool _suppressFormEvents;
-    private bool _isCheckingUpdates;
     private bool _isRepairingExplorerIntegration;
-    private string? _latestReleaseUrl;
-    private string? _latestReleaseVersion;
     private ExplorerIntegrationMode _selectedExplorerMode = ExplorerIntegrationMode.SparsePackage;
     private ExplorerIntegrationStatus? _explorerIntegrationStatus;
-    private CancellationTokenSource? _updateCheckCts;
 
     public GeneralPage()
     {
         InitializeComponent();
-        var displayVersion = $"v{AppVersionHelper.GetDisplayVersion()}";
-        AboutVersionTitleText.Text = $"AgentHere {displayVersion}";
     }
 
-    internal void Initialize(ISettingsPageHost host)
+    internal void Initialize(ISettingsPageHost host, UpdateBindings updates)
     {
         _host = host;
         OpenConfigDirButton.ToolTip = host.ConfigDirectory;
+        AboutCard.Initialize(host, updates);
     }
+
+    internal void RevealAboutCard() =>
+        _ = Dispatcher.BeginInvoke(DispatcherPriority.Loaded, () => AboutCard.BringIntoView());
 
     internal void Load(LauncherConfigSnapshot snapshot)
     {
@@ -47,6 +45,7 @@ public partial class GeneralPage : System.Windows.Controls.UserControl
             ContextMenuTitleBox.Text = _committedContextMenuTitle ?? string.Empty;
             ShowTrayToggle.IsChecked = snapshot.Settings.ShowTrayIcon;
             AutoStartToggle.IsChecked = snapshot.Settings.AutoStart;
+            AutoCheckUpdatesToggle.IsChecked = snapshot.Settings.AutoCheckUpdates;
         }
         finally
         {
@@ -62,13 +61,14 @@ public partial class GeneralPage : System.Windows.Controls.UserControl
         Language = _selectedLanguageMode,
         ShowTrayIcon = ShowTrayToggle.IsChecked == true,
         AutoStart = AutoStartToggle.IsChecked == true,
+        AutoCheckUpdates = AutoCheckUpdatesToggle.IsChecked == true,
         ContextMenuTitle = _committedContextMenuTitle,
     };
 
     internal void RefreshLocalizedText()
     {
         RenderExplorerIntegrationStatus();
-        RefreshUpdateControls();
+        AboutCard.RefreshLocalizedText();
 
         _suppressFormEvents = true;
         try
@@ -119,12 +119,7 @@ public partial class GeneralPage : System.Windows.Controls.UserControl
         }
     }
 
-    internal void OnWindowClosed()
-    {
-        _updateCheckCts?.Cancel();
-        _updateCheckCts?.Dispose();
-        _updateCheckCts = null;
-    }
+    internal void OnWindowClosed() => AboutCard.Detach();
 
     private void OnLanguageSelectionChanged(object sender, SelectionChangedEventArgs e)
     {
@@ -455,108 +450,6 @@ public partial class GeneralPage : System.Windows.Controls.UserControl
         catch (Exception exception)
         {
             _host.ShowStatus(Loc.Format("Str_Settings_Status_DiagnosticsCopyFailed", exception.Message), isError: true);
-        }
-    }
-
-    private void OnOpenGitHubRepoClick(object sender, RoutedEventArgs e)
-    {
-        try
-        {
-            ReleaseUpdateService.OpenExternalUrl(ProjectLinks.RepositoryUrl);
-        }
-        catch (Exception exception)
-        {
-            _host?.ShowStatus(Loc.Format("Str_Settings_Status_OpenUrlFailed", exception.Message), isError: true);
-        }
-    }
-
-    private void OnOpenLatestReleaseClick(object sender, RoutedEventArgs e)
-    {
-        var url = string.IsNullOrWhiteSpace(_latestReleaseUrl)
-            ? ProjectLinks.ReleasesUrl
-            : _latestReleaseUrl;
-        try
-        {
-            ReleaseUpdateService.OpenExternalUrl(url);
-        }
-        catch (Exception exception)
-        {
-            _host?.ShowStatus(Loc.Format("Str_Settings_Status_OpenUrlFailed", exception.Message), isError: true);
-        }
-    }
-
-    private async void OnCheckUpdatesClick(object sender, RoutedEventArgs e)
-    {
-        if (_host is null || _isCheckingUpdates)
-        {
-            return;
-        }
-
-        _updateCheckCts?.Cancel();
-        _updateCheckCts?.Dispose();
-        _updateCheckCts = new CancellationTokenSource();
-        var ct = _updateCheckCts.Token;
-
-        _isCheckingUpdates = true;
-        RefreshUpdateControls();
-        try
-        {
-            var outcome = await ReleaseUpdateService.CheckForUpdatesAsync(ct);
-            switch (outcome.Kind)
-            {
-                case UpdateCheckOutcomeKind.UpdateAvailable:
-                    _latestReleaseVersion = outcome.LatestVersion;
-                    _latestReleaseUrl = outcome.ReleaseUrl;
-                    _host.ShowStatus(
-                        Loc.Format("Str_Settings_Status_UpdateAvailable", outcome.LatestVersion ?? string.Empty),
-                        isError: false);
-                    break;
-                case UpdateCheckOutcomeKind.UpToDate:
-                    _latestReleaseVersion = null;
-                    _latestReleaseUrl = null;
-                    _host.ShowStatus(
-                        Loc.Format("Str_Settings_Status_UpToDate", outcome.CurrentVersion),
-                        isError: false);
-                    break;
-                case UpdateCheckOutcomeKind.NoPublishedRelease:
-                    _latestReleaseVersion = null;
-                    _latestReleaseUrl = null;
-                    _host.ShowStatus(
-                        Loc.Format("Str_Settings_Status_NoReleasePublished", outcome.CurrentVersion),
-                        isError: false);
-                    break;
-                default:
-                    _host.ShowStatus(
-                        Loc.Format("Str_Settings_Status_UpdateCheckFailed", outcome.ErrorMessage ?? string.Empty),
-                        isError: true);
-                    break;
-            }
-        }
-        catch (OperationCanceledException)
-        {
-        }
-        finally
-        {
-            _isCheckingUpdates = false;
-            RefreshUpdateControls();
-        }
-    }
-
-    private void RefreshUpdateControls()
-    {
-        CheckUpdatesButton.IsEnabled = !_isCheckingUpdates;
-        CheckUpdatesButton.Content = _isCheckingUpdates
-            ? Loc.Get("Str_Settings_General_About_Checking")
-            : Loc.Get("Str_Settings_General_About_CheckUpdates");
-
-        if (!string.IsNullOrWhiteSpace(_latestReleaseVersion))
-        {
-            OpenLatestReleaseButton.Content = Loc.Format("Str_Settings_General_About_Download", _latestReleaseVersion);
-            OpenLatestReleaseButton.Visibility = Visibility.Visible;
-        }
-        else
-        {
-            OpenLatestReleaseButton.Visibility = Visibility.Collapsed;
         }
     }
 

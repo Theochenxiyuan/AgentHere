@@ -237,7 +237,12 @@ public partial class AgentModelsSection : System.Windows.Controls.UserControl
             return;
         }
 
-        if (!result.Succeeded || result.Models.Count == 0)
+        var plan = ModelSyncPlanner.CreatePlan(
+            current.CommittedModels,
+            result.Succeeded,
+            result.Models,
+            verifiesSavedModels: TargetModelDiscoveryService.GetDiscoveryMode(current.Preset) == ModelDiscoveryMode.LocalSync);
+        if (plan is null)
         {
             _host.ShowStatus(
                 result.ErrorMessage ?? Loc.Get("Str_Settings_Agents_Models_SyncEmpty"),
@@ -245,7 +250,7 @@ public partial class AgentModelsSection : System.Windows.Controls.UserControl
             return;
         }
 
-        _host.OpenModelSyncPicker(current, result, nextModels =>
+        _host.OpenModelSyncPicker(current, result, plan, nextModels =>
         {
             current.SetCommittedModels(nextModels);
             RebuildConfiguredModelsList(current);

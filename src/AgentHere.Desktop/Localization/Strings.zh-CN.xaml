@@ -144,6 +144,9 @@
     <sys:String x:Key="Str_Settings_Agents_Models_SyncFailed">同步失败：{0}</sys:String>
     <sys:String x:Key="Str_Settings_Agents_Models_SyncEmpty">未获取到本机可用模型。</sys:String>
     <sys:String x:Key="Str_Settings_Agents_Models_OtherProvider">其他</sys:String>
+    <sys:String x:Key="Str_Settings_Agents_Models_MissingGroup">本地未找到</sys:String>
+    <sys:String x:Key="Str_Settings_Agents_Models_MissingGroupHint">本次同步没有返回这些常用模型。取消勾选并应用后，会从常用模型中移除。</sys:String>
+    <sys:String x:Key="Str_Settings_Agents_Models_ProviderMissingHint">该供应商本次没有返回模型，可能需要重新登录</sys:String>
     <sys:String x:Key="Str_Settings_Agents_Models_InvalidFormat">模型格式需为 provider/model（例如 deepseek/deepseek-flash）。</sys:String>
     <sys:String x:Key="Str_Settings_Agents_Models_InvalidFormatGeneral">模型 ID 不能为空、不能包含空格且不能以 - 开头。</sys:String>
     <sys:String x:Key="Str_Settings_Agents_Models_Duplicate">模型 "{0}" 已在列表中。</sys:String>
@@ -383,7 +386,34 @@
     <sys:String x:Key="Str_Settings_General_About_GitHub">GitHub 仓库</sys:String>
     <sys:String x:Key="Str_Settings_General_About_CheckUpdates">检查更新</sys:String>
     <sys:String x:Key="Str_Settings_General_About_Checking">检查中…</sys:String>
-    <sys:String x:Key="Str_Settings_General_About_Download">下载 v{0}</sys:String>
+    <sys:String x:Key="Str_Settings_General_AutoUpdate_Title">自动检查更新</sys:String>
+    <sys:String x:Key="Str_Settings_General_AutoUpdate_Desc">有新版本时在托盘菜单和此页提示。</sys:String>
+    <sys:String x:Key="Str_Settings_General_Update_Badge">新版本</sys:String>
+    <sys:String x:Key="Str_Settings_General_Update_Title">AgentHere v{0}</sys:String>
+    <sys:String x:Key="Str_Settings_General_Update_ReleaseNotes">查看更新说明</sys:String>
+    <sys:String x:Key="Str_Settings_General_Update_OpenReleasePage">打开 Release 页面</sys:String>
+    <sys:String x:Key="Str_Settings_General_Update_BrowserDownload">在浏览器中下载</sys:String>
+    <sys:String x:Key="Str_Settings_General_Update_Skip">跳过此版本</sys:String>
+    <sys:String x:Key="Str_Settings_General_Update_DownloadInstall">下载并安装</sys:String>
+    <sys:String x:Key="Str_Settings_General_Update_Retry">重试</sys:String>
+    <sys:String x:Key="Str_Settings_General_Update_CancelDownload">取消下载</sys:String>
+    <sys:String x:Key="Str_Settings_General_Update_InstallRestart">安装并重启</sys:String>
+    <sys:String x:Key="Str_Settings_General_Update_Downloading">正在下载 {0}%（{1} / {2}）</sys:String>
+    <sys:String x:Key="Str_Settings_General_Update_DownloadingBytes">正在下载（{0}）</sys:String>
+    <sys:String x:Key="Str_Settings_General_Update_Verifying">正在校验安装包…</sys:String>
+    <sys:String x:Key="Str_Settings_General_Update_Ready">已下载，可以安装</sys:String>
+    <sys:String x:Key="Str_Settings_General_Update_Installing">正在安装，完成后 AgentHere 会自动重新启动</sys:String>
+    <sys:String x:Key="Str_Settings_General_Update_Canceled">更新已取消</sys:String>
+    <sys:String x:Key="Str_Settings_General_Update_InstallFailed">安装未完成（{0}）</sys:String>
+    <sys:String x:Key="Str_Settings_General_Update_DownloadFailed">下载失败：{0}</sys:String>
+    <sys:String x:Key="Str_Settings_General_Update_DownloadFailedPlain">下载失败</sys:String>
+    <sys:String x:Key="Str_Settings_General_Update_DownloadStalled">下载长时间没有进度，请稍后重试或在浏览器中下载</sys:String>
+    <sys:String x:Key="Str_Settings_General_Update_ChecksumMissing">校验失败：这个版本缺少校验信息</sys:String>
+    <sys:String x:Key="Str_Settings_General_Update_ChecksumMismatch">校验失败：安装包与发布的校验值不一致</sys:String>
+    <sys:String x:Key="Str_Settings_General_Update_SignatureInvalid">校验失败：安装包签名无效</sys:String>
+    <sys:String x:Key="Str_Settings_General_Update_SignerUntrusted">校验失败：安装包的签名者无法识别</sys:String>
+    <sys:String x:Key="Str_Settings_General_Update_ConfirmTitle">安装更新</sys:String>
+    <sys:String x:Key="Str_Settings_General_Update_ConfirmMessage">安装时 AgentHere 会关闭，发射框中未发送的内容不会保留。确定现在安装吗？</sys:String>
     <sys:String x:Key="Str_Settings_General_Reset_Title">恢复默认设置</sys:String>
     <sys:String x:Key="Str_Settings_General_Reset_Desc">将所有 Agent 目标、快捷模板和通用偏好恢复为出厂默认值。</sys:String>
     <sys:String x:Key="Str_Settings_General_Reset_Button">恢复默认设置</sys:String>
@@ -430,10 +460,11 @@
     <sys:String x:Key="Str_Settings_Status_DiagnosticsCopied">✓ 已复制诊断信息到剪贴板</sys:String>
     <sys:String x:Key="Str_Settings_Status_DiagnosticsCopyFailed">复制诊断信息失败：{0}</sys:String>
     <sys:String x:Key="Str_Settings_Status_OpenUrlFailed">无法打开链接：{0}</sys:String>
-    <sys:String x:Key="Str_Settings_Status_UpdateAvailable">✓ 发现新版本 v{0}，点击“下载”获取更新</sys:String>
+    <sys:String x:Key="Str_Settings_Status_UpdateAvailable">发现新版本 v{0}</sys:String>
     <sys:String x:Key="Str_Settings_Status_UpToDate">✓ 当前已是最新版本（v{0}）</sys:String>
     <sys:String x:Key="Str_Settings_Status_NoReleasePublished">✓ 当前版本 v{0}（仓库暂无已发布 Release）</sys:String>
     <sys:String x:Key="Str_Settings_Status_UpdateCheckFailed">检查更新失败：{0}</sys:String>
+    <sys:String x:Key="Str_Settings_Status_UpdateSkipped">已跳过 v{0}</sys:String>
 
     <!-- Execution & Discovery Messages -->
     <sys:String x:Key="Str_Discovery_Source_LocalService">本地 OpenCode 服务</sys:String>
@@ -481,6 +512,7 @@
     <sys:String x:Key="Str_Terminal_Err_KeroCommandFailed">Kero 启动会话失败：{0}</sys:String>
     <!-- Prompt History -->
     <sys:String x:Key="Str_Tray_History">历史记录</sys:String>
+    <sys:String x:Key="Str_Tray_UpdateTo">更新到 v{0}</sys:String>
     <sys:String x:Key="Str_Launcher_Menu_History">历史记录</sys:String>
     <sys:String x:Key="Str_Launcher_RecentToolTip">最近记录</sys:String>
     <sys:String x:Key="Str_Launcher_Recent_Empty">还没有历史记录</sys:String>

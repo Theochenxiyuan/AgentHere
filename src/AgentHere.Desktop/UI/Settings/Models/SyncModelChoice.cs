@@ -7,12 +7,19 @@ internal sealed class SyncModelChoice : INotifyPropertyChanged
 {
     private bool _isChecked;
 
-    public SyncModelChoice(ModelOption Option, string ProviderName, string DisplayName, string SubHint, bool IsChecked)
+    public SyncModelChoice(
+        ModelOption Option,
+        string ProviderName,
+        string DisplayName,
+        string SubHint,
+        bool IsChecked,
+        bool IsProviderMissing = false)
     {
         this.Option = Option;
         this.ProviderName = ProviderName;
         this.DisplayName = DisplayName;
         this.SubHint = SubHint;
+        this.IsProviderMissing = IsProviderMissing;
         _isChecked = IsChecked;
     }
 
@@ -23,6 +30,9 @@ internal sealed class SyncModelChoice : INotifyPropertyChanged
     public string ProviderName { get; }
     public string DisplayName { get; }
     public string SubHint { get; }
+
+    /// <summary>The saved model's provider returned no models at all in this discovery.</summary>
+    public bool IsProviderMissing { get; }
 
     public bool IsChecked
     {

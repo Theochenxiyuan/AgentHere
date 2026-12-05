@@ -42,6 +42,7 @@ public partial class SettingsWindow : Window, ISettingsPageHost
     private readonly Func<HotkeyRegistrationResult> _onGetHotkeyStatus;
     private readonly Action<bool> _onSetHotkeyPaused;
     private readonly PromptHistoryBindings _promptHistory;
+    private readonly UpdateBindings _updates;
 
     private string? _lastTargetId;
     private string? _lastQuickLaunchTargetId;
@@ -71,6 +72,7 @@ public partial class SettingsWindow : Window, ISettingsPageHost
         Func<HotkeyRegistrationResult> onGetHotkeyStatus,
         Action<bool> onSetHotkeyPaused,
         PromptHistoryBindings promptHistory,
+        UpdateBindings updates,
         int initialTabIndex = SettingsSections.Agents,
         ExplorerIntegrationRepairResult? initialExplorerRepairResult = null)
     {
@@ -91,6 +93,7 @@ public partial class SettingsWindow : Window, ISettingsPageHost
         _onGetHotkeyStatus = onGetHotkeyStatus;
         _onSetHotkeyPaused = onSetHotkeyPaused;
         _promptHistory = promptHistory;
+        _updates = updates;
 
         InitializeComponent();
         Icon = AppIconFactory.CreateWpfIcon(32);
@@ -118,7 +121,7 @@ public partial class SettingsWindow : Window, ISettingsPageHost
         LauncherPanel.Initialize(this);
         TerminalPanel.Initialize(this);
         AppearancePanel.Initialize(this);
-        GeneralPanel.Initialize(this);
+        GeneralPanel.Initialize(this, _updates);
         ModelSyncModalOverlay.Closed += OnModelSyncPickerClosed;
 
         _themeManager.ThemeChanged += OnThemeChanged;
@@ -137,6 +140,12 @@ public partial class SettingsWindow : Window, ISettingsPageHost
     }
 
     internal void SelectSection(int index) => SelectTab(SettingsSections.Clamp(index));
+
+    internal void RevealUpdateSection()
+    {
+        SelectTab(SettingsSections.General);
+        GeneralPanel.RevealAboutCard();
+    }
 
     /// <summary>Loads templates and layout for every section without showing the window, then closes it.</summary>
     internal void PrewarmAndClose()
@@ -553,8 +562,9 @@ public partial class SettingsWindow : Window, ISettingsPageHost
     void ISettingsPageHost.OpenModelSyncPicker(
         EditablePresetItem target,
         ModelDiscoveryResult result,
+        ModelSyncPlan plan,
         Action<IReadOnlyList<ModelOption>> onApply) =>
-        ModelSyncModalOverlay.Open(target, result, onApply);
+        ModelSyncModalOverlay.Open(target, result, plan, onApply);
 
     void ISettingsPageHost.CloseModelSyncPicker() => CloseModelSyncPicker();
 

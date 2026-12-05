@@ -7,6 +7,7 @@ using AgentHere.Desktop.Activation;
 using AgentHere.Desktop.Execution;
 using AgentHere.Desktop.Localization;
 using AgentHere.Desktop.Shell;
+using AgentHere.Desktop.Shell.Updates;
 using AgentHere.Desktop.UI;
 using AgentHere.Desktop.UI.Launcher;
 using AgentHere.Desktop.UI.Settings;
@@ -16,6 +17,7 @@ namespace AgentHere.Desktop;
 public partial class App : System.Windows.Application
 {
     private const string InstanceMutexName = "Local\\AgentHere.Desktop.v1";
+    private static readonly TimeSpan AfterUpdateMutexWait = TimeSpan.FromSeconds(30);
 
     private Mutex? _instanceMutex;
     private ActivationPipeServer? _activationServer;
@@ -35,6 +37,7 @@ public partial class App : System.Windows.Application
     private UiScaleManager? _uiScaleManager;
     private PromptHistoryStore? _promptHistory;
     private PromptLaunchService? _promptLaunchService;
+    private UpdateCoordinator? _updateCoordinator;
 
     protected override void OnStartup(StartupEventArgs e)
     {
@@ -68,6 +71,11 @@ public partial class App : System.Windows.Application
             : null;
 
         _instanceMutex = new Mutex(true, InstanceMutexName, out var ownsMutex);
+        if (!ownsMutex && launchArgs.AfterUpdate)
+        {
+            ownsMutex = WaitForPreviousInstanceExit(_instanceMutex);
+        }
+
         if (!ownsMutex)
         {
             var activationToForward = initialActivation;
@@ -157,8 +165,14 @@ public partial class App : System.Windows.Application
                 onOpenSettings: OpenSettingsAfterMenuHidden,
                 onOpenHistory: OpenHistoryAfterMenuHidden,
                 onExit: ExitApplication,
-                onActivateQuickLaunch: () => _quickLaunchCoordinator?.TriggerQuickLaunch(capturedDirectory: null));
+                onActivateQuickLaunch: () => _quickLaunchCoordinator?.TriggerQuickLaunch(capturedDirectory: null),
+                onOpenUpdate: OpenUpdateSettingsAfterMenuHidden);
             _trayIcon.SetVisible(config.Settings.ShowTrayIcon);
+
+            _updateCoordinator = new UpdateCoordinator(Dispatcher, onInstallerFinished: ExitApplication);
+            _updateCoordinator.StatusChanged += status =>
+                _trayIcon?.SetUpdateVersion(status.ShowsTrayEntry ? status.AvailableVersion : null);
+            _updateCoordinator.Start(config.Settings.AutoCheckUpdates);
 
             _quickLaunchCoordinator = new QuickLaunchCoordinator(
                 launcherWindow: _launcherWindow,
@@ -205,6 +219,7 @@ public partial class App : System.Windows.Application
 
     protected override void OnExit(ExitEventArgs e)
     {
+        _updateCoordinator?.Dispose();
         _quickLaunchCoordinator?.Dispose();
         _activationServer?.Dispose();
         _trayIcon?.Dispose();
@@ -317,6 +332,12 @@ public partial class App : System.Windows.Application
 
     private void OpenHistoryAfterMenuHidden() => UiDeferral.RunAfterHide(Dispatcher, OpenHistory);
 
+    private void OpenUpdateSettingsAfterMenuHidden() => UiDeferral.RunAfterHide(Dispatcher, () =>
+    {
+        OpenSettingsWindow(SettingsSections.General, null);
+        _settingsWindow?.RevealUpdateSection();
+    });
+
     /// <param name="initialTabIndex">Section to show; <c>null</c> keeps an open window on its current section.</param>
     private void OpenSettingsWindow(
         int? initialTabIndex,
@@ -401,6 +422,9 @@ public partial class App : System.Windows.Application
                 Launch: HandleHistoryLaunchAsync,
                 EditInLauncher: entry => _launcherWindow?.ShowWithHistoryEntry(entry),
                 HasUnsentLauncherText: () => _launcherWindow?.HasUnsentPromptText == true),
+            updates: new UpdateBindings(
+                _updateCoordinator!,
+                HasUnsentLauncherText: () => _launcherWindow?.HasUnsentPromptText == true),
             initialTabIndex: initialTabIndex,
             initialExplorerRepairResult: initialExplorerRepairResult);
 
@@ -428,6 +452,7 @@ public partial class App : System.Windows.Application
         AutoStartRegistration.Sync(snapshot.Settings.AutoStart);
         ContextMenuTitleRegistration.Sync(snapshot.Settings.ContextMenuTitle);
         _trayIcon?.SetVisible(snapshot.Settings.ShowTrayIcon);
+        _updateCoordinator?.ApplyAutoCheckSetting(snapshot.Settings.AutoCheckUpdates);
         _promptHistory?.PruneExpired(snapshot.Settings.PromptHistoryRetention);
         _ = _quickLaunchCoordinator?.SyncGlobalHotkey(snapshot.Settings);
         _launcherWindow?.ApplyConfig(snapshot);
@@ -452,6 +477,21 @@ public partial class App : System.Windows.Application
         }
 
         Shutdown(0);
+    }
+
+    /// <summary>
+    /// The installer relaunches the app with <c>--after-update</c>; the old instance may still be shutting down.
+    /// </summary>
+    private static bool WaitForPreviousInstanceExit(Mutex mutex)
+    {
+        try
+        {
+            return mutex.WaitOne(AfterUpdateMutexWait);
+        }
+        catch (AbandonedMutexException)
+        {
+            return true;
+        }
     }
 
     private static void WriteLocalLog(string fileName, string content)

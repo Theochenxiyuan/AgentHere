@@ -10,14 +10,27 @@ public static class ProjectLinks
     public const string LatestReleaseApiUrl = "https://api.github.com/repos/Theochenxiyuan/AgentHere/releases/latest";
 }
 
+public sealed record ReleaseAsset(string Name, string DownloadUrl, long Size);
+
 public sealed record ReleaseCheckResult(
     bool HasUpdate,
     string CurrentVersion,
     string? LatestVersion,
-    string? ReleaseUrl);
+    string? ReleaseUrl,
+    ReleaseAsset? Installer = null,
+    ReleaseAsset? Checksums = null)
+{
+    /// <summary>Both the installer and <c>SHA256SUMS.txt</c> are attached, so the update can be verified in-app.</summary>
+    public bool HasInstallableAssets => Installer is not null && Checksums is not null;
+}
 
 public static class ReleaseVersionComparer
 {
+    public const string ChecksumsAssetName = "SHA256SUMS.txt";
+
+    public static string GetInstallerAssetName(string version) =>
+        $"AgentHere-Setup-{AppVersionHelper.NormalizeInformationalVersion(version)}-win-x64.exe";
+
     public static ReleaseCheckResult ParseLatestReleaseJson(
         string json,
         string currentVersion)
@@ -25,10 +38,10 @@ public static class ReleaseVersionComparer
         using var document = JsonDocument.Parse(json);
         var root = document.RootElement;
 
-        var tagName = root.TryGetProperty("tag_name", out var tagProp)
+        var tagName = root.TryGetProperty("tag_name", out var tagProp) && tagProp.ValueKind == JsonValueKind.String
             ? tagProp.GetString()
             : null;
-        var htmlUrl = root.TryGetProperty("html_url", out var urlProp)
+        var htmlUrl = root.TryGetProperty("html_url", out var urlProp) && urlProp.ValueKind == JsonValueKind.String
             ? urlProp.GetString()
             : null;
         var isDraft = root.TryGetProperty("draft", out var draftProp) && draftProp.ValueKind == JsonValueKind.True;
@@ -42,12 +55,54 @@ public static class ReleaseVersionComparer
 
         var normalizedLatest = AppVersionHelper.NormalizeInformationalVersion(tagName);
         var hasUpdate = IsNewerVersion(normalizedLatest, normalizedCurrent);
+        var assets = ReadAssets(root);
         return new ReleaseCheckResult(
             HasUpdate: hasUpdate,
             CurrentVersion: normalizedCurrent,
             LatestVersion: normalizedLatest,
-            ReleaseUrl: string.IsNullOrWhiteSpace(htmlUrl) ? ProjectLinks.ReleasesUrl : htmlUrl);
+            ReleaseUrl: string.IsNullOrWhiteSpace(htmlUrl) ? ProjectLinks.ReleasesUrl : htmlUrl,
+            Installer: FindAsset(assets, GetInstallerAssetName(normalizedLatest)),
+            Checksums: FindAsset(assets, ChecksumsAssetName));
     }
+
+    private static List<ReleaseAsset> ReadAssets(JsonElement root)
+    {
+        var assets = new List<ReleaseAsset>();
+        if (!root.TryGetProperty("assets", out var assetsProp) || assetsProp.ValueKind != JsonValueKind.Array)
+        {
+            return assets;
+        }
+
+        foreach (var item in assetsProp.EnumerateArray())
+        {
+            if (item.ValueKind != JsonValueKind.Object ||
+                !item.TryGetProperty("name", out var nameProp) || nameProp.ValueKind != JsonValueKind.String ||
+                !item.TryGetProperty("browser_download_url", out var urlProp) || urlProp.ValueKind != JsonValueKind.String)
+            {
+                continue;
+            }
+
+            var name = nameProp.GetString();
+            var url = urlProp.GetString();
+            if (string.IsNullOrWhiteSpace(name) ||
+                !Uri.TryCreate(url, UriKind.Absolute, out var uri) ||
+                uri.Scheme != Uri.UriSchemeHttps)
+            {
+                continue;
+            }
+
+            var size = item.TryGetProperty("size", out var sizeProp) && sizeProp.ValueKind == JsonValueKind.Number &&
+                sizeProp.TryGetInt64(out var parsedSize)
+                ? parsedSize
+                : 0;
+            assets.Add(new ReleaseAsset(name.Trim(), uri.AbsoluteUri, Math.Max(0, size)));
+        }
+
+        return assets;
+    }
+
+    private static ReleaseAsset? FindAsset(IEnumerable<ReleaseAsset> assets, string name) =>
+        assets.FirstOrDefault(a => string.Equals(a.Name, name, StringComparison.OrdinalIgnoreCase));
 
     public static bool IsNewerVersion(string? candidateVersion, string? currentVersion)
     {

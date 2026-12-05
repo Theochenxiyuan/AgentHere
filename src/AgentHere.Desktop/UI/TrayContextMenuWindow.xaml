@@ -29,6 +29,32 @@
             </Border.Effect>
 
             <StackPanel>
+                <StackPanel x:Name="UpdateEntryPanel" Visibility="Collapsed">
+                    <Button Style="{StaticResource PopupMenuItemButtonStyle}"
+                            Click="OnUpdateClick">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <Path Data="M7.5,1.5 A6,6 0 1 0 7.5,13.5 A6,6 0 1 0 7.5,1.5 Z M7.5,10.6 L7.5,4.6 M5,7 L7.5,4.5 L10,7"
+                                  Stroke="{DynamicResource SuccessFg}"
+                                  StrokeThickness="1.25"
+                                  StrokeStartLineCap="Round"
+                                  StrokeEndLineCap="Round"
+                                  StrokeLineJoin="Round"
+                                  Width="13"
+                                  Height="13"
+                                  Stretch="Uniform"
+                                  VerticalAlignment="Center"
+                                  Margin="0,0,9,0" />
+                            <TextBlock x:Name="UpdateEntryText"
+                                       Foreground="{DynamicResource SuccessFg}"
+                                       VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+
+                    <Border Height="1"
+                            Background="{DynamicResource DividerBrush}"
+                            Margin="6,4" />
+                </StackPanel>
+
                 <Button x:Name="QuickLaunchButton"
                         Style="{StaticResource PopupMenuItemButtonStyle}"
                         Click="OnQuickLaunchClick">

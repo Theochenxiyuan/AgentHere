@@ -12,7 +12,7 @@
 - **多模式与模型切换**：支持针对 CLI 切换交互 / 单次执行模式（如 `Interactive`、`Print`、`TUI`、`Mini`、`Run`、`Exec`），支持从本地服务或 CLI 同步可用模型列表（OpenCode、Pi、OMP、Antigravity、Codex），并为 Claude Code 提供官方常用模型别名预设选择。
 - **多终端与智能体环境**：支持 **常规终端**（Windows Terminal、WezTerm、Alacritty、Tabby、系统控制台 `conhost`，均支持自定义程序路径）与 **智能体环境**（Herdr 支持同目录新标签 / 新建 Space 策略，以及 Kero）；支持 Windows Terminal 窗口策略（`new-tab`、`new-window`、`split-pane`）及非交互任务结束后的终端保留策略（始终保留 / 仅出错时保留 / 自动关闭）。
 - **外观、语言与弹出位置**：内置深色 / 浅色双套视觉主题（支持跟随 Windows 深浅色切换）、90%–150% 全局界面缩放、简体中文与英文界面（默认跟随系统），右键与快速启动可分别设置 4 种发射框弹出位置（当前屏幕居中、鼠标上方、鼠标下方、主屏幕居中）以及关闭失焦自动隐藏。
-- **诊断与更新**：支持查看日志目录、一键复制脱敏诊断信息、检查 GitHub Release 更新及一键恢复默认设置。
+- **诊断与更新**：支持查看日志目录、一键复制脱敏诊断信息、一键恢复默认设置；可自动检查 GitHub Release 新版本，在应用内下载、校验并安装，安装完成后自动重新启动。
 
 ---
 
@@ -79,6 +79,8 @@
 
 前往 [GitHub Releases](https://github.com/Theochenxiyuan/AgentHere/releases) 下载最新的 `AgentHere-Setup-<version>-win-x64.exe` 安装向导并运行。安装程序会自动导入包签名证书并注册文件资源管理器右键菜单。
 
+从 1.1.0 起支持应用内更新：设置页 **常规 → 关于** 或托盘菜单出现新版本时，可直接「下载并安装」。安装包会先核对 Release 中 `SHA256SUMS.txt` 的校验值和签名证书指纹，校验不通过时改为在浏览器中下载。1.0.x 需要手动下载安装一次 1.1.0。
+
 ### 从源码构建与开发
 
 #### 1. 完整构建
@@ -137,7 +139,9 @@ powershell -ExecutionPolicy Bypass -File .\scripts\uninstall-explorer-integratio
 powershell -ExecutionPolicy Bypass -File .\scripts\package-release.ps1 -Version 1.0.0
 ```
 
-产出位于 `artifacts\release\AgentHere-Setup-1.0.0-win-x64.exe`；推送 `v*` 标签（如 `git tag v1.0.0 && git push origin v1.0.0`）时，GitHub Actions 也会自动构建并发布到 Releases。
+产出位于 `artifacts\release\AgentHere-Setup-1.0.0-win-x64.exe` 与 `SHA256SUMS.txt`。传入 `-CertificatePfxPath` / `-CertificatePassword` 时使用固定签名证书，否则本地构建临时生成自签名证书（用后删除）。安装包与 MSIX 使用同一证书签名，证书指纹会写入程序，用于应用内更新时核对安装包。
+
+推送 `v*` 标签（如 `git tag v1.0.0 && git push origin v1.0.0`）时，GitHub Actions 会自动构建并发布到 Releases。发布前需要在仓库中配置 Secret `SIGNING_PFX_BASE64`（PFX 的 Base64）与 `SIGNING_PFX_PASSWORD`，缺少时标签发布直接失败；更换证书时，可通过 Repository Variable `UPDATE_SIGNER_THUMBPRINTS` 额外信任新证书指纹。
 
 ---
 
@@ -178,7 +182,9 @@ explorer-ai-launcher/
 - **日志与本地状态目录**：`%LOCALAPPDATA%\AgentHere\`
   - `logs\`：运行与异常日志
   - `settings-window-state.json`：设置窗口尺寸与位置状态
+  - `update-state.json`：上次检查更新的时间与已跳过的版本
 - **临时启动载荷**：`%TEMP%\AgentHere\payloads\`
+- **更新安装包下载目录**：`%TEMP%\AgentHere\updates\`
 
 > [!TIP]
 > 手动编辑 `%APPDATA%\AgentHere\` 下的 JSON 文件后，可在设置页 **数据与关于 → 配置文件** 中点击 **从磁盘重读** 立即生效。

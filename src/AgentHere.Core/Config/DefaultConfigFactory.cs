@@ -345,6 +345,7 @@ public static class DefaultConfigFactory
         AllowClipboardFallbackOnHotkey = false,
         ShowTrayIcon = true,
         AutoStart = false,
+        AutoCheckUpdates = true,
         HideOnDeactivate = true,
         PastedImageLocation = PastedImageLocations.Workspace,
         PromptHistoryRetention = PromptHistoryRetentionModes.Default,

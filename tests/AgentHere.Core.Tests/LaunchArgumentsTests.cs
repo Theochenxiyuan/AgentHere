@@ -20,6 +20,17 @@ public sealed class LaunchArgumentsTests
         Assert.Null(parsed.ExplorerMode);
     }
 
+    [Fact]
+    public void Parse_AfterUpdateFlag_IsRecognizedAlongsideBackground()
+    {
+        var parsed = LaunchArguments.Parse(["--background", "--after-update"]);
+
+        Assert.True(parsed.StartInBackground);
+        Assert.True(parsed.AfterUpdate);
+        Assert.Null(parsed.DirectDirectory);
+        Assert.False(LaunchArguments.Parse(["--background"]).AfterUpdate);
+    }
+
     [Theory]
     [InlineData("--background")]
     [InlineData("--BACKGROUND")]

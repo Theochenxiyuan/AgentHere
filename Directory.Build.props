@@ -5,9 +5,9 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <Deterministic>true</Deterministic>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
-    <Version Condition="'$(Version)' == ''">1.0.1</Version>
-    <AssemblyVersion Condition="'$(AssemblyVersion)' == ''">1.0.1.0</AssemblyVersion>
-    <FileVersion Condition="'$(FileVersion)' == ''">1.0.1.0</FileVersion>
+    <Version Condition="'$(Version)' == ''">1.1.0</Version>
+    <AssemblyVersion Condition="'$(AssemblyVersion)' == ''">1.1.0.0</AssemblyVersion>
+    <FileVersion Condition="'$(FileVersion)' == ''">1.1.0.0</FileVersion>
     <Company>TheoChen</Company>
     <Authors>TheoChen</Authors>
     <Product>AgentHere</Product>

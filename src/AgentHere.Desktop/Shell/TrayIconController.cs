@@ -17,7 +17,8 @@ internal sealed class TrayIconController : IDisposable
         Action onOpenSettings,
         Action onOpenHistory,
         Action onExit,
-        Action? onActivateQuickLaunch = null)
+        Action? onActivateQuickLaunch = null,
+        Action? onOpenUpdate = null)
     {
         _icon = AppIconFactory.CreateDrawingIcon(32);
         _menuWindow = new TrayContextMenuWindow(
@@ -26,7 +27,8 @@ internal sealed class TrayIconController : IDisposable
             onOpenSettings: onOpenSettings,
             onOpenHistory: onOpenHistory,
             onExit: onExit,
-            onActivateQuickLaunch: onActivateQuickLaunch);
+            onActivateQuickLaunch: onActivateQuickLaunch,
+            onOpenUpdate: onOpenUpdate);
 
         _notifyIcon = new NotifyIcon
         {
@@ -65,6 +67,16 @@ internal sealed class TrayIconController : IDisposable
         }
 
         _menuWindow.UpdateHotkeyHint(displayGesture);
+    }
+
+    public void SetUpdateVersion(string? version)
+    {
+        if (_disposed)
+        {
+            return;
+        }
+
+        _menuWindow.SetUpdateVersion(version);
     }
 
     public void SetVisible(bool visible)

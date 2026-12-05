@@ -144,6 +144,9 @@
     <sys:String x:Key="Str_Settings_Agents_Models_SyncFailed">Sync failed: {0}</sys:String>
     <sys:String x:Key="Str_Settings_Agents_Models_SyncEmpty">No local models found.</sys:String>
     <sys:String x:Key="Str_Settings_Agents_Models_OtherProvider">Other</sys:String>
+    <sys:String x:Key="Str_Settings_Agents_Models_MissingGroup">Not found locally</sys:String>
+    <sys:String x:Key="Str_Settings_Agents_Models_MissingGroupHint">This sync did not return these saved models. Uncheck them and apply to remove them from your list.</sys:String>
+    <sys:String x:Key="Str_Settings_Agents_Models_ProviderMissingHint">This provider returned no models this time. You may need to sign in again.</sys:String>
     <sys:String x:Key="Str_Settings_Agents_Models_InvalidFormat">Model format must be provider/model (e.g. deepseek/deepseek-flash).</sys:String>
     <sys:String x:Key="Str_Settings_Agents_Models_InvalidFormatGeneral">Model ID cannot be empty, contain spaces, or start with '-'.</sys:String>
     <sys:String x:Key="Str_Settings_Agents_Models_Duplicate">Model "{0}" is already in the list.</sys:String>
@@ -383,7 +386,34 @@
     <sys:String x:Key="Str_Settings_General_About_GitHub">GitHub</sys:String>
     <sys:String x:Key="Str_Settings_General_About_CheckUpdates">Check for Updates</sys:String>
     <sys:String x:Key="Str_Settings_General_About_Checking">Checking…</sys:String>
-    <sys:String x:Key="Str_Settings_General_About_Download">Download v{0}</sys:String>
+    <sys:String x:Key="Str_Settings_General_AutoUpdate_Title">Check for updates automatically</sys:String>
+    <sys:String x:Key="Str_Settings_General_AutoUpdate_Desc">New versions show up in the tray menu and on this page.</sys:String>
+    <sys:String x:Key="Str_Settings_General_Update_Badge">New</sys:String>
+    <sys:String x:Key="Str_Settings_General_Update_Title">AgentHere v{0}</sys:String>
+    <sys:String x:Key="Str_Settings_General_Update_ReleaseNotes">Release Notes</sys:String>
+    <sys:String x:Key="Str_Settings_General_Update_OpenReleasePage">Open Release Page</sys:String>
+    <sys:String x:Key="Str_Settings_General_Update_BrowserDownload">Download in Browser</sys:String>
+    <sys:String x:Key="Str_Settings_General_Update_Skip">Skip This Version</sys:String>
+    <sys:String x:Key="Str_Settings_General_Update_DownloadInstall">Download and Install</sys:String>
+    <sys:String x:Key="Str_Settings_General_Update_Retry">Retry</sys:String>
+    <sys:String x:Key="Str_Settings_General_Update_CancelDownload">Cancel Download</sys:String>
+    <sys:String x:Key="Str_Settings_General_Update_InstallRestart">Install and Restart</sys:String>
+    <sys:String x:Key="Str_Settings_General_Update_Downloading">Downloading {0}% ({1} of {2})</sys:String>
+    <sys:String x:Key="Str_Settings_General_Update_DownloadingBytes">Downloading ({0})</sys:String>
+    <sys:String x:Key="Str_Settings_General_Update_Verifying">Verifying the installer…</sys:String>
+    <sys:String x:Key="Str_Settings_General_Update_Ready">Downloaded and ready to install</sys:String>
+    <sys:String x:Key="Str_Settings_General_Update_Installing">Installing. AgentHere restarts when it finishes.</sys:String>
+    <sys:String x:Key="Str_Settings_General_Update_Canceled">Update canceled</sys:String>
+    <sys:String x:Key="Str_Settings_General_Update_InstallFailed">Installation did not finish ({0})</sys:String>
+    <sys:String x:Key="Str_Settings_General_Update_DownloadFailed">Download failed: {0}</sys:String>
+    <sys:String x:Key="Str_Settings_General_Update_DownloadFailedPlain">Download failed</sys:String>
+    <sys:String x:Key="Str_Settings_General_Update_DownloadStalled">The download stopped making progress. Try again later or download in the browser.</sys:String>
+    <sys:String x:Key="Str_Settings_General_Update_ChecksumMissing">Verification failed: this release has no checksum for the installer</sys:String>
+    <sys:String x:Key="Str_Settings_General_Update_ChecksumMismatch">Verification failed: the installer does not match the published checksum</sys:String>
+    <sys:String x:Key="Str_Settings_General_Update_SignatureInvalid">Verification failed: the installer signature is invalid</sys:String>
+    <sys:String x:Key="Str_Settings_General_Update_SignerUntrusted">Verification failed: the installer signer is not recognized</sys:String>
+    <sys:String x:Key="Str_Settings_General_Update_ConfirmTitle">Install update</sys:String>
+    <sys:String x:Key="Str_Settings_General_Update_ConfirmMessage">AgentHere closes during installation, and unsent text in the launcher will not be kept. Install now?</sys:String>
     <sys:String x:Key="Str_Settings_General_Reset_Title">Reset to defaults</sys:String>
     <sys:String x:Key="Str_Settings_General_Reset_Desc">Restore all Agent targets, prompt templates, and general preferences to factory defaults.</sys:String>
     <sys:String x:Key="Str_Settings_General_Reset_Button">Reset settings</sys:String>
@@ -430,10 +460,11 @@
     <sys:String x:Key="Str_Settings_Status_DiagnosticsCopied">✓ Copied diagnostics to clipboard</sys:String>
     <sys:String x:Key="Str_Settings_Status_DiagnosticsCopyFailed">Failed to copy diagnostics: {0}</sys:String>
     <sys:String x:Key="Str_Settings_Status_OpenUrlFailed">Failed to open link: {0}</sys:String>
-    <sys:String x:Key="Str_Settings_Status_UpdateAvailable">✓ New version v{0} available. Click Download to update.</sys:String>
+    <sys:String x:Key="Str_Settings_Status_UpdateAvailable">New version v{0} available</sys:String>
     <sys:String x:Key="Str_Settings_Status_UpToDate">✓ You are up to date (v{0})</sys:String>
     <sys:String x:Key="Str_Settings_Status_NoReleasePublished">✓ Current version v{0} (no published releases yet)</sys:String>
     <sys:String x:Key="Str_Settings_Status_UpdateCheckFailed">Update check failed: {0}</sys:String>
+    <sys:String x:Key="Str_Settings_Status_UpdateSkipped">Skipped v{0}</sys:String>
 
     <!-- Execution & Discovery Messages -->
     <sys:String x:Key="Str_Discovery_Source_LocalService">local OpenCode service</sys:String>
@@ -481,6 +512,7 @@
     <sys:String x:Key="Str_Terminal_Err_KeroCommandFailed">Kero failed to open session: {0}</sys:String>
     <!-- Prompt History -->
     <sys:String x:Key="Str_Tray_History">History</sys:String>
+    <sys:String x:Key="Str_Tray_UpdateTo">Update to v{0}</sys:String>
     <sys:String x:Key="Str_Launcher_Menu_History">History</sys:String>
     <sys:String x:Key="Str_Launcher_RecentToolTip">Recent prompts</sys:String>
     <sys:String x:Key="Str_Launcher_Recent_Empty">No history yet</sys:String>

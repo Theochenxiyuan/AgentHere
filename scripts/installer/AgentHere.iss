@@ -4,6 +4,13 @@
 #ifndef AppPublisher
   #define AppPublisher "TheoChen"
 #endif
+#ifndef CertificateSubject
+  #define CertificateSubject "CN=TheoChen"
+#endif
+; SHA-1 thumbprint of the certificate that signed AgentHere.msix (and this installer); passed by package-release.ps1.
+#ifndef SignerThumbprint
+  #define SignerThumbprint ""
+#endif
 #ifndef StagingDir
   #define StagingDir "..\..\artifacts\release\staging"
 #endif
@@ -55,11 +62,37 @@ Source: "{#StagingDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs
 Name: "{autoprograms}\AgentHere"; Filename: "{app}\AgentHere.Desktop.exe"
 
 [Run]
+#if SignerThumbprint != ""
+; Drops package certificates left by earlier releases (each 1.0.x build had its own), then imports the current one if missing.
+Filename: "{sys}\WindowsPowerShell\v1.0\powershell.exe"; Parameters: "-NoProfile -NonInteractive -ExecutionPolicy Bypass -Command ""$store = 'Cert:\LocalMachine\TrustedPeople'; $thumbprint = '{#SignerThumbprint}'; Get-ChildItem -LiteralPath $store | Where-Object {{ $_.Subject -eq '{#CertificateSubject}' -and $_.Thumbprint -ne $thumbprint } | Remove-Item -Force; if (-not (Test-Path -LiteralPath (Join-Path $store $thumbprint))) {{ Import-Certificate -FilePath '{app}\AgentHere.cer' -CertStoreLocation $store | Out-Null }"""; StatusMsg: "Installing package signing certificate..."; Flags: runhidden waituntilterminated; MinVersion: 10.0.22000
+#else
 Filename: "{sys}\certutil.exe"; Parameters: "-addstore TrustedPeople ""{app}\AgentHere.cer"""; StatusMsg: "Installing package signing certificate..."; Flags: runhidden waituntilterminated; MinVersion: 10.0.22000
+#endif
 Filename: "{app}\AgentHere.Desktop.exe"; Parameters: "--register-explorer"; Tasks: not autostart; StatusMsg: "Registering File Explorer context menu..."; Flags: runhidden waituntilterminated runasoriginaluser
 Filename: "{app}\AgentHere.Desktop.exe"; Parameters: "--register-explorer --enable-autostart"; Tasks: autostart; StatusMsg: "Registering File Explorer context menu..."; Flags: runhidden waituntilterminated runasoriginaluser
 Filename: "{app}\AgentHere.Desktop.exe"; Parameters: "--background"; Description: "Launch AgentHere in the background"; Flags: nowait postinstall skipifsilent runasoriginaluser
+; In-app updates run the installer silently with /AGENTHERE_RELAUNCH, where the postinstall entry above is skipped.
+Filename: "{app}\AgentHere.Desktop.exe"; Parameters: "--background --after-update"; Flags: nowait runasoriginaluser; Check: IsRelaunchRequested
 
 [UninstallRun]
 Filename: "{sys}\taskkill.exe"; Parameters: "/F /IM AgentHere.Desktop.exe"; Flags: runhidden waituntilterminated; RunOnceId: "KillAgentHere"
 Filename: "{app}\AgentHere.Desktop.exe"; Parameters: "--unregister-explorer"; Flags: runhidden waituntilterminated runasoriginaluser; RunOnceId: "UnregisterAgentHere"
+#if SignerThumbprint != ""
+Filename: "{sys}\certutil.exe"; Parameters: "-delstore TrustedPeople {#SignerThumbprint}"; Flags: runhidden waituntilterminated; RunOnceId: "RemoveAgentHereCertificate"; MinVersion: 10.0.22000
+#endif
+
+[Code]
+function IsRelaunchRequested: Boolean;
+var
+  I: Integer;
+begin
+  Result := False;
+  for I := 1 to ParamCount do
+  begin
+    if CompareText(ParamStr(I), '/AGENTHERE_RELAUNCH') = 0 then
+    begin
+      Result := True;
+      Exit;
+    end;
+  end;
+end;

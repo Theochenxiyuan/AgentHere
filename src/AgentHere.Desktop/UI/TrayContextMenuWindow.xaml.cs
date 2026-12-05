@@ -14,6 +14,8 @@ public partial class TrayContextMenuWindow : Window
     private readonly Action _onOpenSettings;
     private readonly Action _onOpenHistory;
     private readonly Action _onExit;
+    private readonly Action? _onOpenUpdate;
+    private string? _updateVersion;
     private bool _suppressDeactivateHide;
 
     internal TrayContextMenuWindow(
@@ -22,7 +24,8 @@ public partial class TrayContextMenuWindow : Window
         Action onOpenSettings,
         Action onOpenHistory,
         Action onExit,
-        Action? onActivateQuickLaunch = null)
+        Action? onActivateQuickLaunch = null,
+        Action? onOpenUpdate = null)
     {
         _themeManager = themeManager;
         _uiScaleManager = uiScaleManager;
@@ -30,6 +33,7 @@ public partial class TrayContextMenuWindow : Window
         _onOpenSettings = onOpenSettings;
         _onOpenHistory = onOpenHistory;
         _onExit = onExit;
+        _onOpenUpdate = onOpenUpdate;
 
         InitializeComponent();
         QuickLaunchButton.Visibility = _onActivateQuickLaunch is not null
@@ -65,8 +69,24 @@ public partial class TrayContextMenuWindow : Window
 
     public bool AllowClose { get; set; }
 
+    /// <param name="version">Offered update version; <c>null</c> hides the entry.</param>
+    public void SetUpdateVersion(string? version)
+    {
+        _updateVersion = string.IsNullOrWhiteSpace(version) || _onOpenUpdate is null ? null : version.Trim();
+        RefreshUpdateEntry();
+    }
+
+    private void RefreshUpdateEntry()
+    {
+        UpdateEntryPanel.Visibility = _updateVersion is null ? Visibility.Collapsed : Visibility.Visible;
+        UpdateEntryText.Text = _updateVersion is null
+            ? string.Empty
+            : Localization.Loc.Format("Str_Tray_UpdateTo", _updateVersion);
+    }
+
     public void ShowAtCursor()
     {
+        RefreshUpdateEntry();
         _suppressDeactivateHide = true;
         try
         {
@@ -138,6 +158,12 @@ public partial class TrayContextMenuWindow : Window
             e.Cancel = true;
             HideMenu();
         }
+    }
+
+    private void OnUpdateClick(object sender, RoutedEventArgs e)
+    {
+        HideMenu();
+        _onOpenUpdate?.Invoke();
     }
 
     private void OnQuickLaunchClick(object sender, RoutedEventArgs e)

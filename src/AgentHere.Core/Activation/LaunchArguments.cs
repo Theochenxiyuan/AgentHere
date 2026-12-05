@@ -8,7 +8,8 @@ public sealed record LaunchArguments(
     bool RegisterExplorer,
     bool EnableAutoStart,
     bool UnregisterExplorer,
-    string? ExplorerMode = null)
+    string? ExplorerMode = null,
+    bool AfterUpdate = false)
 {
     public static LaunchArguments Parse(IReadOnlyList<string> args)
     {
@@ -22,7 +23,8 @@ public sealed record LaunchArguments(
             RegisterExplorer: ContainsFlag(args, "--register-explorer"),
             EnableAutoStart: ContainsFlag(args, "--enable-autostart"),
             UnregisterExplorer: ContainsFlag(args, "--unregister-explorer"),
-            ExplorerMode: TryParseFlagValue(args, "--explorer-mode="));
+            ExplorerMode: TryParseFlagValue(args, "--explorer-mode="),
+            AfterUpdate: ContainsFlag(args, "--after-update"));
     }
 
     public static int? TryParseOpenSettingsTabIndex(IReadOnlyList<string> args)

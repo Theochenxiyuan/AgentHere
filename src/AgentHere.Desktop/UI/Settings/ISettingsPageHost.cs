@@ -27,7 +27,7 @@ internal interface ISettingsPageHost
     void OpenTemplateDraft(string body);
 
     Task<ModelDiscoveryResult> DiscoverModelsAsync(TargetProfile target, string? executableOverride, CancellationToken ct);
-    void OpenModelSyncPicker(EditablePresetItem target, ModelDiscoveryResult result, Action<IReadOnlyList<ModelOption>> onApply);
+    void OpenModelSyncPicker(EditablePresetItem target, ModelDiscoveryResult result, ModelSyncPlan plan, Action<IReadOnlyList<ModelOption>> onApply);
     void CloseModelSyncPicker();
 
     IReadOnlyList<(string Id, string DisplayName)> GetActiveTargetChoices();

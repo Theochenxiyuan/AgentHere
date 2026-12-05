@@ -263,6 +263,7 @@ public sealed record AppSettings
     public bool AllowClipboardFallbackOnHotkey { get; init; }
     public bool ShowTrayIcon { get; init; } = true;
     public bool AutoStart { get; init; }
+    public bool AutoCheckUpdates { get; init; } = true;
     public bool HideOnDeactivate { get; init; } = true;
     public string PastedImageLocation { get; init; } = PastedImageLocations.Workspace;
     public string? PromptHistoryRetention { get; init; }
