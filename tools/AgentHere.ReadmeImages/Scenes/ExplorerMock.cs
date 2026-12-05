@@ -7,7 +7,10 @@ using System.Windows.Shapes;
 
 namespace AgentHere.ReadmeImages.Scenes;
 
-/// <summary>A simplified Windows 11 dark-mode File Explorer window showing the sample workspace.</summary>
+/// <summary>
+/// A simplified Windows 11 dark-mode File Explorer window showing the sample workspace, with an optional
+/// second layer for the workspace's exports folder so a scene can navigate into it.
+/// </summary>
 public sealed class ExplorerMock : Grid
 {
     public const double WindowWidth = 900;
@@ -22,11 +25,16 @@ public sealed class ExplorerMock : Grid
     private static readonly Brush FieldBorderBrush = MockIcons.SolidBrush(0x35, 0x35, 0x35);
     private static readonly Brush DividerBrush = MockIcons.SolidBrush(0x2B, 0x2B, 0x2B);
     private static readonly Brush SelectedRowBrush = MockIcons.SolidBrush(0x33, 0x33, 0x33);
+    private static readonly Brush HoverRowBrush = MockIcons.SolidBrush(0x2A, 0x2A, 0x2A);
     private static readonly Brush PrimaryTextBrush = MockIcons.SolidBrush(0xF2, 0xF2, 0xF2);
     private static readonly Brush SecondaryTextBrush = MockIcons.SolidBrush(0xC2, 0xC2, 0xC2);
     private static readonly Brush MutedTextBrush = MockIcons.SolidBrush(0x9A, 0x9A, 0x9A);
 
-    private readonly List<FrameworkElement> _rows = [];
+    private readonly List<Border> _rows = [];
+    private readonly List<bool> _rowDefaultSelection = [];
+    private readonly List<Border> _exportsRows = [];
+    private readonly List<UIElement> _workspaceLayer = [];
+    private readonly List<UIElement> _exportsLayer = [];
 
     public ExplorerMock(SceneText text)
     {
@@ -69,18 +77,92 @@ public sealed class ExplorerMock : Grid
 
     public FrameworkElement GetRow(int index) => _rows[index];
 
+    /// <summary>
+    /// Switches between the workspace folder (0) and its exports folder (1). The outgoing folder fades out
+    /// before the incoming one fades in, so the two listings never show through each other.
+    /// </summary>
+    public void SetFolderBlend(double exportsAmount)
+    {
+        var t = Math.Clamp(exportsAmount, 0, 1);
+        var workspaceOpacity = Math.Clamp(1 - (t * 2), 0, 1);
+        var exportsOpacity = Math.Clamp((t * 2) - 1, 0, 1);
+        foreach (var element in _workspaceLayer)
+        {
+            SetLayerOpacity(element, workspaceOpacity);
+        }
+
+        foreach (var element in _exportsLayer)
+        {
+            SetLayerOpacity(element, exportsOpacity);
+        }
+    }
+
+    public int RowCount => _rows.Count;
+
+    /// <summary>
+    /// Sets the workspace selection (<paramref name="selectedWorkspaceRow"/> null keeps the scene's default
+    /// selection, otherwise only that row is selected) and the pointer-over highlight shared by both folders.
+    /// </summary>
+    public void SetRowState(int? selectedWorkspaceRow, int? hoveredRow)
+    {
+        for (var i = 0; i < _rows.Count; i++)
+        {
+            var isSelected = selectedWorkspaceRow is null ? _rowDefaultSelection[i] : selectedWorkspaceRow == i;
+            _rows[i].Background = RowBrush(isSelected, hoveredRow == i);
+        }
+
+        for (var i = 0; i < _exportsRows.Count; i++)
+        {
+            _exportsRows[i].Background = RowBrush(isSelected: false, hoveredRow == i);
+        }
+    }
+
+    private static Brush RowBrush(bool isSelected, bool isHovered) =>
+        isSelected ? SelectedRowBrush : isHovered ? HoverRowBrush : Brushes.Transparent;
+
+    /// <summary>Fades in the exports rows one after another; <paramref name="progress"/> runs from 0 to 1.</summary>
+    public void SetExportsRowsReveal(double progress)
+    {
+        const double stagger = 0.22;
+        var span = 1 - (stagger * (_exportsRows.Count - 1));
+        for (var i = 0; i < _exportsRows.Count; i++)
+        {
+            var local = Math.Clamp((progress - (i * stagger)) / span, 0, 1);
+            var eased = 1 - Math.Pow(1 - local, 3);
+            _exportsRows[i].Opacity = eased;
+            _exportsRows[i].RenderTransform = new TranslateTransform(0, (1 - eased) * 6);
+        }
+    }
+
+    private static void SetLayerOpacity(UIElement element, double opacity)
+    {
+        element.Opacity = opacity;
+        element.Visibility = opacity <= 0.001 ? Visibility.Hidden : Visibility.Visible;
+    }
+
+    private Grid Layered(UIElement workspace, UIElement exports)
+    {
+        _workspaceLayer.Add(workspace);
+        _exportsLayer.Add(exports);
+        SetLayerOpacity(exports, 0);
+        return new Grid { Children = { workspace, exports } };
+    }
+
     private static void AddToRow(Grid grid, UIElement element, int row)
     {
         SetRow(element, row);
         grid.Children.Add(element);
     }
 
-    private static UIElement CreateTabStrip(SceneText text)
+    private UIElement CreateTabStrip(SceneText text)
     {
         var grid = new Grid();
 
         var tabContent = new Grid();
-        tabContent.Children.Add(Row(MockIcons.Folder(), Label(text.TabTitle, margin: new Thickness(10, 0, 0, 0))));
+        var title = Layered(Label(text.TabTitle), Label(SceneText.ExportsFolderName));
+        title.Margin = new Thickness(10, 0, 0, 0);
+        title.VerticalAlignment = VerticalAlignment.Center;
+        tabContent.Children.Add(Row(MockIcons.Folder(), title));
         var close = MockIcons.Glyph(MockIcons.CloseSmall);
         close.HorizontalAlignment = HorizontalAlignment.Right;
         tabContent.Children.Add(close);
@@ -113,7 +195,7 @@ public sealed class ExplorerMock : Grid
         return new Border { Background = TabStripBrush, CornerRadius = new CornerRadius(7, 7, 0, 0), Child = grid };
     }
 
-    private static UIElement CreateAddressBar(SceneText text)
+    private UIElement CreateAddressBar(SceneText text)
     {
         var grid = new Grid { Margin = new Thickness(10, 0, 12, 0) };
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
@@ -130,22 +212,18 @@ public sealed class ExplorerMock : Grid
 
         grid.Children.Add(navigation);
 
-        var crumbs = Row(MockIcons.Glyph(MockIcons.Monitor));
-        foreach (var part in new[] { text.DriveLabel, text.ParentFolderLabel, text.FolderLabel })
-        {
-            var chevron = MockIcons.Glyph(MockIcons.ChevronRight, MockIcons.DimGlyphBrush);
-            chevron.Margin = new Thickness(10, 0, 10, 0);
-            crumbs.Children.Add(chevron);
-            crumbs.Children.Add(Label(part));
-        }
-
-        var address = Field(crumbs);
+        var workspaceParts = new[] { text.DriveLabel, text.ParentFolderLabel, text.FolderLabel };
+        var address = Field(Layered(
+            Crumbs(workspaceParts),
+            Crumbs([.. workspaceParts, SceneText.ExportsFolderName])));
         address.Margin = new Thickness(6, 0, 8, 0);
         SetColumn(address, 1);
         grid.Children.Add(address);
 
         var searchContent = new Grid();
-        searchContent.Children.Add(Label(text.SearchPlaceholder, MutedTextBrush));
+        searchContent.Children.Add(Layered(
+            Label(text.SearchPlaceholder, MutedTextBrush),
+            Label(text.ExportsSearchPlaceholder, MutedTextBrush)));
         var searchIcon = MockIcons.Glyph(MockIcons.Search, MockIcons.DimGlyphBrush);
         searchIcon.HorizontalAlignment = HorizontalAlignment.Right;
         searchContent.Children.Add(searchIcon);
@@ -154,6 +232,20 @@ public sealed class ExplorerMock : Grid
         grid.Children.Add(search);
 
         return new Border { Background = ToolbarBrush, Child = grid };
+    }
+
+    private static StackPanel Crumbs(IEnumerable<string> parts)
+    {
+        var crumbs = Row(MockIcons.Glyph(MockIcons.Monitor));
+        foreach (var part in parts)
+        {
+            var chevron = MockIcons.Glyph(MockIcons.ChevronRight, MockIcons.DimGlyphBrush);
+            chevron.Margin = new Thickness(10, 0, 10, 0);
+            crumbs.Children.Add(chevron);
+            crumbs.Children.Add(Label(part));
+        }
+
+        return crumbs;
     }
 
     private static UIElement CreateCommandBar(SceneText text)
@@ -214,22 +306,35 @@ public sealed class ExplorerMock : Grid
         var list = new StackPanel { Margin = new Thickness(6, 4, 6, 0) };
         list.Children.Add(CreateHeader(text));
 
+        var workspaceRows = new StackPanel();
         foreach (var row in text.Rows)
         {
-            var element = CreateColumns(
-                [row.Name, row.Modified, row.Type, row.Size],
-                height: 30,
-                iconFor: row,
-                brushes: [PrimaryTextBrush, MutedTextBrush, MutedTextBrush, MutedTextBrush],
-                background: row.IsSelected ? SelectedRowBrush : null);
+            var element = CreateFileRow(row);
             _rows.Add(element);
-            list.Children.Add(element);
+            _rowDefaultSelection.Add(row.IsSelected);
+            workspaceRows.Children.Add(element);
         }
 
+        var exportsRows = new StackPanel();
+        foreach (var row in text.ExportsRows)
+        {
+            var element = CreateFileRow(row);
+            _exportsRows.Add(element);
+            exportsRows.Children.Add(element);
+        }
+
+        list.Children.Add(Layered(workspaceRows, exportsRows));
         SetColumn(list, 2);
         body.Children.Add(list);
         return body;
     }
+
+    private static Border CreateFileRow(ExplorerRow row) => CreateColumns(
+        [row.Name, row.Modified, row.Type, row.Size],
+        height: 30,
+        iconFor: row,
+        brushes: [PrimaryTextBrush, MutedTextBrush, MutedTextBrush, MutedTextBrush],
+        background: row.IsSelected ? SelectedRowBrush : null);
 
     private static StackPanel CreateNavigation(SceneText text)
     {
@@ -362,13 +467,16 @@ public sealed class ExplorerMock : Grid
         return grid;
     }
 
-    private static UIElement CreateStatusBar(SceneText text)
+    private UIElement CreateStatusBar(SceneText text)
     {
-        var bar = Row(
-            Label(text.StatusItems, SecondaryTextBrush),
-            Label("|", MutedTextBrush, new Thickness(10, 0, 10, 0)),
-            Label(text.StatusSelection, SecondaryTextBrush));
+        var bar = Layered(
+            Row(
+                Label(text.StatusItems, SecondaryTextBrush),
+                Label("|", MutedTextBrush, new Thickness(10, 0, 10, 0)),
+                Label(text.StatusSelection, SecondaryTextBrush)),
+            Row(Label(text.ExportsStatusItems, SecondaryTextBrush)));
         bar.Margin = new Thickness(16, 0, 0, 0);
+        bar.HorizontalAlignment = HorizontalAlignment.Left;
         TextElement.SetFontSize(bar, 12);
 
         var activeView = new Border

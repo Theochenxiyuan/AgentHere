@@ -15,6 +15,7 @@ public sealed class ContextMenuMock : Grid
 
     private static readonly Brush MenuBrush = MockIcons.SolidBrush(0x2C, 0x2C, 0x2C);
     private static readonly Brush HighlightBrush = MockIcons.SolidBrush(0x3A, 0x3A, 0x3A);
+    private static readonly Brush PressedBrush = MockIcons.SolidBrush(0x47, 0x47, 0x47);
     private static readonly Brush SeparatorBrush = MockIcons.SolidBrush(0x40, 0x40, 0x40);
     private static readonly Brush TextBrush = MockIcons.SolidBrush(0xF5, 0xF5, 0xF5);
     private static readonly Brush ShortcutBrush = MockIcons.SolidBrush(0x9A, 0x9A, 0x9A);
@@ -35,7 +36,8 @@ public sealed class ContextMenuMock : Grid
 
         var appImage = new Image { Source = appIcon, Width = 16, Height = 16, VerticalAlignment = VerticalAlignment.Center };
         RenderOptions.SetBitmapScalingMode(appImage, BitmapScalingMode.HighQuality);
-        HighlightedItem = Item(appImage, text.MenuAskAgentHere, shortcut: null, highlighted: true);
+        _askAgentHereItem = Item(appImage, text.MenuAskAgentHere, shortcut: null, highlighted: true);
+        HighlightedItem = _askAgentHereItem;
 
         var quickActions = CreateQuickActions(text);
 
@@ -75,7 +77,18 @@ public sealed class ContextMenuMock : Grid
         });
     }
 
+    private readonly Border _askAgentHereItem;
+
     public FrameworkElement HighlightedItem { get; }
+
+    public void SetAskAgentHereState(bool highlighted, bool pressed = false)
+    {
+        _askAgentHereItem.Background = pressed
+            ? PressedBrush
+            : highlighted
+                ? HighlightBrush
+                : Brushes.Transparent;
+    }
 
     private static UniformGrid CreateQuickActions(SceneText text)
     {

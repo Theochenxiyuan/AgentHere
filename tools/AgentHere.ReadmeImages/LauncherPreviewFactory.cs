@@ -15,12 +15,16 @@ internal sealed record LauncherPreviewState(
     string? ModelId,
     IReadOnlyList<PromptTemplate> Templates);
 
+internal sealed record LauncherPreviewHandle(FrameworkElement Root, PromptLauncherWindow Window);
+
 /// <summary>Builds real launcher cards filled with sample data, using the current UI language.</summary>
 internal sealed class LauncherPreviewFactory(ThemeManager theme, LanguageManager languages, PromptHistoryStore history)
 {
     private readonly List<PromptLauncherWindow> _windows = [];
 
-    public FrameworkElement Create(LauncherPreviewState state)
+    public FrameworkElement Create(LauncherPreviewState state) => CreateHandle(state).Root;
+
+    public LauncherPreviewHandle CreateHandle(LauncherPreviewState state)
     {
         var language = languages.EffectiveLanguage;
         var window = new PromptLauncherWindow(
@@ -54,7 +58,7 @@ internal sealed class LauncherPreviewFactory(ThemeManager theme, LanguageManager
             state.TargetId,
             state.LaunchModeId,
             state.ModelId);
-        return window.DetachPreviewContent();
+        return new LauncherPreviewHandle(window.DetachPreviewContent(), window);
     }
 
     public void CloseAll()

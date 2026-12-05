@@ -10,7 +10,8 @@ namespace AgentHere.ReadmeImages;
 
 internal static class ReadmeImageJob
 {
-    private const double RenderScale = 2d;
+    private const double StaticRenderScale = 2d;
+    private const double AnimatedRenderScale = 1.25d;
 
     public static async Task<IReadOnlyList<string>> RunAsync(string outputDirectory)
     {
@@ -33,8 +34,18 @@ internal static class ReadmeImageJob
                 languages.ApplyMode(text.Language);
                 await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
 
-                written.Add(Save(HeroScene.Create(text, launchers), outputDirectory, $"hero-{text.FileSuffix}.png"));
-                written.Add(Save(TemplatesScene.Create(text, launchers), outputDirectory, $"templates-{text.FileSuffix}.png"));
+                var heroPath = Path.Combine(outputDirectory, $"hero-{text.FileSuffix}.webp");
+                var heroScene = HeroAnimationScene.Create(text, launchers);
+                await WebpAnimationEncoder.SaveAsync(
+                    heroScene.Root,
+                    HeroAnimationScene.TotalFrames,
+                    HeroAnimationScene.Fps,
+                    AnimatedRenderScale,
+                    heroScene.SetFrame,
+                    heroPath);
+                written.Add(heroPath);
+
+                written.Add(SavePng(TemplatesScene.Create(text, launchers), outputDirectory, $"templates-{text.FileSuffix}.png"));
             }
         }
         finally
@@ -49,10 +60,10 @@ internal static class ReadmeImageJob
         return written;
     }
 
-    private static string Save(System.Windows.FrameworkElement scene, string outputDirectory, string fileName)
+    private static string SavePng(System.Windows.FrameworkElement scene, string outputDirectory, string fileName)
     {
         var path = Path.Combine(outputDirectory, fileName);
-        PngRenderer.Save(scene, path, RenderScale);
+        PngRenderer.Save(scene, path, StaticRenderScale);
         return path;
     }
 }

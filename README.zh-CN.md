@@ -6,7 +6,7 @@
 
 它适合把手边的文件杂活交给能用命令行干活的 agent：把一张原图导出成几个不同尺寸、给一批图片调整颜色、按规则重命名文件、压缩或转码一批视频。
 
-![在资源管理器中右键三张产品照片，点击 Ask Agent Here，让 agent 把它们缩放并转成 WebP](assets/readme/hero-zh.png)
+![在资源管理器中右键三张产品照片，点击 Ask Agent Here，让 agent 把它们缩放并转成 WebP，再到 exports 文件夹查看新文件](assets/readme/hero-zh.webp)
 
 ---
 
@@ -141,7 +141,7 @@ powershell -ExecutionPolicy Bypass -File .\scripts\uninstall-explorer-integratio
 
 #### 6. 重新生成 README 示意图
 
-README 中的示意图由 `tools/AgentHere.ReadmeImages` 在后台离屏渲染：发射框使用真实的 WPF 界面与虚构的示例数据，资源管理器与右键菜单为仿制画面，不会读取本机文件或用户配置。修改发射框界面后可重新生成：
+README 中的示意图由 `tools/AgentHere.ReadmeImages` 在后台离屏渲染（主图动图通过 `ffmpeg` 的 `libwebp_anim` 编码为 Animated WebP）：发射框使用真实的 WPF 界面与虚构的示例数据，资源管理器与右键菜单为仿制画面，不会读取本机文件或用户配置。修改发射框界面后可重新生成：
 
 ```powershell
 dotnet build tools\AgentHere.ReadmeImages\AgentHere.ReadmeImages.csproj --configuration Release

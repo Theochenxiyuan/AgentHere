@@ -120,6 +120,22 @@ public static class MockIcons
         return grid;
     }
 
+    public static Grid TerminalApp()
+    {
+        var grid = new Grid { Width = 16, Height = 16, VerticalAlignment = VerticalAlignment.Center };
+        grid.Children.Add(new Border
+        {
+            Width = 15,
+            Height = 13,
+            CornerRadius = new CornerRadius(2.5),
+            Background = Freeze(new SolidColorBrush(Color.FromRgb(0x2B, 0x2B, 0x2B))),
+            BorderBrush = Freeze(new SolidColorBrush(Color.FromRgb(0x8A, 0x8A, 0x8A))),
+            BorderThickness = new Thickness(1),
+        });
+        grid.Children.Add(Glyph(Parse("M4.5,5.5 L7,8 L4.5,10.5 M8.5,10.5 L11.5,10.5"), Brushes.White, 1.3));
+        return grid;
+    }
+
     public static Path MouseCursor() => new()
     {
         Data = Cursor,

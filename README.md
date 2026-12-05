@@ -6,7 +6,7 @@
 
 It is built for handing quick file chores to an agent that works through the command line: export an image at several sizes, adjust the colors of a batch of photos, rename files by a rule, or compress and transcode a batch of videos.
 
-![Right-click three product photos in File Explorer, choose Ask Agent Here, and ask the agent to resize them and convert them to WebP](assets/readme/hero-en.png)
+![Right-click three product photos in File Explorer, choose Ask Agent Here, ask the agent to resize them and convert them to WebP, and find the new files in the exports folder](assets/readme/hero-en.webp)
 
 ---
 
@@ -141,7 +141,7 @@ To fully release the shell extension DLL afterwards, restart File Explorer or si
 
 #### 6. Regenerate the README images
 
-The README images are rendered offscreen by `tools/AgentHere.ReadmeImages`. The launcher is the real WPF UI filled with made-up sample data, and File Explorer and its context menu are mockups; nothing is read from your files or settings. Regenerate them after changing the launcher UI:
+The README images are rendered offscreen by `tools/AgentHere.ReadmeImages` (using `ffmpeg` with `libwebp_anim` to encode the animated hero WebP). The launcher is the real WPF UI filled with made-up sample data, and File Explorer and its context menu are mockups; nothing is read from your files or settings. Regenerate them after changing the launcher UI:
 
 ```powershell
 dotnet build tools\AgentHere.ReadmeImages\AgentHere.ReadmeImages.csproj --configuration Release

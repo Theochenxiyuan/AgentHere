@@ -10,6 +10,8 @@ public sealed record SceneText
     public const string WorkspaceDirectory = @"D:\Shop\product-shoot";
     public const string WorkspaceName = "product-shoot";
     public const string ParentFolderName = "Shop";
+    public const string ExportsFolderName = "exports";
+    public const string TerminalTitle = "Claude Code — " + WorkspaceName;
     private const string RightClickedFileName = "bag-side.jpg";
 
     public static readonly IReadOnlyList<string> HeroSelectedPaths =
@@ -71,6 +73,14 @@ public sealed record SceneText
     public required string MenuEditWithPaint { get; init; }
     public required string MenuShowMoreOptions { get; init; }
 
+    public required string ExportsSearchPlaceholder { get; init; }
+    public required IReadOnlyList<ExplorerRow> ExportsRows { get; init; }
+    public required string ExportsStatusItems { get; init; }
+
+    public required IReadOnlyList<string> TerminalSteps { get; init; }
+    public required string TerminalSummary { get; init; }
+    public required string TerminalCompletion { get; init; }
+
     public int RightClickedRowIndex => Rows.ToList().FindIndex(row => row.Name == RightClickedFileName);
 
     public static readonly SceneText English = new()
@@ -111,7 +121,8 @@ public sealed record SceneText
             new("sneaker-top.jpg", "12/2/2026 4:10 PM", "JPG File", "4,689 KB", IsFolder: false),
         ],
         StatusItems = "10 items",
-        StatusSelection = "3 items selected  13.3 MB",        ActionCut = "Cut",
+        StatusSelection = "3 items selected  13.3 MB",
+        ActionCut = "Cut",
         ActionCopy = "Copy",
         ActionRename = "Rename",
         ActionShare = "Share",
@@ -123,6 +134,24 @@ public sealed record SceneText
         MenuProperties = "Properties",
         MenuEditWithPaint = "Edit with Paint",
         MenuShowMoreOptions = "Show more options",
+        ExportsSearchPlaceholder = "Search exports",
+        ExportsRows =
+        [
+            new("bag-front.webp", "12/4/2026 6:12 PM", "WEBP File", "412 KB", IsFolder: false),
+            new("bag-side.webp", "12/4/2026 6:12 PM", "WEBP File", "388 KB", IsFolder: false),
+            new("bag-top.webp", "12/4/2026 6:12 PM", "WEBP File", "371 KB", IsFolder: false),
+        ],
+        ExportsStatusItems = "3 items",
+        TerminalSteps =
+        [
+            "Read bag-front.jpg, bag-side.jpg, bag-top.jpg",
+            "Resize to 1600 px wide and convert to WebP",
+            @"Write exports\bag-front.webp",
+            @"Write exports\bag-side.webp",
+            @"Write exports\bag-top.webp",
+        ],
+        TerminalSummary = "Done. Saved 3 WebP photos (1600 px wide) to exports.",
+        TerminalCompletion = "[AgentHere] Completed (exit code 0). Press any key to close...",
     };
 
     public static readonly SceneText Chinese = new()
@@ -163,7 +192,8 @@ public sealed record SceneText
             new("sneaker-top.jpg", "2026/12/2 16:10", "JPG 文件", "4,689 KB", IsFolder: false),
         ],
         StatusItems = "10 个项目",
-        StatusSelection = "已选择 3 个项目  13.3 MB",        ActionCut = "剪切",
+        StatusSelection = "已选择 3 个项目  13.3 MB",
+        ActionCut = "剪切",
         ActionCopy = "复制",
         ActionRename = "重命名",
         ActionShare = "共享",
@@ -175,6 +205,24 @@ public sealed record SceneText
         MenuProperties = "属性",
         MenuEditWithPaint = "使用画图编辑",
         MenuShowMoreOptions = "显示更多选项",
+        ExportsSearchPlaceholder = "在 exports 中搜索",
+        ExportsRows =
+        [
+            new("bag-front.webp", "2026/12/4 18:12", "WEBP 文件", "412 KB", IsFolder: false),
+            new("bag-side.webp", "2026/12/4 18:12", "WEBP 文件", "388 KB", IsFolder: false),
+            new("bag-top.webp", "2026/12/4 18:12", "WEBP 文件", "371 KB", IsFolder: false),
+        ],
+        ExportsStatusItems = "3 个项目",
+        TerminalSteps =
+        [
+            "读取 bag-front.jpg、bag-side.jpg、bag-top.jpg",
+            "缩放到 1600 像素宽并转换为 WebP",
+            @"写入 exports\bag-front.webp",
+            @"写入 exports\bag-side.webp",
+            @"写入 exports\bag-top.webp",
+        ],
+        TerminalSummary = "完成。3 张照片已转为 WebP（1600 像素宽），保存在 exports 文件夹。",
+        TerminalCompletion = "[AgentHere] 执行完成（退出码 0），按任意键关闭…",
     };
 
     public static readonly IReadOnlyList<SceneText> All = [English, Chinese];

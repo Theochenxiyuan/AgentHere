@@ -37,4 +37,28 @@ public partial class PromptLauncherWindow
         root.Width = Width;
         return root;
     }
+
+    internal FrameworkElement PreviewSendButton => BottomBar.SendTaskButton;
+
+    internal void SetPreviewPrompt(string prompt)
+    {
+        SetPromptText(prompt, isRecalled: false);
+        PlaceholderText.Visibility = string.IsNullOrEmpty(prompt) ? Visibility.Visible : Visibility.Collapsed;
+        BottomBar.UpdateActionButtons();
+    }
+
+    internal Rect GetPreviewCaretRect()
+    {
+        var textLength = PromptTextBox.Text.Length;
+        var rect = textLength == 0
+            ? PromptTextBox.GetRectFromCharacterIndex(0, trailingEdge: false)
+            : PromptTextBox.GetRectFromCharacterIndex(textLength, trailingEdge: true);
+        if (rect.IsEmpty || double.IsNaN(rect.X) || double.IsNaN(rect.Y) || rect.Height <= 0)
+        {
+            return Rect.Empty;
+        }
+
+        var origin = PromptTextBox.TranslatePoint(new System.Windows.Point(rect.X, rect.Y), LauncherRootGrid);
+        return new Rect(origin.X, origin.Y, rect.Width, rect.Height);
+    }
 }
