@@ -50,6 +50,8 @@ public partial class PromptLauncherWindow : Window
     private double _launcherBackgroundOpacity = 1d;
     private bool _isPrewarming;
     private bool _suppressDeactivateHide;
+    private long _showRevision;
+    private bool _isWindowCloaked;
     private ScreenPixelRect? _lastSubmitCardBounds;
 
     internal event Action? LauncherAppearing;
@@ -389,25 +391,56 @@ public partial class PromptLauncherWindow : Window
         _onExitApp();
     }
 
+    protected override void OnSourceInitialized(EventArgs e)
+    {
+        base.OnSourceInitialized(e);
+        WindowPlacementHelper.DisableDwmTransitions(this);
+    }
+
+    private void SetWindowCloaked(bool cloaked)
+    {
+        if (_isWindowCloaked == cloaked)
+        {
+            return;
+        }
+
+        WindowPlacementHelper.SetWindowCloaked(this, cloaked);
+        _isWindowCloaked = cloaked;
+    }
+
     private void ShowAndFocus(ScreenPoint? cursorPosition, long explorerWindowHandle)
     {
         LauncherAppearing?.Invoke();
         _suppressDeactivateHide = true;
+        var showRevision = ++_showRevision;
+        var wasVisible = IsVisible;
+        var placementMode = _settings.ResolvePlacementMode(_currentEntryKind);
+        var effectiveCursorPosition = cursorPosition ??
+            (LauncherPlacementModes.IsNearCursor(placementMode) || explorerWindowHandle == 0
+                ? WindowPlacementHelper.TryGetCursorPosition()
+                : null);
         try
         {
             // Placement may have shrunk the window to fit a smaller monitor last time.
             Width = GetDesiredWindowWidth();
-            if (!IsVisible)
+            if (!wasVisible)
             {
+                // Cloak and pre-place while hidden so DWM never flashes the previous position or stale surface.
+                SetWindowCloaked(true);
+                WindowPlacementHelper.PlaceLauncherWindow(
+                    this,
+                    effectiveCursorPosition,
+                    explorerWindowHandle,
+                    placementMode);
                 Show();
             }
 
             UpdateLayout();
             WindowPlacementHelper.PlaceLauncherWindow(
                 this,
-                cursorPosition,
+                effectiveCursorPosition,
                 explorerWindowHandle,
-                _settings.ResolvePlacementMode(_currentEntryKind));
+                placementMode);
             WindowPlacementHelper.ForceForeground(this);
             FocusPromptInput();
 
@@ -415,13 +448,34 @@ public partial class PromptLauncherWindow : Window
                 DispatcherPriority.Input,
                 new Action(() =>
                 {
-                    WindowPlacementHelper.ForceForeground(this);
-                    FocusPromptInput();
+                    if (showRevision != _showRevision)
+                    {
+                        return;
+                    }
+
+                    if (IsVisible)
+                    {
+                        UpdateLayout();
+                        WindowPlacementHelper.PlaceLauncherWindow(
+                            this,
+                            effectiveCursorPosition,
+                            explorerWindowHandle,
+                            placementMode);
+                        SetWindowCloaked(false);
+                        WindowPlacementHelper.ForceForeground(this);
+                        FocusPromptInput();
+                    }
+                    else
+                    {
+                        SetWindowCloaked(false);
+                    }
+
                     _suppressDeactivateHide = false;
                 }));
         }
         catch
         {
+            SetWindowCloaked(false);
             _suppressDeactivateHide = false;
             throw;
         }
@@ -437,6 +491,8 @@ public partial class PromptLauncherWindow : Window
     private void HideLauncher()
     {
         _activeSessionId++;
+        _showRevision++;
+        _suppressDeactivateHide = false;
         FileDropOverlay.Visibility = Visibility.Collapsed;
         CloseAllPopups();
         TemplateSuggestions.Close();
@@ -444,6 +500,8 @@ public partial class PromptLauncherWindow : Window
         {
             Hide();
         }
+
+        SetWindowCloaked(false);
     }
 
     private void CloseAllPopups() => _popupCoordinator.CloseAll();

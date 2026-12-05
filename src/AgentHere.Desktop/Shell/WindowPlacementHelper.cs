@@ -21,6 +21,36 @@ internal static partial class WindowPlacementHelper
     private const uint SwpNoSize = 0x0001;
     private const uint SwpNoZOrder = 0x0004;
     private const int EffectiveDpi = 0;
+    private const int DwmwaTransitionsForcedisabled = 3;
+    private const int DwmwaCloak = 13;
+
+    public static ScreenPoint? TryGetCursorPosition() =>
+        GetCursorPos(out var point) ? new ScreenPoint(point.X, point.Y) : null;
+
+    public static void DisableDwmTransitions(Window window)
+    {
+        var handle = new WindowInteropHelper(window).Handle;
+        if (handle == IntPtr.Zero)
+        {
+            return;
+        }
+
+        var disabled = 1;
+        _ = DwmSetWindowAttribute(handle, DwmwaTransitionsForcedisabled, ref disabled, sizeof(int));
+    }
+
+    public static void SetWindowCloaked(Window window, bool cloaked)
+    {
+        var interop = new WindowInteropHelper(window);
+        var handle = cloaked ? interop.EnsureHandle() : interop.Handle;
+        if (handle == IntPtr.Zero)
+        {
+            return;
+        }
+
+        var value = cloaked ? 1 : 0;
+        _ = DwmSetWindowAttribute(handle, DwmwaCloak, ref value, sizeof(int));
+    }
 
     public static void PlaceLauncherWindow(
         Window window,
@@ -81,16 +111,34 @@ internal static partial class WindowPlacementHelper
         var workWidth = info.Work.Right - info.Work.Left;
         var workHeight = info.Work.Bottom - info.Work.Top;
 
-        var logicalWidth = window.ActualWidth > 0 ? window.ActualWidth : window.Width;
         var maxLogicalWidth = workWidth / scale;
-        if (logicalWidth > maxLogicalWidth)
+        double logicalWidth;
+        double logicalHeight;
+        if (window.IsVisible)
         {
-            window.Width = maxLogicalWidth;
-            window.UpdateLayout();
-            logicalWidth = window.ActualWidth > 0 ? Math.Min(window.ActualWidth, maxLogicalWidth) : maxLogicalWidth;
-        }
+            logicalWidth = window.ActualWidth > 0 ? window.ActualWidth : window.Width;
+            if (logicalWidth > maxLogicalWidth)
+            {
+                window.Width = maxLogicalWidth;
+                window.UpdateLayout();
+                logicalWidth = window.ActualWidth > 0 ? Math.Min(window.ActualWidth, maxLogicalWidth) : maxLogicalWidth;
+            }
 
-        var logicalHeight = window.ActualHeight > 0 ? window.ActualHeight : (double.IsNaN(window.Height) ? 260 : window.Height);
+            logicalHeight = window.ActualHeight > 0 ? window.ActualHeight : (double.IsNaN(window.Height) ? 260 : window.Height);
+        }
+        else
+        {
+            logicalWidth = !double.IsNaN(window.Width) && window.Width > 0
+                ? window.Width
+                : (window.ActualWidth > 0 ? window.ActualWidth : 648);
+            if (logicalWidth > maxLogicalWidth)
+            {
+                window.Width = maxLogicalWidth;
+                logicalWidth = maxLogicalWidth;
+            }
+
+            logicalHeight = MeasureHiddenWindowHeight(window, logicalWidth);
+        }
 
         var pixelWidth = Math.Max(1, (int)Math.Round(logicalWidth * scale));
         var pixelHeight = Math.Max(1, (int)Math.Round(logicalHeight * scale));
@@ -126,7 +174,14 @@ internal static partial class WindowPlacementHelper
             y = Math.Clamp(y, info.Work.Top, Math.Max(info.Work.Top, info.Work.Bottom - pixelHeight));
         }
 
-        var handle = new WindowInteropHelper(window).Handle;
+        if (double.IsNaN(window.Left) || double.IsNaN(window.Top))
+        {
+            window.WindowStartupLocation = WindowStartupLocation.Manual;
+            window.Left = x / scale;
+            window.Top = y / scale;
+        }
+
+        var handle = new WindowInteropHelper(window).EnsureHandle();
         if (handle != IntPtr.Zero)
         {
             _ = SetWindowPos(handle, IntPtr.Zero, x, y, 0, 0, SwpNoSize | SwpNoZOrder | SwpNoActivate);
@@ -136,6 +191,21 @@ internal static partial class WindowPlacementHelper
             window.Left = x / scale;
             window.Top = y / scale;
         }
+    }
+
+    private static double MeasureHiddenWindowHeight(Window window, double logicalWidth)
+    {
+        if (window.Content is System.Windows.UIElement content)
+        {
+            content.Measure(new System.Windows.Size(logicalWidth, double.PositiveInfinity));
+            var desiredHeight = content.DesiredSize.Height;
+            if (!double.IsNaN(desiredHeight) && !double.IsInfinity(desiredHeight) && desiredHeight > 0)
+            {
+                return desiredHeight;
+            }
+        }
+
+        return window.ActualHeight > 0 ? window.ActualHeight : (double.IsNaN(window.Height) ? 260 : window.Height);
     }
 
     public static void PlaceContextMenuNearCursor(Window window)
@@ -472,6 +542,9 @@ internal static partial class WindowPlacementHelper
     [LibraryImport("user32.dll")]
     [return: MarshalAs(UnmanagedType.Bool)]
     private static partial bool BringWindowToTop(IntPtr window);
+
+    [LibraryImport("dwmapi.dll")]
+    private static partial int DwmSetWindowAttribute(IntPtr hwnd, int attribute, ref int value, int size);
 
     [StructLayout(LayoutKind.Sequential)]
     private struct NativePoint
