@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.IO;
 using System.Runtime.InteropServices;
 using System.Text;
+using AgentHere.Core.Activation;
 using Microsoft.Win32;
 using Windows.ApplicationModel;
 using Windows.Management.Deployment;
@@ -18,9 +19,15 @@ internal enum ExplorerIntegrationState
 
 internal sealed record ExplorerIntegrationStatus(
     ExplorerIntegrationState State,
+    ExplorerIntegrationMode ActiveMode,
+    bool SupportsSparsePackage,
+    bool IsWindowsClassicMenuEnabled,
+    bool HasBothModesRegistered,
     string CurrentDirectory,
     string? RegisteredPath,
     bool CanRepair,
+    bool CanRegisterSparse,
+    bool CanRegisterClassic,
     bool IsDeveloperModeOrSideloadEnabled,
     string? PackageFullName);
 
@@ -28,7 +35,9 @@ internal sealed record ExplorerIntegrationRepairResult(
     bool Success,
     string? ErrorCode,
     string? ErrorDetail,
-    bool RequiresDetachedRepair = false);
+    bool RequiresDetachedRepair = false,
+    ExplorerIntegrationMode? AppliedMode = null,
+    bool UsedClassicFallback = false);
 
 internal sealed record ExplorerIntegrationProgress(
     int Percentage);
@@ -55,76 +64,139 @@ internal static partial class ExplorerIntegrationService
         "ExplorerAiLauncher.Development",
     ];
 
+    public static bool SupportsSparsePackage() =>
+        ExplorerIntegrationPolicy.SupportsSparsePackage(Environment.OSVersion.Version);
+
     public static ExplorerIntegrationStatus Inspect()
     {
         var currentDir = NormalizeDirectory(AppContext.BaseDirectory);
         var msixPath = Path.Combine(currentDir, "AgentHere.msix");
         var manifestPath = Path.Combine(currentDir, "AppxManifest.xml");
         var dllPath = Path.Combine(currentDir, "AgentHere.ExplorerCommand.dll");
-        var canRepair = File.Exists(dllPath) && (File.Exists(msixPath) || File.Exists(manifestPath));
-        var devModeEnabled = IsDeveloperModeOrSideloadEnabled();
+        var iconPath = Path.Combine(currentDir, "AgentHere.ico");
 
-        Package? matchedPackage = null;
-        try
-        {
-            var manager = new PackageManager();
-            foreach (var package in manager.FindPackagesForUser(string.Empty))
-            {
-                if (PackageNames.Contains(package.Id.Name, StringComparer.OrdinalIgnoreCase))
-                {
-                    matchedPackage = package;
-                    break;
-                }
-            }
-        }
-        catch (Exception)
-        {
-        }
+        var supportsSparse = SupportsSparsePackage();
+        var isClassicMenuEnabled = supportsSparse && ClassicExplorerIntegration.IsWindows11ClassicMenuOverrideEnabled();
+        var hasDll = File.Exists(dllPath);
+        var hasIcon = File.Exists(iconPath);
+        var canRegisterClassic = hasDll && hasIcon;
+        var canRegisterSparse = supportsSparse && hasDll && (File.Exists(msixPath) || File.Exists(manifestPath));
+        var devModeEnabled = supportsSparse && IsDeveloperModeOrSideloadEnabled();
 
-        if (matchedPackage is null)
+        var matchedPackage = supportsSparse ? FindActivePackage() : null;
+        var classicStatus = ClassicExplorerIntegration.Inspect();
+        var hasSparse = matchedPackage is not null;
+        var hasClassic = classicStatus.IsRegistered;
+
+        if (hasSparse && hasClassic)
         {
+            var preferredMode = ExplorerIntegrationPolicy.ResolvePreferredMode(
+                supportsSparsePackage: supportsSparse,
+                isWindowsClassicMenuEnabled: isClassicMenuEnabled);
+            var canRepairPreferred = preferredMode == ExplorerIntegrationMode.ClassicRegistry
+                ? canRegisterClassic
+                : canRegisterSparse;
+            var registeredPath = preferredMode == ExplorerIntegrationMode.ClassicRegistry
+                ? classicStatus.RegisteredDirectory
+                : TryGetPackageLocation(matchedPackage!);
+
             return new ExplorerIntegrationStatus(
-                State: canRepair
-                    ? ExplorerIntegrationState.NotRegistered
+                State: canRepairPreferred
+                    ? ExplorerIntegrationState.PathMismatch
                     : ExplorerIntegrationState.MissingPackageFiles,
+                ActiveMode: preferredMode,
+                SupportsSparsePackage: supportsSparse,
+                IsWindowsClassicMenuEnabled: isClassicMenuEnabled,
+                HasBothModesRegistered: true,
                 CurrentDirectory: currentDir,
-                RegisteredPath: null,
-                CanRepair: canRepair,
+                RegisteredPath: registeredPath,
+                CanRepair: canRegisterClassic || canRegisterSparse,
+                CanRegisterSparse: canRegisterSparse,
+                CanRegisterClassic: canRegisterClassic,
+                IsDeveloperModeOrSideloadEnabled: devModeEnabled,
+                PackageFullName: matchedPackage!.Id.FullName);
+        }
+
+        if (hasSparse)
+        {
+            var registeredPath = TryGetPackageLocation(matchedPackage!);
+            var pathsMatch = !string.IsNullOrWhiteSpace(registeredPath) &&
+                PathsMatch(registeredPath, currentDir);
+
+            return new ExplorerIntegrationStatus(
+                State: pathsMatch && canRegisterSparse
+                    ? ExplorerIntegrationState.Registered
+                    : canRegisterSparse
+                        ? ExplorerIntegrationState.PathMismatch
+                        : ExplorerIntegrationState.MissingPackageFiles,
+                ActiveMode: ExplorerIntegrationMode.SparsePackage,
+                SupportsSparsePackage: supportsSparse,
+                IsWindowsClassicMenuEnabled: isClassicMenuEnabled,
+                HasBothModesRegistered: false,
+                CurrentDirectory: currentDir,
+                RegisteredPath: registeredPath,
+                CanRepair: canRegisterSparse,
+                CanRegisterSparse: canRegisterSparse,
+                CanRegisterClassic: canRegisterClassic,
+                IsDeveloperModeOrSideloadEnabled: devModeEnabled,
+                PackageFullName: matchedPackage!.Id.FullName);
+        }
+
+        if (hasClassic)
+        {
+            var registeredPath = classicStatus.RegisteredDirectory;
+            var pathsMatch = classicStatus.IsComplete &&
+                !string.IsNullOrWhiteSpace(registeredPath) &&
+                PathsMatch(registeredPath, currentDir);
+
+            return new ExplorerIntegrationStatus(
+                State: pathsMatch && canRegisterClassic
+                    ? ExplorerIntegrationState.Registered
+                    : canRegisterClassic
+                        ? ExplorerIntegrationState.PathMismatch
+                        : ExplorerIntegrationState.MissingPackageFiles,
+                ActiveMode: ExplorerIntegrationMode.ClassicRegistry,
+                SupportsSparsePackage: supportsSparse,
+                IsWindowsClassicMenuEnabled: isClassicMenuEnabled,
+                HasBothModesRegistered: false,
+                CurrentDirectory: currentDir,
+                RegisteredPath: registeredPath,
+                CanRepair: canRegisterClassic,
+                CanRegisterSparse: canRegisterSparse,
+                CanRegisterClassic: canRegisterClassic,
                 IsDeveloperModeOrSideloadEnabled: devModeEnabled,
                 PackageFullName: null);
         }
 
-        var registeredPath = TryGetPackageLocation(matchedPackage);
-        var pathsMatch = !string.IsNullOrWhiteSpace(registeredPath) &&
-            string.Equals(
-                NormalizeDirectory(registeredPath),
-                currentDir,
-                StringComparison.OrdinalIgnoreCase);
-
-        if (pathsMatch && canRepair)
-        {
-            return new ExplorerIntegrationStatus(
-                State: ExplorerIntegrationState.Registered,
-                CurrentDirectory: currentDir,
-                RegisteredPath: registeredPath,
-                CanRepair: canRepair,
-                IsDeveloperModeOrSideloadEnabled: devModeEnabled,
-                PackageFullName: matchedPackage.Id.FullName);
-        }
+        var defaultMode = ExplorerIntegrationPolicy.ResolvePreferredMode(
+            supportsSparsePackage: supportsSparse,
+            isWindowsClassicMenuEnabled: isClassicMenuEnabled);
+        var effectiveMode = defaultMode == ExplorerIntegrationMode.SparsePackage && !canRegisterSparse && canRegisterClassic
+            ? ExplorerIntegrationMode.ClassicRegistry
+            : defaultMode;
+        var canRepairAny = canRegisterClassic || canRegisterSparse;
 
         return new ExplorerIntegrationStatus(
-            State: canRepair
-                ? ExplorerIntegrationState.PathMismatch
+            State: canRepairAny
+                ? ExplorerIntegrationState.NotRegistered
                 : ExplorerIntegrationState.MissingPackageFiles,
+            ActiveMode: effectiveMode,
+            SupportsSparsePackage: supportsSparse,
+            IsWindowsClassicMenuEnabled: isClassicMenuEnabled,
+            HasBothModesRegistered: false,
             CurrentDirectory: currentDir,
-            RegisteredPath: registeredPath,
-            CanRepair: canRepair,
+            RegisteredPath: null,
+            CanRepair: canRepairAny,
+            CanRegisterSparse: canRegisterSparse,
+            CanRegisterClassic: canRegisterClassic,
             IsDeveloperModeOrSideloadEnabled: devModeEnabled,
-            PackageFullName: matchedPackage.Id.FullName);
+            PackageFullName: null);
     }
 
     public static async Task<ExplorerIntegrationRepairResult> RepairAsync(
+        ExplorerIntegrationMode? requestedMode = null,
         bool allowInProcessPackageRemoval = true,
+        bool allowClassicFallback = false,
         IProgress<ExplorerIntegrationProgress>? progress = null)
     {
         return await Task.Run(async () =>
@@ -133,10 +205,54 @@ internal static partial class ExplorerIntegrationService
             var msixPath = Path.Combine(currentDir, "AgentHere.msix");
             var manifestPath = Path.Combine(currentDir, "AppxManifest.xml");
             var dllPath = Path.Combine(currentDir, "AgentHere.ExplorerCommand.dll");
+            var iconPath = Path.Combine(currentDir, "AgentHere.ico");
+
+            var supportsSparse = SupportsSparsePackage();
+            var isClassicMenuEnabled = supportsSparse && ClassicExplorerIntegration.IsWindows11ClassicMenuOverrideEnabled();
+            var hasDll = File.Exists(dllPath);
+            var hasIcon = File.Exists(iconPath);
             var hasMsix = File.Exists(msixPath);
             var hasManifest = File.Exists(manifestPath);
-            if (!File.Exists(dllPath) || (!hasMsix && !hasManifest))
+            var canRegisterClassic = hasDll && hasIcon;
+            var canRegisterSparse = supportsSparse && hasDll && (hasMsix || hasManifest);
+
+            var currentStatus = Inspect();
+            ExplorerIntegrationMode? currentlyRegisteredMode =
+                !currentStatus.HasBothModesRegistered &&
+                currentStatus.State is ExplorerIntegrationState.Registered or ExplorerIntegrationState.PathMismatch
+                    ? currentStatus.ActiveMode
+                    : null;
+
+            var targetMode = ExplorerIntegrationPolicy.ResolvePreferredMode(
+                supportsSparsePackage: supportsSparse,
+                isWindowsClassicMenuEnabled: isClassicMenuEnabled,
+                currentlyRegisteredMode: currentlyRegisteredMode,
+                requestedMode: requestedMode);
+
+            if (targetMode == ExplorerIntegrationMode.ClassicRegistry)
             {
+                return await RegisterClassicAsync(
+                    currentDir,
+                    supportsSparse,
+                    canRegisterClassic,
+                    allowInProcessPackageRemoval,
+                    usedClassicFallback: false,
+                    progress);
+            }
+
+            if (!canRegisterSparse)
+            {
+                if (allowClassicFallback && canRegisterClassic)
+                {
+                    return await RegisterClassicAsync(
+                        currentDir,
+                        supportsSparse,
+                        canRegisterClassic,
+                        allowInProcessPackageRemoval,
+                        usedClassicFallback: true,
+                        progress);
+                }
+
                 return new ExplorerIntegrationRepairResult(
                     Success: false,
                     ErrorCode: "missing-files",
@@ -145,6 +261,17 @@ internal static partial class ExplorerIntegrationService
 
             if (!hasMsix && !IsDeveloperModeOrSideloadEnabled())
             {
+                if (allowClassicFallback && canRegisterClassic)
+                {
+                    return await RegisterClassicAsync(
+                        currentDir,
+                        supportsSparse,
+                        canRegisterClassic,
+                        allowInProcessPackageRemoval,
+                        usedClassicFallback: true,
+                        progress);
+                }
+
                 return new ExplorerIntegrationRepairResult(
                     Success: false,
                     ErrorCode: "dev-mode-required",
@@ -166,12 +293,25 @@ internal static partial class ExplorerIntegrationService
                         manifestPath,
                         hasMsix,
                         progress);
-                    if (inPlaceResult.Success ||
-                        string.Equals(inPlaceResult.ErrorCode, "dev-mode-required", StringComparison.Ordinal))
+                    if (inPlaceResult.Success)
                     {
-                        if (inPlaceResult.Success)
+                        ClassicExplorerIntegration.Unregister();
+                        CliAliasRegistration.Unregister();
+                        NotifyShellAssociationChanged();
+                        return inPlaceResult with { AppliedMode = ExplorerIntegrationMode.SparsePackage };
+                    }
+
+                    if (string.Equals(inPlaceResult.ErrorCode, "dev-mode-required", StringComparison.Ordinal))
+                    {
+                        if (allowClassicFallback && canRegisterClassic)
                         {
-                            NotifyShellAssociationChanged();
+                            return await RegisterClassicAsync(
+                                currentDir,
+                                supportsSparse,
+                                canRegisterClassic,
+                                allowInProcessPackageRemoval,
+                                usedClassicFallback: true,
+                                progress);
                         }
 
                         return inPlaceResult;
@@ -183,7 +323,8 @@ internal static partial class ExplorerIntegrationService
                             Success: false,
                             ErrorCode: "detached-repair-required",
                             ErrorDetail: inPlaceResult.ErrorDetail,
-                            RequiresDetachedRepair: true);
+                            RequiresDetachedRepair: true,
+                            AppliedMode: ExplorerIntegrationMode.SparsePackage);
                     }
                 }
                 else if (!allowInProcessPackageRemoval)
@@ -192,7 +333,8 @@ internal static partial class ExplorerIntegrationService
                         Success: false,
                         ErrorCode: "detached-repair-required",
                         ErrorDetail: null,
-                        RequiresDetachedRepair: true);
+                        RequiresDetachedRepair: true,
+                        AppliedMode: ExplorerIntegrationMode.SparsePackage);
                 }
 
                 var removeError = await RemoveExistingPackagesAsync(manager, existing);
@@ -210,13 +352,40 @@ internal static partial class ExplorerIntegrationService
                     progress);
                 if (cleanInstallResult.Success)
                 {
+                    ClassicExplorerIntegration.Unregister();
+                    CliAliasRegistration.Unregister();
                     NotifyShellAssociationChanged();
+                    return cleanInstallResult with { AppliedMode = ExplorerIntegrationMode.SparsePackage };
+                }
+
+                if (string.Equals(cleanInstallResult.ErrorCode, "dev-mode-required", StringComparison.Ordinal) &&
+                    allowClassicFallback &&
+                    canRegisterClassic)
+                {
+                    return await RegisterClassicAsync(
+                        currentDir,
+                        supportsSparse,
+                        canRegisterClassic,
+                        allowInProcessPackageRemoval,
+                        usedClassicFallback: true,
+                        progress);
                 }
 
                 return cleanInstallResult;
             }
             catch (Exception exception)
             {
+                if (allowClassicFallback && canRegisterClassic)
+                {
+                    return await RegisterClassicAsync(
+                        currentDir,
+                        supportsSparse,
+                        canRegisterClassic,
+                        allowInProcessPackageRemoval,
+                        usedClassicFallback: true,
+                        progress);
+                }
+
                 return new ExplorerIntegrationRepairResult(
                     Success: false,
                     ErrorCode: "exception",
@@ -225,7 +394,9 @@ internal static partial class ExplorerIntegrationService
         });
     }
 
-    public static bool TryLaunchDetachedRepair(out string? errorDetail)
+    public static bool TryLaunchDetachedRepair(
+        ExplorerIntegrationMode targetMode,
+        out string? errorDetail)
     {
         errorDetail = null;
         try
@@ -254,6 +425,7 @@ internal static partial class ExplorerIntegrationService
                 currentDir: currentDir,
                 packageSource: packageSource,
                 useMsix: hasMsix,
+                targetMode: targetMode,
                 resultPath: resultPath);
 
             // PowerShell 5.1 requires UTF-8 BOM to decode non-ASCII paths reliably.
@@ -311,10 +483,27 @@ internal static partial class ExplorerIntegrationService
             }
         }
 
-        if (string.Equals(raw, "ok", StringComparison.OrdinalIgnoreCase))
+        if (string.Equals(raw, "ok", StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(raw, "ok:modern", StringComparison.OrdinalIgnoreCase))
+        {
+            ClassicExplorerIntegration.Unregister();
+            CliAliasRegistration.Unregister();
+            NotifyShellAssociationChanged();
+            return new ExplorerIntegrationRepairResult(
+                Success: true,
+                ErrorCode: null,
+                ErrorDetail: null,
+                AppliedMode: ExplorerIntegrationMode.SparsePackage);
+        }
+
+        if (string.Equals(raw, "ok:classic", StringComparison.OrdinalIgnoreCase))
         {
             NotifyShellAssociationChanged();
-            return new ExplorerIntegrationRepairResult(true, null, null);
+            return new ExplorerIntegrationRepairResult(
+                Success: true,
+                ErrorCode: null,
+                ErrorDetail: null,
+                AppliedMode: ExplorerIntegrationMode.ClassicRegistry);
         }
 
         if (raw.StartsWith("dev-mode-required", StringComparison.OrdinalIgnoreCase))
@@ -335,10 +524,22 @@ internal static partial class ExplorerIntegrationService
         {
             try
             {
-                var manager = new PackageManager();
-                var existing = FindRemovablePackages(manager);
-                var removeError = await RemoveExistingPackagesAsync(manager, existing);
-                return removeError ?? new ExplorerIntegrationRepairResult(true, null, null);
+                ClassicExplorerIntegration.Unregister();
+                CliAliasRegistration.Unregister();
+
+                if (SupportsSparsePackage())
+                {
+                    var manager = new PackageManager();
+                    var existing = FindRemovablePackages(manager);
+                    var removeError = await RemoveExistingPackagesAsync(manager, existing);
+                    if (removeError is not null)
+                    {
+                        return removeError;
+                    }
+                }
+
+                NotifyShellAssociationChanged();
+                return new ExplorerIntegrationRepairResult(true, null, null);
             }
             catch (Exception exception)
             {
@@ -350,11 +551,104 @@ internal static partial class ExplorerIntegrationService
         });
     }
 
+    private static async Task<ExplorerIntegrationRepairResult> RegisterClassicAsync(
+        string currentDir,
+        bool supportsSparse,
+        bool canRegisterClassic,
+        bool allowInProcessPackageRemoval,
+        bool usedClassicFallback,
+        IProgress<ExplorerIntegrationProgress>? progress)
+    {
+        if (!canRegisterClassic)
+        {
+            return new ExplorerIntegrationRepairResult(
+                Success: false,
+                ErrorCode: "missing-files",
+                ErrorDetail: null);
+        }
+
+        try
+        {
+            progress?.Report(new ExplorerIntegrationProgress(25));
+
+            if (supportsSparse)
+            {
+                var manager = new PackageManager();
+                var existing = FindRemovablePackages(manager);
+                if (existing.Length > 0)
+                {
+                    if (!allowInProcessPackageRemoval)
+                    {
+                        return new ExplorerIntegrationRepairResult(
+                            Success: false,
+                            ErrorCode: "detached-repair-required",
+                            ErrorDetail: null,
+                            RequiresDetachedRepair: true,
+                            AppliedMode: ExplorerIntegrationMode.ClassicRegistry);
+                    }
+
+                    var removeError = await RemoveExistingPackagesAsync(manager, existing);
+                    if (removeError is not null)
+                    {
+                        return removeError;
+                    }
+                }
+            }
+
+            progress?.Report(new ExplorerIntegrationProgress(70));
+            ClassicExplorerIntegration.Register(currentDir);
+            CliAliasRegistration.Sync(currentDir);
+            NotifyShellAssociationChanged();
+            progress?.Report(new ExplorerIntegrationProgress(100));
+
+            return new ExplorerIntegrationRepairResult(
+                Success: true,
+                ErrorCode: null,
+                ErrorDetail: null,
+                AppliedMode: ExplorerIntegrationMode.ClassicRegistry,
+                UsedClassicFallback: usedClassicFallback);
+        }
+        catch (Exception exception)
+        {
+            return new ExplorerIntegrationRepairResult(
+                Success: false,
+                ErrorCode: "exception",
+                ErrorDetail: exception.Message);
+        }
+    }
+
+    private static Package? FindActivePackage()
+    {
+        try
+        {
+            var manager = new PackageManager();
+            foreach (var package in manager.FindPackagesForUser(string.Empty))
+            {
+                if (PackageNames.Contains(package.Id.Name, StringComparer.OrdinalIgnoreCase))
+                {
+                    return package;
+                }
+            }
+        }
+        catch (Exception)
+        {
+        }
+
+        return null;
+    }
+
     private static Package[] FindRemovablePackages(PackageManager manager)
     {
-        return manager.FindPackagesForUser(string.Empty)
-            .Where(p => RemovablePackageNames.Contains(p.Id.Name, StringComparer.OrdinalIgnoreCase))
-            .ToArray();
+        try
+        {
+            return manager.FindPackagesForUser(string.Empty)
+                .Where(p => RemovablePackageNames.Contains(p.Id.Name, StringComparer.OrdinalIgnoreCase))
+                .ToArray();
+        }
+        catch (Exception)
+        {
+            return [];
+        }
     }
 
     private static bool RequiresCleanRemoval(Package[] existing, string currentDir)
@@ -372,8 +666,7 @@ internal static partial class ExplorerIntegrationService
             }
 
             var registeredPath = TryGetPackageLocation(pkg);
-            if (string.IsNullOrWhiteSpace(registeredPath) ||
-                !string.Equals(NormalizeDirectory(registeredPath), currentDir, StringComparison.OrdinalIgnoreCase))
+            if (string.IsNullOrWhiteSpace(registeredPath) || !PathsMatch(registeredPath, currentDir))
             {
                 return true;
             }
@@ -476,10 +769,12 @@ internal static partial class ExplorerIntegrationService
         string currentDir,
         string packageSource,
         bool useMsix,
+        ExplorerIntegrationMode targetMode,
         string resultPath)
     {
         static string PsQuote(string value) => "'" + value.Replace("'", "''", StringComparison.Ordinal) + "'";
 
+        var isClassic = targetMode == ExplorerIntegrationMode.ClassicRegistry;
         var sb = new StringBuilder();
         sb.AppendLine("$ErrorActionPreference = 'Stop'");
         sb.AppendLine($"$targetPid = {targetPid}");
@@ -487,6 +782,7 @@ internal static partial class ExplorerIntegrationService
         sb.AppendLine($"$currentDir = {PsQuote(currentDir)}");
         sb.AppendLine($"$packageSource = {PsQuote(packageSource)}");
         sb.AppendLine($"$useMsix = {(useMsix ? "$true" : "$false")}");
+        sb.AppendLine($"$isClassic = {(isClassic ? "$true" : "$false")}");
         sb.AppendLine($"$resultPath = {PsQuote(resultPath)}");
         sb.AppendLine("$scriptPath = $MyInvocation.MyCommand.Path");
         sb.AppendLine("$removableNames = @('AgentHere', 'AgentHere.Development', 'ExplorerAiLauncher', 'ExplorerAiLauncher.Development')");
@@ -503,13 +799,18 @@ internal static partial class ExplorerIntegrationService
         sb.AppendLine("        Remove-AppxPackage -Package $pkg.PackageFullName");
         sb.AppendLine("    }");
         sb.AppendLine();
-        sb.AppendLine("    if ($useMsix) {");
-        sb.AppendLine("        Add-AppxPackage -Path $packageSource -ExternalLocation $currentDir -ForceUpdateFromAnyVersion -ForceApplicationShutdown");
+        sb.AppendLine("    if ($isClassic) {");
+        sb.AppendLine("        $regProc = Start-Process -FilePath $processPath -ArgumentList @('--register-explorer', '--explorer-mode=classic') -PassThru -Wait -WindowStyle Hidden");
+        sb.AppendLine("        if ($regProc.ExitCode -ne 0) { throw \"Classic registration exited with code $($regProc.ExitCode).\" }");
+        sb.AppendLine("        Set-Content -LiteralPath $resultPath -Value 'ok:classic' -Encoding UTF8");
         sb.AppendLine("    } else {");
-        sb.AppendLine("        Add-AppxPackage -Register $packageSource -ExternalLocation $currentDir -ForceUpdateFromAnyVersion -ForceApplicationShutdown");
+        sb.AppendLine("        if ($useMsix) {");
+        sb.AppendLine("            Add-AppxPackage -Path $packageSource -ExternalLocation $currentDir -ForceUpdateFromAnyVersion -ForceApplicationShutdown");
+        sb.AppendLine("        } else {");
+        sb.AppendLine("            Add-AppxPackage -Register $packageSource -ExternalLocation $currentDir -ForceUpdateFromAnyVersion -ForceApplicationShutdown");
+        sb.AppendLine("        }");
+        sb.AppendLine("        Set-Content -LiteralPath $resultPath -Value 'ok:modern' -Encoding UTF8");
         sb.AppendLine("    }");
-        sb.AppendLine();
-        sb.AppendLine("    Set-Content -LiteralPath $resultPath -Value 'ok' -Encoding UTF8");
         sb.AppendLine("}");
         sb.AppendLine("catch {");
         sb.AppendLine("    $msg = $_.Exception.Message");
@@ -640,6 +941,9 @@ internal static partial class ExplorerIntegrationService
             return null;
         }
     }
+
+    private static bool PathsMatch(string left, string right) =>
+        string.Equals(NormalizeDirectory(left), NormalizeDirectory(right), StringComparison.OrdinalIgnoreCase);
 
     private static string NormalizeDirectory(string path)
     {

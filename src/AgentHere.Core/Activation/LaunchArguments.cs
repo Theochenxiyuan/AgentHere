@@ -7,7 +7,8 @@ public sealed record LaunchArguments(
     string? DirectDirectory,
     bool RegisterExplorer,
     bool EnableAutoStart,
-    bool UnregisterExplorer)
+    bool UnregisterExplorer,
+    string? ExplorerMode = null)
 {
     public static LaunchArguments Parse(IReadOnlyList<string> args)
     {
@@ -20,7 +21,8 @@ public sealed record LaunchArguments(
             DirectDirectory: TryParseDirectDirectoryArgument(args),
             RegisterExplorer: ContainsFlag(args, "--register-explorer"),
             EnableAutoStart: ContainsFlag(args, "--enable-autostart"),
-            UnregisterExplorer: ContainsFlag(args, "--unregister-explorer"));
+            UnregisterExplorer: ContainsFlag(args, "--unregister-explorer"),
+            ExplorerMode: TryParseFlagValue(args, "--explorer-mode="));
     }
 
     public static int? TryParseOpenSettingsTabIndex(IReadOnlyList<string> args)

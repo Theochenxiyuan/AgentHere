@@ -1,5 +1,6 @@
 using System.Windows;
 using System.Windows.Controls;
+using AgentHere.Core.Activation;
 using AgentHere.Core.Config;
 using AgentHere.Core.Diagnostics;
 using AgentHere.Desktop.Localization;
@@ -17,6 +18,7 @@ public partial class GeneralPage : System.Windows.Controls.UserControl
     private bool _isRepairingExplorerIntegration;
     private string? _latestReleaseUrl;
     private string? _latestReleaseVersion;
+    private ExplorerIntegrationMode _selectedExplorerMode = ExplorerIntegrationMode.SparsePackage;
     private ExplorerIntegrationStatus? _explorerIntegrationStatus;
     private CancellationTokenSource? _updateCheckCts;
 
@@ -72,6 +74,9 @@ public partial class GeneralPage : System.Windows.Controls.UserControl
         try
         {
             SettingsUiHelpers.RefreshSingleComboBox(LanguageComboBox, _selectedLanguageMode);
+            SettingsUiHelpers.RefreshSingleComboBox(
+                ExplorerMenuStyleComboBox,
+                ExplorerIntegrationModeNames.ToCliValue(_selectedExplorerMode));
         }
         finally
         {
@@ -177,7 +182,9 @@ public partial class GeneralPage : System.Windows.Controls.UserControl
                 break;
             case ExplorerIntegrationState.PathMismatch:
                 badgeKey = "Str_Settings_General_ExplorerIntegration_Badge_Mismatch";
-                descKey = "Str_Settings_General_ExplorerIntegration_Desc_Mismatch";
+                descKey = status.HasBothModesRegistered
+                    ? "Str_Settings_General_ExplorerIntegration_Desc_BothRegistered"
+                    : "Str_Settings_General_ExplorerIntegration_Desc_Mismatch";
                 bgResource = "WarningBg";
                 borderResource = "WarningBorder";
                 fgResource = "WarningFg";
@@ -204,6 +211,23 @@ public partial class GeneralPage : System.Windows.Controls.UserControl
         ExplorerIntegrationBadgeText.Text = Loc.Get(badgeKey);
         ExplorerIntegrationDescText.Text = Loc.Get(descKey);
 
+        _selectedExplorerMode = status.ActiveMode;
+        ExplorerMenuStyleRow.Visibility = status.SupportsSparsePackage
+            ? Visibility.Visible
+            : Visibility.Collapsed;
+        ExplorerMenuStyleComboBox.IsEnabled = !_isRepairingExplorerIntegration && (status.CanRegisterClassic || status.CanRegisterSparse);
+        _suppressFormEvents = true;
+        try
+        {
+            SettingsUiHelpers.SelectComboBoxByTag(
+                ExplorerMenuStyleComboBox,
+                ExplorerIntegrationModeNames.ToCliValue(_selectedExplorerMode));
+        }
+        finally
+        {
+            _suppressFormEvents = false;
+        }
+
         RecheckExplorerIntegrationButton.IsEnabled = !_isRepairingExplorerIntegration;
         RestartExplorerButton.IsEnabled = !_isRepairingExplorerIntegration;
         RepairExplorerIntegrationButton.IsEnabled = !_isRepairingExplorerIntegration && status.CanRepair;
@@ -214,6 +238,28 @@ public partial class GeneralPage : System.Windows.Controls.UserControl
                 : "Str_Settings_General_ExplorerIntegration_Repair");
     }
 
+    private void OnExplorerMenuStyleSelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (_suppressFormEvents || _host is null || _isRepairingExplorerIntegration)
+        {
+            return;
+        }
+
+        if (SettingsUiHelpers.GetSelectedComboBoxTag(ExplorerMenuStyleComboBox) is not string tag ||
+            !ExplorerIntegrationModeNames.TryParse(tag, out var targetMode))
+        {
+            return;
+        }
+
+        var currentStatus = _explorerIntegrationStatus ?? ExplorerIntegrationService.Inspect();
+        if (currentStatus.State == ExplorerIntegrationState.Registered && currentStatus.ActiveMode == targetMode)
+        {
+            return;
+        }
+
+        _ = ExecuteExplorerIntegrationRepairAsync(targetMode);
+    }
+
     private void OnRecheckExplorerIntegrationClick(object sender, RoutedEventArgs e)
     {
         RefreshExplorerIntegrationStatus();
@@ -221,6 +267,14 @@ public partial class GeneralPage : System.Windows.Controls.UserControl
     }
 
     private async void OnRepairExplorerIntegrationClick(object sender, RoutedEventArgs e)
+    {
+        var targetMode = _explorerIntegrationStatus?.SupportsSparsePackage == true
+            ? _selectedExplorerMode
+            : ExplorerIntegrationMode.ClassicRegistry;
+        await ExecuteExplorerIntegrationRepairAsync(targetMode);
+    }
+
+    private async Task ExecuteExplorerIntegrationRepairAsync(ExplorerIntegrationMode targetMode)
     {
         if (_host is null || _isRepairingExplorerIntegration)
         {
@@ -244,13 +298,15 @@ public partial class GeneralPage : System.Windows.Controls.UserControl
         try
         {
             var result = await ExplorerIntegrationService.RepairAsync(
+                requestedMode: targetMode,
                 allowInProcessPackageRemoval: false,
+                allowClassicFallback: false,
                 progress: progress);
             if (result.RequiresDetachedRepair)
             {
                 _host.ShowProgress(Loc.Get("Str_Settings_Status_ExplorerIntegrationRestarting"));
                 await Task.Delay(250);
-                if (ExplorerIntegrationService.TryLaunchDetachedRepair(out var launchError))
+                if (ExplorerIntegrationService.TryLaunchDetachedRepair(result.AppliedMode ?? targetMode, out var launchError))
                 {
                     _host.RequestShutdownForRepair();
                     return;

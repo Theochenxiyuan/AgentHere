@@ -17,6 +17,7 @@ public sealed class LaunchArgumentsTests
         Assert.False(parsed.RegisterExplorer);
         Assert.False(parsed.EnableAutoStart);
         Assert.False(parsed.UnregisterExplorer);
+        Assert.Null(parsed.ExplorerMode);
     }
 
     [Theory]
@@ -191,6 +192,20 @@ public sealed class LaunchArgumentsTests
         Assert.True(parsed.StartInBackground);
         Assert.Equal(6, parsed.OpenSettingsTabIndex);
         Assert.Equal(@"C:\Users\demo\AppData\Local\Temp\repair.json", parsed.ExplorerRepairResultPath);
+        Assert.Null(parsed.DirectDirectory);
+    }
+
+    [Theory]
+    [InlineData("--explorer-mode=classic", "classic")]
+    [InlineData("--EXPLORER-MODE=modern", "modern")]
+    [InlineData("--explorer-mode=auto", "auto")]
+    [InlineData("--explorer-mode=", null)]
+    public void Parse_ExplorerModeFlag_ExtractsModeWithoutTreatingAsDirectory(string arg, string? expected)
+    {
+        var parsed = LaunchArguments.Parse(["--register-explorer", arg]);
+
+        Assert.True(parsed.RegisterExplorer);
+        Assert.Equal(expected, parsed.ExplorerMode);
         Assert.Null(parsed.DirectDirectory);
     }
 }

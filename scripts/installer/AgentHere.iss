@@ -29,7 +29,7 @@ DefaultGroupName=AgentHere
 DisableProgramGroupPage=yes
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
-MinVersion=10.0.22000
+MinVersion=10.0.19041
 PrivilegesRequired=admin
 OutputDir={#OutputDir}
 OutputBaseFilename=AgentHere-Setup-{#AppVersion}-win-x64
@@ -55,11 +55,11 @@ Source: "{#StagingDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs
 Name: "{autoprograms}\AgentHere"; Filename: "{app}\AgentHere.Desktop.exe"
 
 [Run]
-Filename: "{sys}\certutil.exe"; Parameters: "-addstore TrustedPeople ""{app}\AgentHere.cer"""; StatusMsg: "Installing package signing certificate..."; Flags: runhidden waituntilterminated
+Filename: "{sys}\certutil.exe"; Parameters: "-addstore TrustedPeople ""{app}\AgentHere.cer"""; StatusMsg: "Installing package signing certificate..."; Flags: runhidden waituntilterminated; MinVersion: 10.0.22000
 Filename: "{app}\AgentHere.Desktop.exe"; Parameters: "--register-explorer"; Tasks: not autostart; StatusMsg: "Registering File Explorer context menu..."; Flags: runhidden waituntilterminated runasoriginaluser
 Filename: "{app}\AgentHere.Desktop.exe"; Parameters: "--register-explorer --enable-autostart"; Tasks: autostart; StatusMsg: "Registering File Explorer context menu..."; Flags: runhidden waituntilterminated runasoriginaluser
 Filename: "{app}\AgentHere.Desktop.exe"; Parameters: "--background"; Description: "Launch AgentHere in the background"; Flags: nowait postinstall skipifsilent runasoriginaluser
 
 [UninstallRun]
 Filename: "{sys}\taskkill.exe"; Parameters: "/F /IM AgentHere.Desktop.exe"; Flags: runhidden waituntilterminated; RunOnceId: "KillAgentHere"
-Filename: "{app}\AgentHere.Desktop.exe"; Parameters: "--unregister-explorer"; Flags: runhidden waituntilterminated; RunOnceId: "UnregisterAgentHere"
+Filename: "{app}\AgentHere.Desktop.exe"; Parameters: "--unregister-explorer"; Flags: runhidden waituntilterminated runasoriginaluser; RunOnceId: "UnregisterAgentHere"

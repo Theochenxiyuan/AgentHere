@@ -1,12 +1,12 @@
 # AgentHere
 
-**AgentHere** 是一个面向 Windows 11 的文件资源管理器右键集成与轻量悬浮 Prompt 发射器。在资源管理器中右键文件、文件夹或空白处点击 **Ask Agent Here**，即可带着当前路径与选中项上下文，快速唤起常用的 AI 编程 CLI 或桌面客户端。
+**AgentHere** 是一个面向 Windows 10 / Windows 11 的文件资源管理器右键集成与轻量悬浮 Prompt 发射器。在资源管理器中右键文件、文件夹或空白处点击 **Ask Agent Here**，即可带着当前路径与选中项上下文，快速唤起常用的 AI 编程 CLI 或桌面客户端。
 
 ---
 
 ## 核心特性
 
-- **Windows 11 原生右键集成**：通过 C++ `IExplorerCommand` COM 扩展与 Sparse Package 注册，在文件、文件夹及目录空白处显示右键菜单项（默认 **Ask Agent Here**，支持自定义显示名称），并通过命名管道将上下文秒级送达后台常驻实例；设置页内建集成状态检测、一键修复注册与重启资源管理器。
+- **Windows 10 / 11 原生右键集成**：基于 C++ `IExplorerCommand` COM 扩展，在 Windows 11 默认接入新版一级右键菜单，在 Windows 10 自动降级为传统右键菜单（同时支持在 Windows 11 设置页手动切换菜单样式），完整支持多选文件、自定义名称与命名管道秒级唤起；设置页内建集成状态检测、一键修复注册与重启资源管理器。
 - **多 Agent 支持**：内置多种终端 CLI 与桌面客户端预设，支持在设置中启用/禁用、调整排序、覆盖路径、追加参数及配置常用模型，也可通过 `custom-targets.json` 扩展自定义目标。
 - **拖放上下文与 `/` 快捷模板**：支持将文件或文件夹直接拖放到发射框追加上下文；输入 `/` 自动弹出命令联想，支持 `{{files}}`、`{{cwd}}`、`{{input}}` 占位符，内置 `/summarize`、`/explain`、`/refactor`、`/debug` 四个模板并支持增删改排与恢复默认。
 - **多模式与模型切换**：支持针对 CLI 切换交互 / 单次执行模式（如 `Interactive`、`Print`、`TUI`、`Mini`、`Run`、`Exec`），支持从本地服务或 CLI 同步可用模型列表（OpenCode、Pi、OMP、Antigravity、Codex），并为 Claude Code 提供官方常用模型别名预设选择。
@@ -64,7 +64,7 @@
 
 ## 环境要求
 
-- **操作系统**：Windows 11（`10.0.22000.0` 及以上，x64）
+- **操作系统**：Windows 10（2004 / `10.0.19041.0` 及以上）或 Windows 11，x64
 - **终端环境**（用于启动终端 CLI 目标，任选其一）：Windows Terminal (`wt.exe`)、WezTerm、Alacritty、Tabby、Herdr、Kero，或系统自带控制台 (`conhost`)
 - **从源码构建与本地开发注册额外要求**：
   - [.NET 10 SDK](https://dotnet.microsoft.com/)
@@ -110,7 +110,7 @@ powershell -ExecutionPolicy Bypass -File .\scripts\install-explorer-integration.
 dotnet build AgentHere.slnx --configuration Release
 Get-Process -Name 'AgentHere.Desktop' -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
 Start-Sleep -Milliseconds 250
-Copy-Item -Path 'src\AgentHere.Desktop\bin\Release\net10.0-windows10.0.22000.0\*' -Destination 'artifacts\explorer-integration\Release' -Recurse -Force
+Copy-Item -Path 'src\AgentHere.Desktop\bin\Release\net10.0-windows10.0.19041.0\*' -Destination 'artifacts\explorer-integration\Release' -Recurse -Force
 Start-Process -FilePath '.\artifacts\explorer-integration\Release\AgentHere.Desktop.exe' -ArgumentList '--background'
 ```
 

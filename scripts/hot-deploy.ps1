@@ -10,7 +10,7 @@ param(
 $ErrorActionPreference = 'Stop'
 $repoRoot = Split-Path -Parent $PSScriptRoot
 $deployDir = Join-Path $repoRoot "artifacts\explorer-integration\$Configuration"
-$buildDir = Join-Path $repoRoot "src\AgentHere.Desktop\bin\$Configuration\net10.0-windows10.0.22000.0"
+$buildDir = Join-Path $repoRoot "src\AgentHere.Desktop\bin\$Configuration\net10.0-windows10.0.19041.0"
 
 if (-not (Test-Path -LiteralPath (Join-Path $deployDir 'AgentHere.Desktop.exe'))) {
     throw "No registered deployment at $deployDir. Run scripts\install-explorer-integration.ps1 -Configuration $Configuration first."

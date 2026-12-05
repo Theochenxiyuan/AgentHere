@@ -339,8 +339,12 @@
     <sys:String x:Key="Str_Settings_General_ExplorerIntegration_Badge_MissingFiles">Missing files</sys:String>
     <sys:String x:Key="Str_Settings_General_ExplorerIntegration_Desc_Ready">Context menu integration is registered.</sys:String>
     <sys:String x:Key="Str_Settings_General_ExplorerIntegration_Desc_Mismatch">Registered to a different folder. Re-register to point here.</sys:String>
+    <sys:String x:Key="Str_Settings_General_ExplorerIntegration_Desc_BothRegistered">Both modern and classic context menu entries are registered. Repair to remove duplicates.</sys:String>
     <sys:String x:Key="Str_Settings_General_ExplorerIntegration_Desc_NotRegistered">Not yet registered in File Explorer.</sys:String>
     <sys:String x:Key="Str_Settings_General_ExplorerIntegration_Desc_MissingFiles">Integration files were not found in the current folder.</sys:String>
+    <sys:String x:Key="Str_Settings_General_ExplorerIntegration_Mode_Label">Menu style</sys:String>
+    <sys:String x:Key="Str_Settings_General_ExplorerIntegration_Mode_Modern">Modern menu</sys:String>
+    <sys:String x:Key="Str_Settings_General_ExplorerIntegration_Mode_Classic">Classic menu</sys:String>
     <sys:String x:Key="Str_Settings_General_ExplorerIntegration_Recheck">Recheck</sys:String>
     <sys:String x:Key="Str_Settings_General_ExplorerIntegration_Repair">Repair</sys:String>
     <sys:String x:Key="Str_Settings_General_ExplorerIntegration_Register">Register</sys:String>
@@ -407,7 +411,7 @@
     <sys:String x:Key="Str_Settings_Status_ExplorerIntegrationRestarting">Restarting app to finish registration…</sys:String>
     <sys:String x:Key="Str_Settings_Status_ExplorerIntegrationRepaired">✓ Context menu registered. Restart File Explorer if it does not appear immediately.</sys:String>
     <sys:String x:Key="Str_Settings_Status_ExplorerIntegrationRepairFailed">Registration failed: {0}</sys:String>
-    <sys:String x:Key="Str_Settings_Status_ExplorerIntegrationDevMode">Enable Windows Developer Mode or app sideloading in Settings and try again.</sys:String>
+    <sys:String x:Key="Str_Settings_Status_ExplorerIntegrationDevMode">Enable Windows Developer Mode or app sideloading in Settings, or switch to the classic menu.</sys:String>
     <sys:String x:Key="Str_Settings_Status_ExplorerIntegrationMissingFiles">Context menu registration files are missing in the current folder.</sys:String>
     <sys:String x:Key="Str_Settings_Status_ExplorerRestarting">Restarting File Explorer…</sys:String>
     <sys:String x:Key="Str_Settings_Status_ExplorerRestarted">✓ Restarted File Explorer</sys:String>

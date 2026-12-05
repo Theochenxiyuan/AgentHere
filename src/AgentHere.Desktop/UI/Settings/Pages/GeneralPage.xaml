@@ -124,6 +124,7 @@
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto" />
                         <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
                     </Grid.RowDefinitions>
                     <Grid Grid.Row="0">
                         <Grid.ColumnDefinitions>
@@ -159,7 +160,32 @@
                                        Margin="0,4,0,0" />
                         </StackPanel>
                     </Grid>
-                    <StackPanel Grid.Row="1"
+                    <Grid x:Name="ExplorerMenuStyleRow"
+                          Grid.Row="1"
+                          Margin="0,10,0,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="16" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Grid.Column="0"
+                                   Text="{DynamicResource Str_Settings_General_ExplorerIntegration_Mode_Label}"
+                                   FontSize="12"
+                                   Foreground="{DynamicResource TextSecondary}"
+                                   VerticalAlignment="Center" />
+                        <ComboBox x:Name="ExplorerMenuStyleComboBox"
+                                  Grid.Column="2"
+                                  Style="{StaticResource SettingsComboBoxStyle}"
+                                  HorizontalAlignment="Right"
+                                  VerticalAlignment="Center"
+                                  SelectionChanged="OnExplorerMenuStyleSelectionChanged">
+                            <ComboBoxItem Tag="modern"
+                                          Content="{DynamicResource Str_Settings_General_ExplorerIntegration_Mode_Modern}" />
+                            <ComboBoxItem Tag="classic"
+                                          Content="{DynamicResource Str_Settings_General_ExplorerIntegration_Mode_Classic}" />
+                        </ComboBox>
+                    </Grid>
+                    <StackPanel Grid.Row="2"
                                 Orientation="Horizontal"
                                 HorizontalAlignment="Right"
                                 Margin="0,10,0,0">

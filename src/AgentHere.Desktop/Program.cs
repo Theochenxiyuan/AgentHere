@@ -18,7 +18,13 @@ internal static class Program
                 EnableAutoStartPreference();
             }
 
-            var result = ExplorerIntegrationService.RepairAsync().GetAwaiter().GetResult();
+            var hasExplicitMode = ExplorerIntegrationModeNames.TryParse(
+                parsedArgs.ExplorerMode,
+                out var explicitMode);
+            var result = ExplorerIntegrationService.RepairAsync(
+                requestedMode: hasExplicitMode ? explicitMode : null,
+                allowInProcessPackageRemoval: true,
+                allowClassicFallback: !hasExplicitMode).GetAwaiter().GetResult();
             if (!result.Success)
             {
                 AppLogStore.WriteLog(

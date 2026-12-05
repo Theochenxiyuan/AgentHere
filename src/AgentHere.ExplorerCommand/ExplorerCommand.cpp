@@ -219,7 +219,8 @@ public:
         }
 
         const bool isDirectoryBackground =
-            commandName_.find(L"Background") != std::wstring::npos;
+            commandName_.find(L"Background") != std::wstring::npos ||
+            selectedItems == nullptr;
         const HRESULT result = ResolveSelectionContext(
             selectedItems,
             site_,

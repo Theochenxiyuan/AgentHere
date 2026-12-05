@@ -191,7 +191,7 @@ HRESULT ResolveSelectionContext(
             !context.workingDirectory.empty() &&
             PathsEqual(context.selectedPaths.front(), context.workingDirectory);
         const bool treatAsDirectoryBackground =
-            isDirectoryBackground || selectedItemIsExplorerDirectory;
+            isDirectoryBackground || selectedItemIsExplorerDirectory || context.selectedPaths.empty();
 
         context.invocationKind =
             treatAsDirectoryBackground ? L"DirectoryBackground" : L"Selection";

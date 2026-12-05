@@ -239,6 +239,10 @@ internal static class DiagnosticsReportService
 
         sb.AppendLine("--- Explorer Integration ---");
         sb.AppendLine($"State: {integration.State}");
+        sb.AppendLine($"Mode: {integration.ActiveMode}");
+        sb.AppendLine($"SupportsSparsePackage: {integration.SupportsSparsePackage}");
+        sb.AppendLine($"WindowsClassicMenuOverride: {integration.IsWindowsClassicMenuEnabled}");
+        sb.AppendLine($"HasBothModesRegistered: {integration.HasBothModesRegistered}");
         sb.AppendLine($"DevModeOrSideload: {integration.IsDeveloperModeOrSideloadEnabled}");
         sb.AppendLine($"CanRepairFromCurrentDir: {integration.CanRepair}");
         sb.AppendLine($"PackageFullName: {integration.PackageFullName ?? "(none)"}");
