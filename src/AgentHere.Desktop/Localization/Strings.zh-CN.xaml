@@ -26,6 +26,10 @@
     <sys:String x:Key="Str_Launcher_RemoveItemToolTip">移除此项</sys:String>
     <sys:String x:Key="Str_Launcher_DropFilesHint">松开以添加文件或文件夹</sys:String>
     <sys:String x:Key="Str_Launcher_SelectionTruncated">选中项过多，已载入前 {0} 项（共 {1} 项）。</sys:String>
+    <sys:String x:Key="Str_Launcher_PastedImageCapsuleLabel">图片 {0}</sys:String>
+    <sys:String x:Key="Str_Launcher_PasteImageFailed">无法读取剪贴板中的图片。</sys:String>
+    <sys:String x:Key="Str_Launcher_SaveImageFailed">无法保存粘贴的图片：{0}</sys:String>
+    <sys:String x:Key="Str_Launcher_AttachmentLimitReached">最多可附带 {0} 项。</sys:String>
     <sys:String x:Key="Str_Launcher_PromptPlaceholder">输入指令，输入 / 使用模板…</sys:String>
     <sys:String x:Key="Str_Launcher_TargetDropdownToolTip">切换 Agent (Tab)</sys:String>
     <sys:String x:Key="Str_Launcher_LaunchModeDropdownToolTip">切换启动模式 (Alt+L)</sys:String>
@@ -215,6 +219,11 @@
     <sys:String x:Key="Str_Settings_Launcher_Section_QuickLaunch">全局快捷键</sys:String>
     <sys:String x:Key="Str_Settings_Launcher_Section_Defaults">默认目录与 Agent</sys:String>
     <sys:String x:Key="Str_Settings_Launcher_Section_Window">弹出与隐藏</sys:String>
+    <sys:String x:Key="Str_Settings_Launcher_Section_Attachments">附件</sys:String>
+    <sys:String x:Key="Str_Settings_Launcher_PastedImageLocation_Title">粘贴图片保存位置</sys:String>
+    <sys:String x:Key="Str_Settings_Launcher_PastedImageLocation_Desc">工作目录下的 .agenthere 文件夹会被 git 自动忽略。</sys:String>
+    <sys:String x:Key="Str_Settings_Launcher_PastedImageLocation_Workspace">工作目录</sys:String>
+    <sys:String x:Key="Str_Settings_Launcher_PastedImageLocation_Temp">临时文件夹</sys:String>
     <sys:String x:Key="Str_Settings_Terminal_Title">终端</sys:String>
     <sys:String x:Key="Str_Settings_Appearance_Title">外观</sys:String>
     <sys:String x:Key="Str_Settings_Appearance_Section_General">通用</sys:String>

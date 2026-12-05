@@ -52,6 +52,12 @@ public partial class PromptLauncherWindow
             return;
         }
 
+        if (IsPasteGesture(e))
+        {
+            e.Handled = TryPasteClipboardAttachment();
+            return;
+        }
+
         if (e.Key == Key.Enter)
         {
             if (Keyboard.Modifiers.HasFlag(ModifierKeys.Shift))
@@ -187,19 +193,7 @@ public partial class PromptLauncherWindow
         if (e.Data.GetData(System.Windows.DataFormats.FileDrop) is string[] droppedPaths &&
             droppedPaths.Length > 0)
         {
-            var result = CapsulesBar.AppendDroppedPaths(droppedPaths, _workingDirectory, _isUnboundWorkspace);
-            if (result.HasCandidates)
-            {
-                if (result.TruncatedAttemptedTotal is int attemptedTotal)
-                {
-                    ShowStatusBanner(
-                        Loc.Format("Str_Launcher_SelectionTruncated", ExplorerActivationProtocol.MaximumSelectedPathCount, attemptedTotal),
-                        isWarning: true);
-                }
-
-                BottomBar.UpdateActionButtons();
-            }
-
+            AppendExternalPaths(droppedPaths);
             FocusPromptInput();
             e.Handled = true;
         }

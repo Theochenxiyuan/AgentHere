@@ -17,6 +17,9 @@ public partial class ContextCapsulesBar : System.Windows.Controls.UserControl
 
     private readonly ObservableCollection<ContextCapsuleItem> _capsules = [];
 
+    // Image numbers are never reused within a launcher session, so "图片 2" keeps meaning the same image after removals.
+    private int _nextImageNumber = 1;
+
     public ContextCapsulesBar()
     {
         InitializeComponent();
@@ -34,12 +37,64 @@ public partial class ContextCapsulesBar : System.Windows.Controls.UserControl
             .Select(c => c.FullPath!)
             .ToArray();
 
+    /// <summary>
+    /// Returns every attached path in capsule order, saving pasted images through <paramref name="saveImage"/> first.
+    /// Each saved image turns into a regular file capsule, so a failure midway never saves the same image twice.
+    /// </summary>
+    internal string[] ResolveSelectedPaths(
+        string workingDirectory,
+        bool isUnboundWorkspace,
+        Func<byte[], int, string> saveImage)
+    {
+        for (var i = 0; i < _capsules.Count; i++)
+        {
+            var capsule = _capsules[i];
+            if (!capsule.IsImage || capsule.ImagePng is null)
+            {
+                continue;
+            }
+
+            var savedPath = saveImage(capsule.ImagePng, capsule.ImageNumber);
+            _capsules[i] = CreatePathCapsule(savedPath, workingDirectory, isUnboundWorkspace);
+        }
+
+        return GetSelectedFilePaths();
+    }
+
+    internal bool TryAddPastedImage(ClipboardImage image)
+    {
+        if (_capsules.Count(c => !c.IsSelectedText) >= ExplorerActivationProtocol.MaximumSelectedPathCount)
+        {
+            return false;
+        }
+
+        var number = _nextImageNumber++;
+        _capsules.Add(new ContextCapsuleItem(
+            Kind: CapsuleKind.Image,
+            Key: $"::image::{number}",
+            DisplayPath: Loc.Format("Str_Launcher_PastedImageCapsuleLabel", number),
+            ToolTipText: $"{image.PixelWidth}×{image.PixelHeight}",
+            FullPath: null,
+            RawText: null,
+            ImagePng: image.PngBytes,
+            Thumbnail: image.Thumbnail,
+            ImageNumber: number));
+        UpdateVisibility();
+        return true;
+    }
+
     internal string? GetSelectedText() =>
         _capsules.FirstOrDefault(c => c.IsSelectedText)?.RawText;
 
     internal void ResetFromPaths(string cwd, IReadOnlyList<string> selectedPaths)
     {
         _capsules.Clear();
+
+        // Restored pasted images (failed launch, history refill) keep their numbers; new pastes continue after them.
+        _nextImageNumber = 1 + selectedPaths
+            .Select(path => PastedImageStore.TryParseSequence(path, out var sequence) ? sequence : 0)
+            .DefaultIfEmpty(0)
+            .Max();
         foreach (var path in selectedPaths)
         {
             var isDir = Directory.Exists(path);
@@ -146,15 +201,7 @@ public partial class ContextCapsulesBar : System.Windows.Controls.UserControl
 
         foreach (var path in toAdd)
         {
-            var isDir = Directory.Exists(path);
-            var display = ContextSelectionNormalizer.ToContextDisplayPath(workingDirectory, path);
-            _capsules.Add(new ContextCapsuleItem(
-                Kind: isDir ? CapsuleKind.Directory : CapsuleKind.File,
-                Key: path,
-                DisplayPath: isDir ? display + "\\" : display,
-                ToolTipText: path,
-                FullPath: path,
-                RawText: null));
+            _capsules.Add(CreatePathCapsule(path, workingDirectory, isUnboundWorkspace: false));
         }
 
         UpdateVisibility();
@@ -199,6 +246,21 @@ public partial class ContextCapsulesBar : System.Windows.Controls.UserControl
         }
 
         UpdateVisibility();
+    }
+
+    private static ContextCapsuleItem CreatePathCapsule(string path, string workingDirectory, bool isUnboundWorkspace)
+    {
+        var isDir = Directory.Exists(path);
+        var display = isUnboundWorkspace
+            ? path
+            : ContextSelectionNormalizer.ToContextDisplayPath(workingDirectory, path);
+        return new ContextCapsuleItem(
+            Kind: isDir ? CapsuleKind.Directory : CapsuleKind.File,
+            Key: path,
+            DisplayPath: isDir ? display + "\\" : display,
+            ToolTipText: path,
+            FullPath: path,
+            RawText: null);
     }
 
     private void UpdateVisibility()

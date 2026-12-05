@@ -377,7 +377,8 @@
                     BorderBrush="{DynamicResource BorderSubtle}"
                     BorderThickness="1"
                     CornerRadius="8"
-                    Padding="16,13">
+                    Padding="16,13"
+                    Margin="0,0,0,10">
                 <Grid>
                     <StackPanel Margin="0,0,60,0">
                         <TextBlock Text="{DynamicResource Str_Settings_General_HideOnDeactivate_Title}"
@@ -394,6 +395,60 @@
                               HorizontalAlignment="Right"
                               Style="{StaticResource ToggleSwitchStyle}"
                               Click="OnGeneralToggleClick" />
+                </Grid>
+            </Border>
+
+            <TextBlock Style="{StaticResource SettingsSectionLabelStyle}"
+                       Text="{DynamicResource Str_Settings_Launcher_Section_Attachments}" />
+
+            <!-- Pasted Images Location Card -->
+            <Border Background="{DynamicResource BgElevated}"
+                    BorderBrush="{DynamicResource BorderSubtle}"
+                    BorderThickness="1"
+                    CornerRadius="8"
+                    Padding="16,13">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="16" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                        <TextBlock Text="{DynamicResource Str_Settings_Launcher_PastedImageLocation_Title}"
+                                   FontSize="13"
+                                   FontWeight="Medium"
+                                   Foreground="{DynamicResource TextPrimary}" />
+                        <TextBlock Text="{DynamicResource Str_Settings_Launcher_PastedImageLocation_Desc}"
+                                   Foreground="{DynamicResource TextSecondary}"
+                                   FontSize="12"
+                                   TextWrapping="Wrap"
+                                   Margin="0,3,0,0" />
+                    </StackPanel>
+                    <Border Grid.Column="2"
+                            HorizontalAlignment="Right"
+                            VerticalAlignment="Center"
+                            Background="{DynamicResource BgSegmentTrack}"
+                            BorderBrush="{DynamicResource BorderSubtle}"
+                            BorderThickness="1"
+                            CornerRadius="7"
+                            Padding="2">
+                        <StackPanel Orientation="Horizontal">
+                            <RadioButton x:Name="PastedImageWorkspaceRadio"
+                                         GroupName="PastedImageLocationGroup"
+                                         Style="{StaticResource SegmentedRadioStyle}"
+                                         Padding="10,5"
+                                         Content="{DynamicResource Str_Settings_Launcher_PastedImageLocation_Workspace}"
+                                         Tag="workspace"
+                                         Checked="OnPastedImageLocationRadioChecked" />
+                            <RadioButton x:Name="PastedImageTempRadio"
+                                         GroupName="PastedImageLocationGroup"
+                                         Style="{StaticResource SegmentedRadioStyle}"
+                                         Padding="10,5"
+                                         Content="{DynamicResource Str_Settings_Launcher_PastedImageLocation_Temp}"
+                                         Tag="temp"
+                                         Checked="OnPastedImageLocationRadioChecked" />
+                        </StackPanel>
+                    </Border>
                 </Grid>
             </Border>
             </StackPanel>

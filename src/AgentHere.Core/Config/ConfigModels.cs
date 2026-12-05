@@ -264,6 +264,7 @@ public sealed record AppSettings
     public bool ShowTrayIcon { get; init; } = true;
     public bool AutoStart { get; init; }
     public bool HideOnDeactivate { get; init; } = true;
+    public string PastedImageLocation { get; init; } = PastedImageLocations.Workspace;
     public string? PromptHistoryRetention { get; init; }
 
     /// <summary>Legacy boolean toggle from v1.0.x; only read to seed <see cref="PromptHistoryRetention"/> and dropped on save.</summary>
@@ -431,6 +432,15 @@ public static class HerdrOpenBehaviors
 
         return ReuseSpaceTab;
     }
+}
+
+public static class PastedImageLocations
+{
+    public const string Workspace = "workspace";
+    public const string Temp = "temp";
+
+    public static string Normalize(string? value) =>
+        string.Equals(value, Temp, StringComparison.OrdinalIgnoreCase) ? Temp : Workspace;
 }
 
 public static class TerminalWindowBehaviors

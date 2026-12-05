@@ -18,6 +18,7 @@ public partial class ActivationPage : System.Windows.Controls.UserControl
     private string? _committedQuickLaunchDefaultDir;
     private string _selectedContextMenuPlacementMode = LauncherPlacementModes.AnchorCenter;
     private string _selectedQuickLaunchPlacementMode = LauncherPlacementModes.AnchorCenter;
+    private string _selectedPastedImageLocation = PastedImageLocations.Workspace;
     private bool _suppressFormEvents;
 
     public ActivationPage()
@@ -54,6 +55,9 @@ public partial class ActivationPage : System.Windows.Controls.UserControl
             AllowClipboardFallbackToggle.IsChecked = snapshot.Settings.AllowClipboardFallbackOnHotkey;
             QuickLaunchDefaultDirBox.Text = _committedQuickLaunchDefaultDir ?? string.Empty;
             HideOnDeactivateToggle.IsChecked = snapshot.Settings.HideOnDeactivate;
+            _selectedPastedImageLocation = PastedImageLocations.Normalize(snapshot.Settings.PastedImageLocation);
+            PastedImageWorkspaceRadio.IsChecked = _selectedPastedImageLocation == PastedImageLocations.Workspace;
+            PastedImageTempRadio.IsChecked = _selectedPastedImageLocation == PastedImageLocations.Temp;
 
             RefreshEntryDefaultAgentComboBoxes();
         }
@@ -78,6 +82,7 @@ public partial class ActivationPage : System.Windows.Controls.UserControl
         ContextMenuPlacementMode = _selectedContextMenuPlacementMode,
         QuickLaunchPlacementMode = _selectedQuickLaunchPlacementMode,
         HideOnDeactivate = HideOnDeactivateToggle.IsChecked == true,
+        PastedImageLocation = _selectedPastedImageLocation,
     };
 
     internal void RefreshLocalizedText()
@@ -529,6 +534,23 @@ public partial class ActivationPage : System.Windows.Controls.UserControl
             ? "Str_Settings_Launcher_Placement_QuickLaunch_Title"
             : "Str_Settings_Launcher_Placement_ContextMenu_Title");
         _ = _host.PersistSettings(Loc.Format("Str_Settings_Status_PlacementChanged", entryTitle, label));
+    }
+
+    private void OnPastedImageLocationRadioChecked(object sender, RoutedEventArgs e)
+    {
+        if (_suppressFormEvents || _host is null || sender is not System.Windows.Controls.RadioButton { Tag: string location })
+        {
+            return;
+        }
+
+        var normalized = PastedImageLocations.Normalize(location);
+        if (string.Equals(normalized, _selectedPastedImageLocation, StringComparison.OrdinalIgnoreCase))
+        {
+            return;
+        }
+
+        _selectedPastedImageLocation = normalized;
+        _ = _host.PersistSettings(Loc.Get("Str_Settings_Status_Saved"));
     }
 
     private void OnGeneralToggleClick(object sender, RoutedEventArgs e)

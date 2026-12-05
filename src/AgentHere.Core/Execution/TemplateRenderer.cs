@@ -68,7 +68,9 @@ public static class TemplateRenderer
         }
 
         var lines = selectedPaths
-            .Select(path => $"- {ContextSelectionNormalizer.ToContextDisplayPath(cwd, path)}");
+            .Select(path => ImageFileTypes.IsImagePath(path)
+                ? $"- {ImageFileTypes.ToAbsolutePath(cwd, path)}"
+                : $"- {ContextSelectionNormalizer.ToContextDisplayPath(cwd, path)}");
         return string.Join("\n", lines);
     }
 

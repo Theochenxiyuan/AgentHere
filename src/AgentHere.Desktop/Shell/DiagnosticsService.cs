@@ -225,6 +225,7 @@ internal static class DiagnosticsReportService
         sb.AppendLine($"ExplorerDefaultTargetId: {config.Settings.ExplorerDefaultTargetId ?? "(remember-last)"}");
         sb.AppendLine($"QuickLaunchDefaultTargetId: {config.Settings.QuickLaunchDefaultTargetId ?? "(remember-last)"}");
         sb.AppendLine($"HideOnDeactivate: {config.Settings.HideOnDeactivate}");
+        sb.AppendLine($"PastedImageLocation: {PastedImageLocations.Normalize(config.Settings.PastedImageLocation)}");
         sb.AppendLine($"ShowTrayIcon: {config.Settings.ShowTrayIcon}");
         sb.AppendLine($"AutoStart: {config.Settings.AutoStart}");
         sb.AppendLine($"ContextMenuTitle: {AppSettings.NormalizeContextMenuTitle(config.Settings.ContextMenuTitle) ?? AppSettings.DefaultContextMenuTitle}");

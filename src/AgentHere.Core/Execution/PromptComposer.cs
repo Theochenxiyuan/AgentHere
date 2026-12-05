@@ -16,12 +16,24 @@ public static class PromptComposer
             : new TemplateRenderResult(false, rawPrompt, false);
 
         var body = (templateResult.Matched ? templateResult.RenderedText : rawPrompt ?? string.Empty).Trim();
-        var segments = new List<string>(3);
+        var segments = new List<string>(4);
 
         if (selectedPaths.Count > 0 && !(templateResult.Matched && templateResult.IncludedFilesPlaceholder))
         {
-            var filesBlock = TemplateRenderer.FormatFilesBlock(cwd, selectedPaths);
-            segments.Add($"Selected paths (relative to current directory):\n{filesBlock}");
+            var imagePaths = selectedPaths.Where(ImageFileTypes.IsImagePath).ToArray();
+            var otherPaths = selectedPaths.Where(path => !ImageFileTypes.IsImagePath(path)).ToArray();
+
+            if (otherPaths.Length > 0)
+            {
+                var filesBlock = TemplateRenderer.FormatFilesBlock(cwd, otherPaths);
+                segments.Add($"Selected paths (relative to current directory):\n{filesBlock}");
+            }
+
+            if (imagePaths.Length > 0)
+            {
+                var imagesBlock = string.Join("\n", imagePaths.Select(path => $"- {ImageFileTypes.ToAbsolutePath(cwd, path)}"));
+                segments.Add($"Attached images (open and view each file):\n{imagesBlock}");
+            }
         }
 
         if (!string.IsNullOrWhiteSpace(selectedText))

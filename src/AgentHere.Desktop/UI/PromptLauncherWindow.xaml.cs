@@ -475,9 +475,20 @@ public partial class PromptLauncherWindow : Window
             return;
         }
 
+        string[] selectedPaths;
+        try
+        {
+            selectedPaths = CapsulesBar.ResolveSelectedPaths(_workingDirectory, _isUnboundWorkspace, SavePastedImage);
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            ShowStatusBanner(Loc.Format("Str_Launcher_SaveImageFailed", exception.Message));
+            return;
+        }
+
         var payload = new InvocationPayload(
             Cwd: _workingDirectory,
-            SelectedPaths: CapsulesBar.GetSelectedFilePaths(),
+            SelectedPaths: selectedPaths,
             Prompt: PromptTextBox.Text,
             TargetId: target.Id,
             Mode: effectiveMode,

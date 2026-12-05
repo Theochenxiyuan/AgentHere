@@ -26,6 +26,10 @@
     <sys:String x:Key="Str_Launcher_RemoveItemToolTip">Remove item</sys:String>
     <sys:String x:Key="Str_Launcher_DropFilesHint">Drop files or folders to add</sys:String>
     <sys:String x:Key="Str_Launcher_SelectionTruncated">Too many items selected; loaded the first {0} of {1} items.</sys:String>
+    <sys:String x:Key="Str_Launcher_PastedImageCapsuleLabel">Image {0}</sys:String>
+    <sys:String x:Key="Str_Launcher_PasteImageFailed">Couldn't read the image from the clipboard.</sys:String>
+    <sys:String x:Key="Str_Launcher_SaveImageFailed">Couldn't save the pasted image: {0}</sys:String>
+    <sys:String x:Key="Str_Launcher_AttachmentLimitReached">You can attach up to {0} items.</sys:String>
     <sys:String x:Key="Str_Launcher_PromptPlaceholder">Enter a prompt, or type / for templates…</sys:String>
     <sys:String x:Key="Str_Launcher_TargetDropdownToolTip">Switch Agent (Tab)</sys:String>
     <sys:String x:Key="Str_Launcher_LaunchModeDropdownToolTip">Switch launch mode (Alt+L)</sys:String>
@@ -215,6 +219,11 @@
     <sys:String x:Key="Str_Settings_Launcher_Section_QuickLaunch">Global Hotkey</sys:String>
     <sys:String x:Key="Str_Settings_Launcher_Section_Defaults">Default Folder &amp; Agent</sys:String>
     <sys:String x:Key="Str_Settings_Launcher_Section_Window">Placement &amp; Hiding</sys:String>
+    <sys:String x:Key="Str_Settings_Launcher_Section_Attachments">Attachments</sys:String>
+    <sys:String x:Key="Str_Settings_Launcher_PastedImageLocation_Title">Pasted image location</sys:String>
+    <sys:String x:Key="Str_Settings_Launcher_PastedImageLocation_Desc">The .agenthere folder in the working folder is ignored by git automatically.</sys:String>
+    <sys:String x:Key="Str_Settings_Launcher_PastedImageLocation_Workspace">Working folder</sys:String>
+    <sys:String x:Key="Str_Settings_Launcher_PastedImageLocation_Temp">Temp folder</sys:String>
     <sys:String x:Key="Str_Settings_Terminal_Title">Terminal</sys:String>
     <sys:String x:Key="Str_Settings_Appearance_Title">Appearance</sys:String>
     <sys:String x:Key="Str_Settings_Appearance_Section_General">General</sys:String>

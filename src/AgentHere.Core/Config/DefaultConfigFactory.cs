@@ -346,6 +346,7 @@ public static class DefaultConfigFactory
         ShowTrayIcon = true,
         AutoStart = false,
         HideOnDeactivate = true,
+        PastedImageLocation = PastedImageLocations.Workspace,
         PromptHistoryRetention = PromptHistoryRetentionModes.Default,
         ThemeMode = AppThemeModes.System,
         Language = AppLanguageModes.System,
