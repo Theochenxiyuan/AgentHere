@@ -29,10 +29,11 @@ internal static class ReleaseUpdateService
     private const string ApiUrlOverrideVariable = "AGENTHERE_UPDATE_API_URL";
 #endif
 
-    private static readonly HttpClient Http = CreateClient();
-
+    // Must stay above Http: static initializers run in textual order and CreateClient reads UserAgent.
     public static ProductInfoHeaderValue UserAgent { get; } =
         new("AgentHere", AppVersionHelper.GetDisplayVersion());
+
+    private static readonly HttpClient Http = CreateClient();
 
     /// <summary>Debug builds may point at a test repository through <c>AGENTHERE_UPDATE_API_URL</c>.</summary>
     public static string LatestReleaseApiUrl
