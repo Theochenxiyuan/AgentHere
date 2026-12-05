@@ -266,6 +266,7 @@ public sealed record AppSettings
     public bool AutoCheckUpdates { get; init; } = true;
     public bool HideOnDeactivate { get; init; } = true;
     public string PastedImageLocation { get; init; } = PastedImageLocations.Workspace;
+    public bool CollapseLongPastedText { get; init; } = true;
     public string? PromptHistoryRetention { get; init; }
 
     /// <summary>Legacy boolean toggle from v1.0.x; only read to seed <see cref="PromptHistoryRetention"/> and dropped on save.</summary>

@@ -28,7 +28,8 @@ public static class DesktopDeepLinkBuilder
             invocation.SelectedPaths,
             invocation.Prompt,
             templates,
-            invocation.SelectedText);
+            invocation.SelectedText,
+            invocation.PastedTexts);
 
         var scheme = ResolveScheme(target);
         var encodedDir = Uri.EscapeDataString(normalizedDir);

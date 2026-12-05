@@ -370,6 +370,7 @@ public static class DefaultConfigFactory
         AutoCheckUpdates = true,
         HideOnDeactivate = true,
         PastedImageLocation = PastedImageLocations.Workspace,
+        CollapseLongPastedText = true,
         PromptHistoryRetention = PromptHistoryRetentionModes.Default,
         ThemeMode = AppThemeModes.System,
         Language = AppLanguageModes.System,

@@ -110,7 +110,7 @@ public static class SelectionCapturePolicy
         return BlockedClipboardProcessNames.Contains(normalized);
     }
 
-    private static string BuildPreview(string text)
+    public static string BuildPreview(string text)
     {
         var lines = text.Split('\n');
         var sb = new StringBuilder();

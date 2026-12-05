@@ -321,6 +321,12 @@ public partial class HistoryPage : System.Windows.Controls.UserControl
         SelectedTextSection.Visibility = string.IsNullOrEmpty(entry.SelectedText) ? Visibility.Collapsed : Visibility.Visible;
         SelectedTextBox.Text = entry.SelectedText ?? string.Empty;
 
+        PastedTextsSection.Visibility = entry.PastedTexts.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+        PastedTextsList.ItemsSource = entry.PastedTexts
+            .OrderBy(snippet => snippet.Number)
+            .Select(snippet => new PastedTextHistoryItem(Loc.Format("Str_Settings_History_Label_PastedText", snippet.Number), snippet.Text))
+            .ToArray();
+
         UpdateReplayActions(entry, targets);
     }
 

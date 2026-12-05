@@ -120,6 +120,7 @@ internal static class DiagnosticsReportService
         sb.AppendLine($"QuickLaunchDefaultTargetId: {config.Settings.QuickLaunchDefaultTargetId ?? "(remember-last)"}");
         sb.AppendLine($"HideOnDeactivate: {config.Settings.HideOnDeactivate}");
         sb.AppendLine($"PastedImageLocation: {PastedImageLocations.Normalize(config.Settings.PastedImageLocation)}");
+        sb.AppendLine($"CollapseLongPastedText: {config.Settings.CollapseLongPastedText}");
         sb.AppendLine($"ShowTrayIcon: {config.Settings.ShowTrayIcon}");
         sb.AppendLine($"AutoStart: {config.Settings.AutoStart}");
         sb.AppendLine($"AutoCheckUpdates: {config.Settings.AutoCheckUpdates}");

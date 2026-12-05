@@ -421,6 +421,56 @@ internal static partial class WindowPlacementHelper
         window.Top = primaryWork.Top + Math.Max(0, (primaryWork.Height - initialHeight) / 2);
     }
 
+    /// <summary>Work area height of the monitor hosting <paramref name="window"/>, in that monitor's DIPs.</summary>
+    public static double GetMonitorWorkAreaHeightDips(Window window)
+    {
+        var handle = new WindowInteropHelper(window).Handle;
+        if (handle == IntPtr.Zero)
+        {
+            return SystemParameters.WorkArea.Height;
+        }
+
+        var monitor = MonitorFromWindow(handle, MonitorDefaultToNearest);
+        var info = new MonitorInfo { Size = Marshal.SizeOf<MonitorInfo>() };
+        if (!GetMonitorInfo(monitor, ref info))
+        {
+            return SystemParameters.WorkArea.Height;
+        }
+
+        var scale = GetMonitorDpi(monitor) / 96d;
+        return (info.Work.Bottom - info.Work.Top) / scale;
+    }
+
+    /// <summary>Moves a grown window up just enough that its bottom edge stays inside the monitor work area.</summary>
+    public static void KeepWindowBottomInWorkArea(Window window, double logicalHeight)
+    {
+        var handle = new WindowInteropHelper(window).Handle;
+        if (handle == IntPtr.Zero || !GetWindowRect(handle, out var rect))
+        {
+            return;
+        }
+
+        var monitor = MonitorFromWindow(handle, MonitorDefaultToNearest);
+        var info = new MonitorInfo { Size = Marshal.SizeOf<MonitorInfo>() };
+        if (!GetMonitorInfo(monitor, ref info))
+        {
+            return;
+        }
+
+        // The HWND may not be resized yet when SizeChanged fires, so derive the bottom from the new layout height.
+        var pixelHeight = (int)Math.Round(logicalHeight * GetMonitorDpi(monitor) / 96d);
+        if (rect.Top + pixelHeight <= info.Work.Bottom)
+        {
+            return;
+        }
+
+        var top = Math.Max(info.Work.Top, info.Work.Bottom - pixelHeight);
+        if (top != rect.Top)
+        {
+            _ = SetWindowPos(handle, IntPtr.Zero, rect.Left, top, 0, 0, SwpNoSize | SwpNoZOrder | SwpNoActivate);
+        }
+    }
+
     /// <summary>Work area of the monitor hosting <paramref name="window"/>, in the window's DIPs.</summary>
     public static Rect GetWorkAreaDips(Window window)
     {

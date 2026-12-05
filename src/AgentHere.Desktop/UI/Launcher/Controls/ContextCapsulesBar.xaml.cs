@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using System.IO;
 using System.Windows;
+using System.Windows.Input;
 using AgentHere.Core.Activation;
 using AgentHere.Core.Execution;
 using AgentHere.Desktop.Localization;
@@ -16,20 +17,31 @@ public partial class ContextCapsulesBar : System.Windows.Controls.UserControl
     private const string SelectedTextCapsuleKey = "::selected-text::";
 
     private readonly ObservableCollection<ContextCapsuleItem> _capsules = [];
-
-    // Image numbers are never reused within a launcher session, so "图片 2" keeps meaning the same image after removals.
-    private int _nextImageNumber = 1;
+    private LauncherPopupCoordinator.PopupHandle? _pastedTextPopup;
+    private string? _previewCapsuleKey;
 
     public ContextCapsulesBar()
     {
         InitializeComponent();
         SelectedCapsulesItems.ItemsSource = _capsules;
+        PastedTextPreviewContent.ExpandRequested += OnPastedTextExpandRequested;
+        PastedTextPreviewContent.RemoveRequested += OnPastedTextRemoveRequested;
     }
 
     internal event Action? CapsulesChanged;
     internal event Action? FocusPromptRequested;
 
+    /// <summary>Raised with the text of a pasted-text capsule the user moved back into the prompt box.</summary>
+    internal event Action<string>? PastedTextExpandRequested;
+
     internal bool HasCapsules => _capsules.Count > 0;
+
+    private int AttachmentCount => _capsules.Count(c => c.CountsTowardAttachmentLimit);
+
+    internal void RegisterPopups(LauncherPopupCoordinator popupCoordinator)
+    {
+        _pastedTextPopup = popupCoordinator.Register(PastedTextPopup, PastedTextPopupShadowEffect);
+    }
 
     internal string[] GetSelectedFilePaths() =>
         _capsules
@@ -38,37 +50,52 @@ public partial class ContextCapsulesBar : System.Windows.Controls.UserControl
             .ToArray();
 
     /// <summary>
-    /// Returns every attached path in capsule order, saving pasted images through <paramref name="saveImage"/> first.
-    /// Each saved image turns into a regular file capsule, so a failure midway never saves the same image twice.
+    /// Returns every attached path in capsule order, saving pasted images and file-backed texts first.
+    /// Each saved item turns into a regular file capsule, so a failure midway never saves the same item twice.
     /// </summary>
     internal string[] ResolveSelectedPaths(
         string workingDirectory,
         bool isUnboundWorkspace,
-        Func<byte[], int, string> saveImage)
+        Func<byte[], int, string> saveImage,
+        Func<string, int, string> saveText)
     {
         for (var i = 0; i < _capsules.Count; i++)
         {
             var capsule = _capsules[i];
-            if (!capsule.IsImage || capsule.ImagePng is null)
+            string? savedPath = null;
+            if (capsule.IsImage && capsule.ImagePng is not null)
             {
-                continue;
+                savedPath = saveImage(capsule.ImagePng, capsule.ImageNumber);
+            }
+            else if (capsule is { IsPastedText: true, IsFileBackedText: true, RawText: not null })
+            {
+                savedPath = saveText(capsule.RawText, capsule.TextNumber);
             }
 
-            var savedPath = saveImage(capsule.ImagePng, capsule.ImageNumber);
-            _capsules[i] = CreatePathCapsule(savedPath, workingDirectory, isUnboundWorkspace);
+            if (savedPath is not null)
+            {
+                _capsules[i] = CreatePathCapsule(savedPath, workingDirectory, isUnboundWorkspace);
+            }
         }
 
         return GetSelectedFilePaths();
     }
 
+    /// <summary>Pasted texts that go inline into the prompt; file-backed ones are returned by <see cref="ResolveSelectedPaths"/>.</summary>
+    internal PastedTextSnippet[] GetPastedTexts() =>
+        _capsules
+            .Where(c => c is { IsPastedText: true, IsFileBackedText: false, RawText: not null })
+            .Select(c => new PastedTextSnippet(c.TextNumber, c.RawText!))
+            .ToArray();
+
     internal bool TryAddPastedImage(ClipboardImage image)
     {
-        if (_capsules.Count(c => !c.IsSelectedText) >= ExplorerActivationProtocol.MaximumSelectedPathCount)
+        if (AttachmentCount >= ExplorerActivationProtocol.MaximumSelectedPathCount)
         {
             return false;
         }
 
-        var number = _nextImageNumber++;
+        var number = PasteNumbering.NextFree(UsedImageNumbers());
         _capsules.Add(new ContextCapsuleItem(
             Kind: CapsuleKind.Image,
             Key: $"::image::{number}",
@@ -83,18 +110,48 @@ public partial class ContextCapsulesBar : System.Windows.Controls.UserControl
         return true;
     }
 
+    /// <summary>Adds a pasted-text capsule. Returns false when the text needs a file and the attachment limit is reached.</summary>
+    internal bool TryAddPastedText(string text)
+    {
+        var normalized = PastedTextPolicy.Normalize(text);
+        if (PastedTextPolicy.RequiresFile(normalized) &&
+            AttachmentCount >= ExplorerActivationProtocol.MaximumSelectedPathCount)
+        {
+            return false;
+        }
+
+        _capsules.Add(CreatePastedTextCapsule(PasteNumbering.NextFree(UsedTextNumbers()), normalized));
+        UpdateVisibility();
+        return true;
+    }
+
+    /// <summary>Brings back inline pasted texts from a failed launch or a history entry, keeping their numbers.</summary>
+    internal void RestorePastedTexts(IReadOnlyList<PastedTextSnippet>? snippets)
+    {
+        if (snippets is not { Count: > 0 })
+        {
+            return;
+        }
+
+        foreach (var snippet in snippets.Where(s => !string.IsNullOrWhiteSpace(s.Text)).OrderBy(s => s.Number))
+        {
+            var used = UsedTextNumbers();
+            var number = snippet.Number > 0 && !used.Contains(snippet.Number)
+                ? snippet.Number
+                : PasteNumbering.NextFree(used);
+            _capsules.Add(CreatePastedTextCapsule(number, PastedTextPolicy.Normalize(snippet.Text)));
+        }
+
+        UpdateVisibility();
+    }
+
     internal string? GetSelectedText() =>
         _capsules.FirstOrDefault(c => c.IsSelectedText)?.RawText;
 
     internal void ResetFromPaths(string cwd, IReadOnlyList<string> selectedPaths)
     {
+        _pastedTextPopup?.Close();
         _capsules.Clear();
-
-        // Restored pasted images (failed launch, history refill) keep their numbers; new pastes continue after them.
-        _nextImageNumber = 1 + selectedPaths
-            .Select(path => PastedImageStore.TryParseSequence(path, out var sequence) ? sequence : 0)
-            .DefaultIfEmpty(0)
-            .Max();
         foreach (var path in selectedPaths)
         {
             var isDir = Directory.Exists(path);
@@ -195,7 +252,7 @@ public partial class ContextCapsulesBar : System.Windows.Controls.UserControl
             return new AppendDroppedPathsResult(HasCandidates: false, TruncatedAttemptedTotal: null);
         }
 
-        var currentFileCount = _capsules.Count(c => !c.IsSelectedText);
+        var currentFileCount = AttachmentCount;
         var availableSlots = Math.Max(0, ExplorerActivationProtocol.MaximumSelectedPathCount - currentFileCount);
         var toAdd = candidates.Take(availableSlots).ToList();
 
@@ -248,6 +305,30 @@ public partial class ContextCapsulesBar : System.Windows.Controls.UserControl
         UpdateVisibility();
     }
 
+    private IEnumerable<int> UsedImageNumbers() =>
+        _capsules.Select(c => c.IsImage
+            ? c.ImageNumber
+            : PastedImageStore.TryParseSequence(c.FullPath, out var sequence) ? sequence : 0);
+
+    private IEnumerable<int> UsedTextNumbers() =>
+        _capsules.Select(c => c.IsPastedText
+            ? c.TextNumber
+            : PastedTextStore.TryParseSequence(c.FullPath, out var sequence) ? sequence : 0);
+
+    private static ContextCapsuleItem CreatePastedTextCapsule(int number, string normalizedText)
+    {
+        var lineCount = PastedTextPolicy.CountLines(normalizedText);
+        return new ContextCapsuleItem(
+            Kind: CapsuleKind.PastedText,
+            Key: $"::text::{number}",
+            DisplayPath: Loc.Format("Str_Launcher_PastedTextCapsuleLabel", number, lineCount),
+            ToolTipText: PastedTextPolicy.BuildPreview(normalizedText),
+            FullPath: null,
+            RawText: normalizedText,
+            TextNumber: number,
+            IsFileBackedText: PastedTextPolicy.RequiresFile(normalizedText));
+    }
+
     private static ContextCapsuleItem CreatePathCapsule(string path, string workingDirectory, bool isUnboundWorkspace)
     {
         var isDir = Directory.Exists(path);
@@ -279,20 +360,90 @@ public partial class ContextCapsulesBar : System.Windows.Controls.UserControl
             : Path.TrimEndingDirectorySeparator(full);
     }
 
+    private ContextCapsuleItem? FindCapsule(string? key) =>
+        key is null
+            ? null
+            : _capsules.FirstOrDefault(c => string.Equals(c.Key, key, StringComparison.OrdinalIgnoreCase));
+
+    private bool RemoveCapsule(string? key)
+    {
+        var item = FindCapsule(key);
+        if (item is null)
+        {
+            return false;
+        }
+
+        _capsules.Remove(item);
+        UpdateVisibility();
+        CapsulesChanged?.Invoke();
+        return true;
+    }
+
     private void OnRemoveCapsuleClick(object sender, RoutedEventArgs e)
     {
         if (sender is System.Windows.Controls.Button { Tag: string key })
         {
-            var item = _capsules.FirstOrDefault(c =>
-                string.Equals(c.Key, key, StringComparison.OrdinalIgnoreCase));
-            if (item is not null)
+            if (string.Equals(key, _previewCapsuleKey, StringComparison.OrdinalIgnoreCase))
             {
-                _capsules.Remove(item);
-                UpdateVisibility();
-                CapsulesChanged?.Invoke();
+                _pastedTextPopup?.Close();
             }
+
+            RemoveCapsule(key);
         }
 
+        FocusPromptRequested?.Invoke();
+    }
+
+    private void OnCapsuleMouseLeftButtonUp(object sender, MouseButtonEventArgs e)
+    {
+        if (_pastedTextPopup is null ||
+            sender is not FrameworkElement { DataContext: ContextCapsuleItem { IsPastedText: true } capsule } anchor)
+        {
+            return;
+        }
+
+        e.Handled = true;
+        void ShowPreview()
+        {
+            _previewCapsuleKey = capsule.Key;
+            PastedTextPopup.PlacementTarget = anchor;
+            PastedTextPreviewContent.Show(capsule, PastedTextPolicy.CountLines(capsule.RawText));
+        }
+
+        // Clicking the capsule whose preview just closed should leave it closed; another capsule opens right away.
+        if (string.Equals(_previewCapsuleKey, capsule.Key, StringComparison.OrdinalIgnoreCase))
+        {
+            _pastedTextPopup.Toggle(beforeOpen: ShowPreview);
+        }
+        else
+        {
+            _pastedTextPopup.Close();
+            ShowPreview();
+            _pastedTextPopup.Open();
+        }
+    }
+
+    private void OnPastedTextPopupClosed(object? sender, EventArgs e)
+    {
+        _pastedTextPopup?.NotifyClosed();
+        PastedTextPreviewContent.Clear();
+    }
+
+    private void OnPastedTextExpandRequested()
+    {
+        var capsule = FindCapsule(_previewCapsuleKey);
+        _pastedTextPopup?.Close();
+        if (capsule?.RawText is { } text && RemoveCapsule(capsule.Key))
+        {
+            PastedTextExpandRequested?.Invoke(text);
+        }
+    }
+
+    private void OnPastedTextRemoveRequested()
+    {
+        var key = _previewCapsuleKey;
+        _pastedTextPopup?.Close();
+        RemoveCapsule(key);
         FocusPromptRequested?.Invoke();
     }
 }

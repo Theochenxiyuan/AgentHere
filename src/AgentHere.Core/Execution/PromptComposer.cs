@@ -9,19 +9,24 @@ public static class PromptComposer
         IReadOnlyList<string> selectedPaths,
         string rawPrompt,
         IReadOnlyList<PromptTemplate>? templates = null,
-        string? selectedText = null)
+        string? selectedText = null,
+        IReadOnlyList<PastedTextSnippet>? pastedTexts = null)
     {
         var templateResult = templates is { Count: > 0 }
             ? TemplateRenderer.TryRender(rawPrompt, cwd, selectedPaths, templates)
             : new TemplateRenderResult(false, rawPrompt, false);
 
         var body = (templateResult.Matched ? templateResult.RenderedText : rawPrompt ?? string.Empty).Trim();
-        var segments = new List<string>(4);
+        var segments = new List<string>(6);
+        string[] pastedTextFiles = [];
 
         if (selectedPaths.Count > 0 && !(templateResult.Matched && templateResult.IncludedFilesPlaceholder))
         {
             var imagePaths = selectedPaths.Where(ImageFileTypes.IsImagePath).ToArray();
-            var otherPaths = selectedPaths.Where(path => !ImageFileTypes.IsImagePath(path)).ToArray();
+            pastedTextFiles = selectedPaths.Where(PastedTextStore.IsPastedTextFile).ToArray();
+            var otherPaths = selectedPaths
+                .Where(path => !ImageFileTypes.IsImagePath(path) && !PastedTextStore.IsPastedTextFile(path))
+                .ToArray();
 
             if (otherPaths.Length > 0)
             {
@@ -38,12 +43,21 @@ public static class PromptComposer
 
         if (!string.IsNullOrWhiteSpace(selectedText))
         {
-            var normalizedText = selectedText
-                .Replace("\r\n", "\n", StringComparison.Ordinal)
-                .Replace('\r', '\n')
-                .TrimEnd('\n');
-            var fence = BuildSafeMarkdownFence(normalizedText);
-            segments.Add($"Selected text:\n{fence}\n{normalizedText}\n{fence}");
+            segments.Add(FormatFencedBlock("Selected text:", selectedText));
+        }
+
+        if (pastedTexts is { Count: > 0 })
+        {
+            foreach (var snippet in pastedTexts.Where(s => !string.IsNullOrWhiteSpace(s.Text)).OrderBy(s => s.Number))
+            {
+                segments.Add(FormatFencedBlock($"Pasted text {snippet.Number}:", snippet.Text));
+            }
+        }
+
+        if (pastedTextFiles.Length > 0)
+        {
+            var textFilesBlock = string.Join("\n", pastedTextFiles.Select(path => $"- {ImageFileTypes.ToAbsolutePath(cwd, path)}"));
+            segments.Add($"Pasted text files (read each file in full):\n{textFilesBlock}");
         }
 
         if (!string.IsNullOrEmpty(body))
@@ -54,6 +68,16 @@ public static class PromptComposer
         return segments.Count == 0
             ? string.Empty
             : string.Join("\n\n", segments);
+    }
+
+    private static string FormatFencedBlock(string heading, string content)
+    {
+        var normalizedText = content
+            .Replace("\r\n", "\n", StringComparison.Ordinal)
+            .Replace('\r', '\n')
+            .TrimEnd('\n');
+        var fence = BuildSafeMarkdownFence(normalizedText);
+        return $"{heading}\n{fence}\n{normalizedText}\n{fence}";
     }
 
     private static string BuildSafeMarkdownFence(string content)

@@ -264,6 +264,7 @@ public partial class PromptLauncherWindow
 
         PrepareContext(cwd, existingPaths, isUnbound);
         RestoreSelectedTextCapsule(entry.SelectedText);
+        CapsulesBar.RestorePastedTexts(entry.PastedTexts);
         SetPromptText(entry.Prompt, isRecalled: false);
         BottomBar.UpdateActionButtons();
 
@@ -295,6 +296,7 @@ public partial class PromptLauncherWindow
             : payload.Cwd;
         PrepareContext(cwd, payload.SelectedPaths ?? [], isUnboundWorkspace);
         RestoreSelectedTextCapsule(payload.SelectedText);
+        CapsulesBar.RestorePastedTexts(payload.PastedTexts);
         SetPromptText(payload.Prompt ?? string.Empty, isRecalled: false);
         BottomBar.UpdateActionButtons();
         ShowStatusBanner(message);

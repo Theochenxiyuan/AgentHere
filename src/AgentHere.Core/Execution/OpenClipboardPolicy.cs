@@ -34,7 +34,8 @@ public static class OpenClipboardPolicy
             effectivePayload.SelectedPaths,
             effectivePayload.Prompt,
             templates,
-            effectivePayload.SelectedText);
+            effectivePayload.SelectedText,
+            effectivePayload.PastedTexts);
 
         return new OpenClipboardPlan(
             effectivePayload,

@@ -25,6 +25,7 @@ public sealed record PromptHistoryEntry
     public LaunchMode Mode { get; init; } = LaunchMode.SendTask;
     public IReadOnlyList<string> SelectedPaths { get; init; } = [];
     public string? SelectedText { get; init; }
+    public IReadOnlyList<PastedTextSnippet> PastedTexts { get; init; } = [];
     public PromptLaunchResult LastResult { get; init; } = PromptLaunchResult.Succeeded;
     public string? LastError { get; init; }
 
@@ -55,6 +56,7 @@ public sealed record PromptHistoryEntry
             Mode = payload.Mode,
             SelectedPaths = payload.SelectedPaths?.Where(p => !string.IsNullOrWhiteSpace(p)).ToArray() ?? [],
             SelectedText = string.IsNullOrEmpty(payload.SelectedText) ? null : payload.SelectedText,
+            PastedTexts = payload.PastedTexts?.Where(s => !string.IsNullOrWhiteSpace(s.Text)).ToArray() ?? [],
             LastResult = result,
             LastError = result == PromptLaunchResult.Failed && !string.IsNullOrWhiteSpace(error) ? error.Trim() : null,
         };

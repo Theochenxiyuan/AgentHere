@@ -14,10 +14,12 @@ public sealed record PastedImageSaveRequest(
 
 public static partial class PastedImageStore
 {
-    public const string WorkspaceFolderName = ".agenthere";
+    public const string WorkspaceFolderName = PastedFileStorage.WorkspaceFolderName;
     public const string ImagesFolderName = "images";
     public const string FilePrefix = "paste-";
-    public static readonly TimeSpan RetentionPeriod = TimeSpan.FromDays(7);
+    public static readonly TimeSpan RetentionPeriod = PastedFileStorage.RetentionPeriod;
+
+    private const string PrunePattern = FilePrefix + "*.png";
 
     public static string DefaultTempDirectory =>
         Path.Combine(Path.GetTempPath(), "AgentHere", ImagesFolderName);
@@ -34,23 +36,15 @@ public static partial class PastedImageStore
             throw new ArgumentException("Image data is empty.", nameof(request));
         }
 
-        if (request.PreferWorkspace &&
-            !string.IsNullOrWhiteSpace(request.WorkspaceDirectory) &&
-            Directory.Exists(request.WorkspaceDirectory))
-        {
-            try
-            {
-                var workspaceImages = EnsureWorkspaceImagesDirectory(request.WorkspaceDirectory);
-                return WriteAndPrune(workspaceImages, request);
-            }
-            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
-            {
-                // Read-only or protected folders (drive roots, system folders) fall back to the temp location.
-            }
-        }
-
-        Directory.CreateDirectory(request.TempDirectory);
-        return WriteAndPrune(request.TempDirectory, request);
+        return PastedFileStorage.Save(
+            request.PngBytes,
+            ImagesFolderName,
+            request.WorkspaceDirectory,
+            request.PreferWorkspace,
+            request.TempDirectory,
+            request.Now,
+            PrunePattern,
+            attempt => BuildFileName(request.Sequence, request.Now, attempt));
     }
 
     public static string BuildFileName(int sequence, DateTimeOffset now, int attempt)
@@ -80,90 +74,6 @@ public static partial class PastedImageStore
     [GeneratedRegex(@"^paste-(\d{1,6})-\d{8}-\d{6}-\d{3}(?:-\d+)?\.png$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex SequenceFileNamePattern();
 
-    public static void PruneExpired(string directory, DateTimeOffset now)
-    {
-        string[] files;
-        try
-        {
-            files = Directory.GetFiles(directory, FilePrefix + "*.png");
-        }
-        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
-        {
-            return;
-        }
-
-        var cutoff = now.UtcDateTime - RetentionPeriod;
-        foreach (var file in files)
-        {
-            try
-            {
-                if (File.GetLastWriteTimeUtc(file) < cutoff)
-                {
-                    File.Delete(file);
-                }
-            }
-            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
-            {
-                // Files still open in an agent are retried on the next save.
-            }
-        }
-    }
-
-    private static string EnsureWorkspaceImagesDirectory(string workspaceDirectory)
-    {
-        var root = Path.Combine(workspaceDirectory, WorkspaceFolderName);
-        var createdRoot = !Directory.Exists(root);
-        Directory.CreateDirectory(root);
-        if (createdRoot)
-        {
-            TryMarkHidden(root);
-        }
-
-        // A self-ignoring folder keeps pasted images out of git without touching the user's own .gitignore.
-        var gitIgnorePath = Path.Combine(root, ".gitignore");
-        if (!File.Exists(gitIgnorePath))
-        {
-            File.WriteAllText(gitIgnorePath, "*\n");
-        }
-
-        var images = Path.Combine(root, ImagesFolderName);
-        Directory.CreateDirectory(images);
-        return images;
-    }
-
-    private static string WriteAndPrune(string directory, PastedImageSaveRequest request)
-    {
-        PruneExpired(directory, request.Now);
-
-        for (var attempt = 1; ; attempt++)
-        {
-            var path = Path.Combine(directory, BuildFileName(request.Sequence, request.Now, attempt));
-            try
-            {
-                using var stream = new FileStream(path, FileMode.CreateNew, FileAccess.Write, FileShare.Read);
-                stream.Write(request.PngBytes);
-                return Path.GetFullPath(path);
-            }
-            catch (IOException) when (File.Exists(path) && attempt < 100)
-            {
-            }
-        }
-    }
-
-    private static void TryMarkHidden(string directory)
-    {
-        if (!OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
-        try
-        {
-            var info = new DirectoryInfo(directory);
-            info.Attributes |= FileAttributes.Hidden;
-        }
-        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
-        {
-        }
-    }
+    public static void PruneExpired(string directory, DateTimeOffset now) =>
+        PastedFileStorage.PruneExpired(directory, PrunePattern, now);
 }

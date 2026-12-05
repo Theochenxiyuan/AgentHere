@@ -401,6 +401,32 @@
             <TextBlock Style="{StaticResource SettingsSectionLabelStyle}"
                        Text="{DynamicResource Str_Settings_Launcher_Section_Attachments}" />
 
+            <!-- Collapse Long Pasted Text Card -->
+            <Border Background="{DynamicResource BgElevated}"
+                    BorderBrush="{DynamicResource BorderSubtle}"
+                    BorderThickness="1"
+                    CornerRadius="8"
+                    Padding="16,13"
+                    Margin="0,0,0,10">
+                <Grid>
+                    <StackPanel Margin="0,0,60,0">
+                        <TextBlock Text="{DynamicResource Str_Settings_Launcher_CollapsePastedText_Title}"
+                                   FontSize="13"
+                                   FontWeight="Medium"
+                                   Foreground="{DynamicResource TextPrimary}" />
+                        <TextBlock Text="{DynamicResource Str_Settings_Launcher_CollapsePastedText_Desc}"
+                                   Foreground="{DynamicResource TextSecondary}"
+                                   FontSize="12"
+                                   TextWrapping="Wrap"
+                                   Margin="0,3,0,0" />
+                    </StackPanel>
+                    <CheckBox x:Name="CollapseLongPastedTextToggle"
+                              HorizontalAlignment="Right"
+                              Style="{StaticResource ToggleSwitchStyle}"
+                              Click="OnGeneralToggleClick" />
+                </Grid>
+            </Border>
+
             <!-- Pasted Images Location Card -->
             <Border Background="{DynamicResource BgElevated}"
                     BorderBrush="{DynamicResource BorderSubtle}"

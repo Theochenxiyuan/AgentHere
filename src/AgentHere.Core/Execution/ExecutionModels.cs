@@ -14,7 +14,8 @@ public sealed record InvocationPayload(
     LaunchMode Mode = LaunchMode.SendTask,
     string? ModelId = null,
     string? CliLaunchModeId = null,
-    string? SelectedText = null);
+    string? SelectedText = null,
+    IReadOnlyList<PastedTextSnippet>? PastedTexts = null);
 
 public sealed record ExecutionPayload(
     string Cwd,

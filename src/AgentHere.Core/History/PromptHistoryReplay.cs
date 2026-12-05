@@ -73,7 +73,8 @@ public static class PromptHistoryReplay
             Mode: mode,
             ModelId: modelId,
             CliLaunchModeId: launchModeId,
-            SelectedText: entry.SelectedText);
+            SelectedText: entry.SelectedText,
+            PastedTexts: entry.PastedTexts);
         return new PromptReplayPlan(target, payload, PromptReplayBlocker.None, []);
     }
 

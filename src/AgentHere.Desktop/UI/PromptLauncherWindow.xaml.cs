@@ -98,8 +98,11 @@ public partial class PromptLauncherWindow : Window
         HeaderBar.CloseRequested += HideLauncher;
         HeaderBar.FocusPromptRequested += FocusPromptInput;
 
+        CapsulesBar.RegisterPopups(_popupCoordinator);
         CapsulesBar.CapsulesChanged += BottomBar.UpdateActionButtons;
         CapsulesBar.FocusPromptRequested += FocusPromptInput;
+        InitializePasteHandling();
+        InitializeSizing();
 
         TemplateSuggestions.TemplateSelected += ApplyTemplate;
 
@@ -154,6 +157,7 @@ public partial class PromptLauncherWindow : Window
         LauncherRootGrid.LayoutTransform = UiScaleManager.CreateTransform(_uiScale);
 
         Width = GetDesiredWindowWidth();
+        UpdatePromptMaxHeight();
         LauncherCardBackground.Opacity = _launcherBackgroundOpacity;
         UpdateLauncherShadowClip();
 
@@ -435,6 +439,7 @@ public partial class PromptLauncherWindow : Window
                 Show();
             }
 
+            UpdatePromptMaxHeight();
             UpdateLayout();
             WindowPlacementHelper.PlaceLauncherWindow(
                 this,
@@ -455,6 +460,7 @@ public partial class PromptLauncherWindow : Window
 
                     if (IsVisible)
                     {
+                        UpdatePromptMaxHeight();
                         UpdateLayout();
                         WindowPlacementHelper.PlaceLauncherWindow(
                             this,
@@ -547,11 +553,11 @@ public partial class PromptLauncherWindow : Window
         string[] selectedPaths;
         try
         {
-            selectedPaths = CapsulesBar.ResolveSelectedPaths(_workingDirectory, _isUnboundWorkspace, SavePastedImage);
+            selectedPaths = CapsulesBar.ResolveSelectedPaths(_workingDirectory, _isUnboundWorkspace, SavePastedImage, SavePastedText);
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
-            ShowStatusBanner(Loc.Format("Str_Launcher_SaveImageFailed", exception.Message));
+            ShowStatusBanner(Loc.Format("Str_Launcher_SavePasteFailed", exception.Message));
             return;
         }
 
@@ -563,7 +569,8 @@ public partial class PromptLauncherWindow : Window
             Mode: effectiveMode,
             ModelId: BottomBar.GetEffectiveSelectedModelId(target, activeLaunchMode?.Id),
             CliLaunchModeId: activeLaunchMode?.Id,
-            SelectedText: CapsulesBar.GetSelectedText());
+            SelectedText: CapsulesBar.GetSelectedText(),
+            PastedTexts: CapsulesBar.GetPastedTexts());
 
         var isUnboundWorkspace = _isUnboundWorkspace;
         _lastSubmitCardBounds = WindowPlacementHelper.TryGetElementScreenBounds(LauncherCardBorder, out var cardBounds)

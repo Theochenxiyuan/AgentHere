@@ -72,7 +72,6 @@
                              FontFamily="Segoe UI, Microsoft YaHei UI"
                              FontSize="14.5"
                              MinHeight="48"
-                             MaxHeight="180"
                              TextWrapping="Wrap"
                              AcceptsReturn="False"
                              AcceptsTab="False"

@@ -28,7 +28,13 @@
     <sys:String x:Key="Str_Launcher_SelectionTruncated">选中项过多，已载入前 {0} 项（共 {1} 项）。</sys:String>
     <sys:String x:Key="Str_Launcher_PastedImageCapsuleLabel">图片 {0}</sys:String>
     <sys:String x:Key="Str_Launcher_PasteImageFailed">无法读取剪贴板中的图片。</sys:String>
-    <sys:String x:Key="Str_Launcher_SaveImageFailed">无法保存粘贴的图片：{0}</sys:String>
+    <sys:String x:Key="Str_Launcher_SavePasteFailed">无法保存粘贴的内容：{0}</sys:String>
+    <sys:String x:Key="Str_Launcher_PastedTextCapsuleLabel">文本 {0} · {1} 行</sys:String>
+    <sys:String x:Key="Str_Launcher_PastedTextPreviewTitle">文本 {0}</sys:String>
+    <sys:String x:Key="Str_Launcher_PastedTextPreviewMeta">{0} 行 · {1} 字</sys:String>
+    <sys:String x:Key="Str_Launcher_PastedTextSentAsFile">将作为文件发送</sys:String>
+    <sys:String x:Key="Str_Launcher_PastedTextExpand">放回输入框</sys:String>
+    <sys:String x:Key="Str_Launcher_PastedTextRemove">移除</sys:String>
     <sys:String x:Key="Str_Launcher_AttachmentLimitReached">最多可附带 {0} 项。</sys:String>
     <sys:String x:Key="Str_Launcher_PromptPlaceholder">输入指令，输入 / 使用模板…</sys:String>
     <sys:String x:Key="Str_Launcher_TargetDropdownToolTip">切换 Agent (Tab)</sys:String>
@@ -225,8 +231,10 @@
     <sys:String x:Key="Str_Settings_Launcher_Section_Defaults">默认目录与 Agent</sys:String>
     <sys:String x:Key="Str_Settings_Launcher_Section_Window">弹出与隐藏</sys:String>
     <sys:String x:Key="Str_Settings_Launcher_Section_Attachments">附件</sys:String>
-    <sys:String x:Key="Str_Settings_Launcher_PastedImageLocation_Title">粘贴图片保存位置</sys:String>
-    <sys:String x:Key="Str_Settings_Launcher_PastedImageLocation_Desc">工作目录下的 .agenthere 文件夹会被 git 自动忽略。</sys:String>
+    <sys:String x:Key="Str_Settings_Launcher_CollapsePastedText_Title">折叠粘贴的长文本</sys:String>
+    <sys:String x:Key="Str_Settings_Launcher_CollapsePastedText_Desc">超过 10 行或 800 字的粘贴内容显示为文本胶囊。</sys:String>
+    <sys:String x:Key="Str_Settings_Launcher_PastedImageLocation_Title">粘贴内容保存位置</sys:String>
+    <sys:String x:Key="Str_Settings_Launcher_PastedImageLocation_Desc">图片和超长文本会保存为文件。工作目录下的 .agenthere 文件夹会被 git 自动忽略。</sys:String>
     <sys:String x:Key="Str_Settings_Launcher_PastedImageLocation_Workspace">工作目录</sys:String>
     <sys:String x:Key="Str_Settings_Launcher_PastedImageLocation_Temp">临时文件夹</sys:String>
     <sys:String x:Key="Str_Settings_Terminal_Title">终端</sys:String>
@@ -271,7 +279,7 @@
     <sys:String x:Key="Str_Settings_Appearance_Opacity_Opaque">不透明</sys:String>
     <sys:String x:Key="Str_Settings_Terminal_HostMode_Title">启动环境</sys:String>
     <sys:String x:Key="Str_Settings_Terminal_HostMode_Classic">常规终端</sys:String>
-    <sys:String x:Key="Str_Settings_Terminal_HostMode_AgentEnv">智能体环境</sys:String>
+    <sys:String x:Key="Str_Settings_Terminal_HostMode_AgentEnv">智能体终端</sys:String>
     <sys:String x:Key="Str_Settings_Terminal_ClassicApp_Title">常规终端</sys:String>
     <sys:String x:Key="Str_Settings_Terminal_ClassicApp_Wt">Windows Terminal</sys:String>
     <sys:String x:Key="Str_Settings_Terminal_ClassicApp_Conhost">系统控制台 (conhost)</sys:String>
@@ -286,7 +294,7 @@
     <sys:String x:Key="Str_Settings_Terminal_Probe_WtNotFound">未检测到 wt.exe，启动时将使用系统默认控制台</sys:String>
     <sys:String x:Key="Str_Settings_Terminal_Probe_NotFound">未检测到 {0}，请先安装或指定程序路径</sys:String>
     <sys:String x:Key="Str_Settings_Terminal_Probe_OverrideNotFound">找不到指定的 {0} 程序：{1}</sys:String>
-    <sys:String x:Key="Str_Settings_Terminal_AgentEnv_Title">智能体环境</sys:String>
+    <sys:String x:Key="Str_Settings_Terminal_AgentEnv_Title">智能体终端</sys:String>
     <sys:String x:Key="Str_Settings_Terminal_HerdrPath_Label">程序路径覆盖（可选）</sys:String>
     <sys:String x:Key="Str_Settings_Terminal_HerdrPath_Placeholder">留空自动检测 herdr-app.exe</sys:String>
     <sys:String x:Key="Str_Settings_Terminal_KeroPath_Placeholder">留空自动检测 Kero.exe / kero.exe</sys:String>
@@ -434,7 +442,7 @@
     <sys:String x:Key="Str_Settings_Status_ClassicTerminalChanged">✓ 常规终端已切换为「{0}」</sys:String>
     <sys:String x:Key="Str_Settings_Status_TerminalPathSaved">✓ 已保存终端路径配置</sys:String>
     <sys:String x:Key="Str_Settings_Status_TerminalPathDiscarded">已还原终端路径修改</sys:String>
-    <sys:String x:Key="Str_Settings_Status_AgentEnvChanged">✓ 智能体环境已设为「{0}」</sys:String>
+    <sys:String x:Key="Str_Settings_Status_AgentEnvChanged">✓ 智能体终端已设为「{0}」</sys:String>
     <sys:String x:Key="Str_Settings_Status_AgentEnvPathSaved">✓ 已保存 {0} 路径配置</sys:String>
     <sys:String x:Key="Str_Settings_Status_AgentEnvPathDiscarded">已还原 {0} 路径修改</sys:String>
     <sys:String x:Key="Str_Settings_Status_HerdrPathSaved">✓ 已保存 Herdr 路径配置</sys:String>
@@ -571,6 +579,7 @@
     <sys:String x:Key="Str_Settings_History_Label_LaunchedAt">启动时间</sys:String>
     <sys:String x:Key="Str_Settings_History_Label_Files">文件</sys:String>
     <sys:String x:Key="Str_Settings_History_Label_SelectedText">选中文本</sys:String>
+    <sys:String x:Key="Str_Settings_History_Label_PastedText">文本 {0}</sys:String>
     <sys:String x:Key="Str_Settings_History_ClearConfirmTitle">清空历史记录？</sys:String>
     <sys:String x:Key="Str_Settings_History_ClearConfirmMessage">将删除全部 {0} 条记录，此操作无法撤销。</sys:String>
     <sys:String x:Key="Str_Settings_History_ClearConfirmAction">清空</sys:String>

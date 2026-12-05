@@ -55,6 +55,7 @@ public partial class ActivationPage : System.Windows.Controls.UserControl
             AllowClipboardFallbackToggle.IsChecked = snapshot.Settings.AllowClipboardFallbackOnHotkey;
             QuickLaunchDefaultDirBox.Text = _committedQuickLaunchDefaultDir ?? string.Empty;
             HideOnDeactivateToggle.IsChecked = snapshot.Settings.HideOnDeactivate;
+            CollapseLongPastedTextToggle.IsChecked = snapshot.Settings.CollapseLongPastedText;
             _selectedPastedImageLocation = PastedImageLocations.Normalize(snapshot.Settings.PastedImageLocation);
             PastedImageWorkspaceRadio.IsChecked = _selectedPastedImageLocation == PastedImageLocations.Workspace;
             PastedImageTempRadio.IsChecked = _selectedPastedImageLocation == PastedImageLocations.Temp;
@@ -83,6 +84,7 @@ public partial class ActivationPage : System.Windows.Controls.UserControl
         QuickLaunchPlacementMode = _selectedQuickLaunchPlacementMode,
         HideOnDeactivate = HideOnDeactivateToggle.IsChecked == true,
         PastedImageLocation = _selectedPastedImageLocation,
+        CollapseLongPastedText = CollapseLongPastedTextToggle.IsChecked == true,
     };
 
     internal void RefreshLocalizedText()

@@ -83,6 +83,12 @@ internal sealed class LauncherPopupCoordinator
 
         public void Toggle(Action? beforeOpen = null) => _coordinator.Toggle(this, beforeOpen);
 
+        public void Open()
+        {
+            _coordinator.CloseOthers(Popup);
+            Popup.IsOpen = true;
+        }
+
         public void NotifyClosed() => ClosedTick = Environment.TickCount64;
     }
 }

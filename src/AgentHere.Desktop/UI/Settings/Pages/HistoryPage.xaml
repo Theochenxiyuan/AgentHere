@@ -510,6 +510,31 @@
                                      VerticalScrollBarVisibility="Auto"
                                      PreviewMouseWheel="OnInnerTextBoxPreviewMouseWheel" />
                         </StackPanel>
+
+                        <StackPanel x:Name="PastedTextsSection" Visibility="Collapsed">
+                            <ItemsControl x:Name="PastedTextsList">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <StackPanel>
+                                            <TextBlock Style="{StaticResource FieldLabelStyle}"
+                                                       Margin="0,10,0,4"
+                                                       Text="{Binding Label}" />
+                                            <TextBox Text="{Binding Text, Mode=OneWay}"
+                                                     Style="{StaticResource InputTextBoxStyle}"
+                                                     IsReadOnly="True"
+                                                     AcceptsReturn="True"
+                                                     TextWrapping="Wrap"
+                                                     MaxHeight="160"
+                                                     FontFamily="Cascadia Mono, Consolas, Microsoft YaHei UI"
+                                                     FontSize="11.5"
+                                                     VerticalContentAlignment="Top"
+                                                     VerticalScrollBarVisibility="Auto"
+                                                     PreviewMouseWheel="OnInnerTextBoxPreviewMouseWheel" />
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
                     </StackPanel>
                 </ScrollViewer>
 
