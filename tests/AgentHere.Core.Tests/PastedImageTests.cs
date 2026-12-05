@@ -182,7 +182,7 @@ public sealed class PastedImageTests : IDisposable
         var prompt = PromptComposer.Compose(
             @"D:\Projects\demo",
             [@"D:\Projects\demo\crash.log", @"D:\Projects\demo\.agenthere\images\paste-1.png"],
-            "/debug 启动崩溃",
+            "/compress 控制在 2 MB 以内",
             templates);
 
         Assert.Contains("- crash.log", prompt);

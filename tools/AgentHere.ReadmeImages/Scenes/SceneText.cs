@@ -27,7 +27,7 @@ public sealed record SceneText
     public required string Language { get; init; }
     public required string FileSuffix { get; init; }
     public required string HeroPrompt { get; init; }
-    public required IReadOnlyList<PromptTemplate> Templates { get; init; }
+    public IReadOnlyList<PromptTemplate> Templates => DefaultConfigFactory.CreateDefaultTemplates(Language);
 
     public string TabTitle => WorkspaceName;
     public string ParentFolderLabel => ParentFolderName;
@@ -78,17 +78,6 @@ public sealed record SceneText
         Language = "en-US",
         FileSuffix = "en",
         HeroPrompt = "Resize these photos to 1600 px wide, convert them to WebP, and save them in exports.",
-        Templates =
-        [
-            Template("/resize", "Resize images", "Export copies at the sizes you need",
-                "Export resized copies of these images: {{input}}. Keep the originals and save the results in a new folder.\n{{files}}"),
-            Template("/convert", "Convert formats", "Convert images, audio, or video files",
-                "Convert these files to {{input}}. Keep the originals and save the results next to them.\n{{files}}"),
-            Template("/rename", "Batch rename", "Rename files by a pattern",
-                "Rename these files using this pattern: {{input}}. Show the planned names before renaming.\n{{files}}"),
-            Template("/compress", "Shrink files", "Compress images or videos with little quality loss",
-                "Compress these files to make them smaller while keeping quality close to the original. {{input}}\n{{files}}"),
-        ],
         DriveLabel = "Local Disk (D:)",
         SearchPlaceholder = "Search product-shoot",
         NewLabel = "New",
@@ -141,17 +130,6 @@ public sealed record SceneText
         Language = "zh-CN",
         FileSuffix = "zh",
         HeroPrompt = "把这几张照片缩放到 1600 像素宽，转成 WebP 格式，保存到 exports 文件夹。",
-        Templates =
-        [
-            Template("/resize", "批量缩放", "按需要的尺寸导出多个版本",
-                "把这些图片按以下尺寸导出副本：{{input}}。保留原图，结果放到一个新文件夹。\n{{files}}"),
-            Template("/convert", "格式转换", "转换图片、音频或视频格式",
-                "把这些文件转换成 {{input}}。保留原文件，结果放在原文件旁边。\n{{files}}"),
-            Template("/rename", "批量重命名", "按规则统一命名文件",
-                "按这个规则重命名这些文件：{{input}}。改名前先列出新旧文件名。\n{{files}}"),
-            Template("/compress", "压缩体积", "压缩图片或视频，尽量保持画质",
-                "压缩这些文件的体积，尽量保持接近原来的画质。{{input}}\n{{files}}"),
-        ],
         DriveLabel = "本地磁盘 (D:)",
         SearchPlaceholder = "在 product-shoot 中搜索",
         NewLabel = "新建",
@@ -200,7 +178,4 @@ public sealed record SceneText
     };
 
     public static readonly IReadOnlyList<SceneText> All = [English, Chinese];
-
-    private static PromptTemplate Template(string trigger, string title, string description, string template) =>
-        new() { Trigger = trigger, Title = title, Description = description, Template = template };
 }

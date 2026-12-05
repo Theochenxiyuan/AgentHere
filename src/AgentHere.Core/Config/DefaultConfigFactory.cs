@@ -287,47 +287,69 @@ public static class DefaultConfigFactory
         [
             new PromptTemplate
             {
-                Trigger = "/summarize",
-                Title = zh ? "总结内容" : "Summarize",
+                Trigger = "/resize",
+                Title = zh ? "批量缩放" : "Resize images",
                 Description = zh
-                    ? "提炼核心要点、结构与结论"
-                    : "Extract key points, structure, and conclusions",
+                    ? "按需要的尺寸导出多个版本"
+                    : "Export copies at the sizes you need",
                 Template = zh
-                    ? "请总结以下内容的核心要点、结构与结论。\n{{files}}\n{{input}}"
-                    : "Please summarize the key points, structure, and conclusions of the following content.\n{{files}}\n{{input}}",
+                    ? "把下面这些图片按我给的尺寸导出副本。保留原图，结果放到一个新文件夹。没给尺寸就先问我。\n{{input}}\n{{files}}"
+                    : "Export resized copies of the images below at the sizes I give. Keep the originals and save the results in a new folder. If I didn't give a size, ask me first.\n{{input}}\n{{files}}",
+            },
+            new PromptTemplate
+            {
+                Trigger = "/convert",
+                Title = zh ? "格式转换" : "Convert formats",
+                Description = zh
+                    ? "转换图片、音频或视频格式"
+                    : "Convert images, audio, or video files",
+                Template = zh
+                    ? "把下面这些文件转换成我要的格式。保留原文件，结果放在原文件旁边。没说目标格式就先问我。\n{{input}}\n{{files}}"
+                    : "Convert the files below to the format I ask for. Keep the originals and save the results next to them. If I didn't name a format, ask me first.\n{{input}}\n{{files}}",
+            },
+            new PromptTemplate
+            {
+                Trigger = "/rename",
+                Title = zh ? "批量重命名" : "Batch rename",
+                Description = zh
+                    ? "按规则统一命名文件"
+                    : "Rename files by a pattern",
+                Template = zh
+                    ? "按我给的规则重命名下面这些文件。改名前先列出新旧文件名。没给规则就先问我。\n{{input}}\n{{files}}"
+                    : "Rename the files below using the pattern I give. List the old and new names before renaming. If I didn't give a pattern, ask me first.\n{{input}}\n{{files}}",
+            },
+            new PromptTemplate
+            {
+                Trigger = "/compress",
+                Title = zh ? "压缩体积" : "Shrink files",
+                Description = zh
+                    ? "压缩图片或视频，尽量保持画质"
+                    : "Compress images or videos with little quality loss",
+                Template = zh
+                    ? "压缩下面这些文件的体积，画质尽量接近原文件。保留原文件，压缩结果另存一份。\n{{input}}\n{{files}}"
+                    : "Make the files below smaller while keeping quality close to the original. Keep the originals and save the compressed copies separately.\n{{input}}\n{{files}}",
+            },
+            new PromptTemplate
+            {
+                Trigger = "/script",
+                Title = zh ? "写个脚本" : "Write a script",
+                Description = zh
+                    ? "写一个能反复使用的脚本来完成任务"
+                    : "Write a reusable script for a repeated task",
+                Template = zh
+                    ? "帮我写一个脚本来完成下面这件事，保存在当前文件夹，方便以后重复使用。优先用 PowerShell 或 Python。写好后说明怎么运行；如果脚本会修改或删除文件，先拿少量文件试一遍。没说清要做什么就先问我。\n{{input}}\n{{files}}"
+                    : "Write a reusable script that does the task below and save it in the current folder. Prefer PowerShell or Python. Explain how to run it, and if it changes or deletes files, try it on a few files first. If the task isn't clear, ask me first.\n{{input}}\n{{files}}",
             },
             new PromptTemplate
             {
                 Trigger = "/explain",
-                Title = zh ? "解释代码/文档" : "Explain code/docs",
+                Title = zh ? "解释文件" : "Explain files",
                 Description = zh
-                    ? "梳理实现逻辑、调用流程与关键细节"
-                    : "Clarify implementation logic, flow, and dependencies",
+                    ? "说明脚本或配置文件的用途和风险"
+                    : "Find out what a script or config file does",
                 Template = zh
-                    ? "请解释以下内容的用途、核心逻辑与关键细节。\n{{files}}\n{{input}}"
-                    : "Please explain the purpose, core logic, and key details of the following content.\n{{files}}\n{{input}}",
-            },
-            new PromptTemplate
-            {
-                Trigger = "/refactor",
-                Title = zh ? "重构与优化" : "Refactor & optimize",
-                Description = zh
-                    ? "发现潜在问题并给出可落地的重构方案"
-                    : "Identify issues and propose an actionable refactoring plan",
-                Template = zh
-                    ? "请审查以下内容，指出潜在问题与可改进点，并给出清晰的重构方案。\n{{files}}\n{{input}}"
-                    : "Please review the following content, point out potential improvements, and propose a clear refactoring plan.\n{{files}}\n{{input}}",
-            },
-            new PromptTemplate
-            {
-                Trigger = "/debug",
-                Title = zh ? "排查报错与日志" : "Debug errors & logs",
-                Description = zh
-                    ? "定位根因、影响范围并给出修复建议"
-                    : "Find root cause, impact, and suggested fixes",
-                Template = zh
-                    ? "请结合当前工作目录（{{cwd}}），排查以下报错或日志，定位根本原因并给出修复建议。\n{{files}}\n{{input}}"
-                    : "Using the current working directory ({{cwd}}), please investigate the following error or logs, identify the root cause, and suggest a fix.\n{{files}}\n{{input}}",
+                    ? "看看下面这些文件是做什么的，用通俗的话说明它们的用途，以及运行或修改它们会带来什么影响和风险。不要改动任何文件。\n{{input}}\n{{files}}"
+                    : "Look at the files below and explain in plain words what they do, and what running or changing them would affect, including any risks. Don't change any files.\n{{input}}\n{{files}}",
             },
         ];
     }

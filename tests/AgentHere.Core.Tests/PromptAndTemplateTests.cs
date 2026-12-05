@@ -52,13 +52,12 @@ public sealed class PromptAndTemplateTests
         var templates = DefaultConfigFactory.CreateDefaultTemplates();
         var prompt = PromptComposer.Compose(
             @"D:\Projects\demo",
-            [@"D:\Projects\demo\crash.log"],
-            "/debug NullReferenceException on startup",
+            [@"D:\Projects\demo\notes.txt"],
+            "/rename add a date prefix",
             templates);
 
-        Assert.Contains(@"D:\Projects\demo", prompt);
-        Assert.Contains("- crash.log", prompt);
-        Assert.Contains("NullReferenceException on startup", prompt);
+        Assert.Contains("- notes.txt", prompt);
+        Assert.Contains("add a date prefix", prompt);
         Assert.DoesNotContain("Selected paths (relative to current directory):", prompt);
     }
 

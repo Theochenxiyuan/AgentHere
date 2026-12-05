@@ -226,7 +226,7 @@ public sealed class ConfigAndCodecTests : IDisposable
         var enPi = enSaved.BuiltInPresets.Single(p => p.Preset.Id == "pi").Preset;
         Assert.Equal("Lightweight terminal coding agent", enPi.Description);
         Assert.Equal("Interactive", enPi.LaunchModes[0].Label);
-        Assert.Equal(["/summarize", "/explain", "/refactor", "/debug"], enSaved.Templates.Select(t => t.Trigger).ToArray());
+        Assert.Equal(["/resize", "/convert", "/rename", "/compress", "/script", "/explain"], enSaved.Templates.Select(t => t.Trigger).ToArray());
 
         var zhSaved = store.SaveAll(
             DefaultConfigFactory.CreateDefaultTemplates(),
@@ -236,7 +236,7 @@ public sealed class ConfigAndCodecTests : IDisposable
         var zhPi = zhSaved.BuiltInPresets.Single(p => p.Preset.Id == "pi").Preset;
         Assert.Equal("轻量终端编程代理", zhPi.Description);
         Assert.Equal("交互", zhPi.LaunchModes[0].Label);
-        Assert.Equal(["/summarize", "/explain", "/refactor", "/debug"], zhSaved.Templates.Select(t => t.Trigger).ToArray());
+        Assert.Equal(["/resize", "/convert", "/rename", "/compress", "/script", "/explain"], zhSaved.Templates.Select(t => t.Trigger).ToArray());
     }
 
     [Fact]
@@ -265,18 +265,19 @@ public sealed class ConfigAndCodecTests : IDisposable
         var zhTemplates = DefaultConfigFactory.CreateDefaultTemplates(AppLanguageModes.ZhCn);
         var enTemplates = DefaultConfigFactory.CreateDefaultTemplates(AppLanguageModes.EnUs);
 
-        Assert.Equal(["/summarize", "/explain", "/refactor", "/debug"], zhTemplates.Select(t => t.Trigger).ToArray());
-        Assert.Equal(["/summarize", "/explain", "/refactor", "/debug"], enTemplates.Select(t => t.Trigger).ToArray());
+        Assert.Equal(["/resize", "/convert", "/rename", "/compress", "/script", "/explain"], zhTemplates.Select(t => t.Trigger).ToArray());
+        Assert.Equal(["/resize", "/convert", "/rename", "/compress", "/script", "/explain"], enTemplates.Select(t => t.Trigger).ToArray());
 
-        Assert.Equal("总结内容", zhTemplates[0].Title);
-        Assert.Contains("请总结以下内容", zhTemplates[0].Template);
-        Assert.Contains("{{files}}", zhTemplates[0].Template);
-        Assert.Contains("{{cwd}}", zhTemplates[3].Template);
+        Assert.Equal("批量缩放", zhTemplates[0].Title);
+        Assert.Contains("保留原图", zhTemplates[0].Template);
+        Assert.Equal("Resize images", enTemplates[0].Title);
+        Assert.Contains("Keep the originals", enTemplates[0].Template);
 
-        Assert.Equal("Summarize", enTemplates[0].Title);
-        Assert.Contains("Please summarize", enTemplates[0].Template);
-        Assert.Contains("{{files}}", enTemplates[0].Template);
-        Assert.Contains("{{cwd}}", enTemplates[3].Template);
+        Assert.All(zhTemplates.Concat(enTemplates), template =>
+        {
+            Assert.Contains("{{input}}", template.Template);
+            Assert.Contains("{{files}}", template.Template);
+        });
     }
 
     [Fact]
