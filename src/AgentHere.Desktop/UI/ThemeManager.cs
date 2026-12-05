@@ -9,8 +9,8 @@ internal sealed class ThemeManager : IDisposable
     private const string PersonalizeRegistryPath = @"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize";
     private const string AppsUseLightThemeValue = "AppsUseLightTheme";
 
-    private static readonly Uri DarkThemeUri = new("Themes/OpenCodeDark.xaml", UriKind.Relative);
-    private static readonly Uri LightThemeUri = new("Themes/OpenCodeLight.xaml", UriKind.Relative);
+    private static readonly Uri DarkThemeUri = new("pack://application:,,,/AgentHere.Desktop;component/Themes/OpenCodeDark.xaml", UriKind.Absolute);
+    private static readonly Uri LightThemeUri = new("pack://application:,,,/AgentHere.Desktop;component/Themes/OpenCodeLight.xaml", UriKind.Absolute);
 
     private string _configuredMode = AppThemeModes.System;
     private bool _isDark = true;

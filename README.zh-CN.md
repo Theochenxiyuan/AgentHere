@@ -1,0 +1,216 @@
+# AgentHere
+
+[English](README.md) | **简体中文**
+
+**AgentHere** 是一个面向 Windows 10 / Windows 11 的文件资源管理器右键集成与轻量悬浮 Prompt 发射器。在资源管理器中右键文件、文件夹或空白处点击 **Ask Agent Here**，即可带着当前路径与选中项上下文，快速唤起常用的 AI 编程 CLI 或桌面客户端。
+
+它适合把手边的文件杂活交给能用命令行干活的 agent：把一张原图导出成几个不同尺寸、给一批图片调整颜色、按规则重命名文件、压缩或转码一批视频。
+
+![在资源管理器中右键三张产品照片，点击 Ask Agent Here，让 agent 把它们缩放并转成 WebP](assets/readme/hero-zh.png)
+
+---
+
+## 核心特性
+
+- **Windows 10 / 11 原生右键集成**：基于 C++ `IExplorerCommand` COM 扩展，在 Windows 11 默认接入新版一级右键菜单，在 Windows 10 自动降级为传统右键菜单（同时支持在 Windows 11 设置页手动切换菜单样式），完整支持多选文件、自定义名称与命名管道秒级唤起；设置页内建集成状态检测、一键修复注册与重启资源管理器。
+- **多 Agent 支持**：内置多种终端 CLI 与桌面客户端预设，支持在设置中启用/禁用、调整排序、覆盖路径、追加参数及配置常用模型，也可通过 `custom-targets.json` 扩展自定义目标。
+- **拖放上下文与 `/` 快捷模板**：支持将文件或文件夹直接拖放到发射框追加上下文；输入 `/` 自动弹出命令联想，支持 `{{files}}`、`{{cwd}}`、`{{input}}` 占位符，内置 `/summarize`、`/explain`、`/refactor`、`/debug` 四个模板并支持增删改排与恢复默认。
+- **多模式与模型切换**：支持针对 CLI 切换交互 / 单次执行模式（如 `Interactive`、`Print`、`TUI`、`Mini`、`Run`、`Exec`），支持从本地服务或 CLI 同步可用模型列表（OpenCode、Pi、OMP、Antigravity、Codex），并为 Claude Code 提供官方常用模型别名预设选择。
+- **多终端与智能体环境**：支持 **常规终端**（Windows Terminal、WezTerm、Alacritty、Tabby、系统控制台 `conhost`，均支持自定义程序路径）与 **智能体环境**（Herdr 支持同目录新标签 / 新建 Space 策略，以及 Kero）；支持 Windows Terminal 窗口策略（`new-tab`、`new-window`、`split-pane`）及非交互任务结束后的终端保留策略（始终保留 / 仅出错时保留 / 自动关闭）。
+- **外观、语言与弹出位置**：内置深色 / 浅色双套视觉主题（支持跟随 Windows 深浅色切换）、90%–150% 全局界面缩放、简体中文与英文界面（默认跟随系统），右键与快速启动可分别设置 4 种发射框弹出位置（当前屏幕居中、鼠标上方、鼠标下方、主屏幕居中）以及关闭失焦自动隐藏。
+- **诊断与更新**：支持查看日志目录、一键复制脱敏诊断信息、一键恢复默认设置；可自动检查 GitHub Release 新版本，在应用内下载、校验并安装，安装完成后自动重新启动。
+
+![在发射框中输入 / 选择自定义模板，例如 /resize、/rename](assets/readme/templates-zh.png)
+
+---
+
+## 内置支持的 Agent
+
+### 终端 CLI（通过常规终端 + `AgentHere.Shim` 或智能体环境启动）
+
+| Agent | 默认命令 | 支持启动模式 |
+| --- | --- | --- |
+| **Pi** | `pi` | `Interactive`、`Print` (`pi --print`) |
+| **OpenCode CLI** | `opencode` | `TUI`、`Mini` (`opencode mini`)、`Run` (`opencode run`) |
+| **Codex CLI** | `codex` | `Interactive`、`Exec` (`codex exec`) |
+| **Claude Code** | `claude` | `Interactive`、`Print` (`claude -p`) |
+| **Antigravity CLI** | `agy` | `Interactive` (`--prompt-interactive`)、`Print` (`--print`) |
+| **OMP** | `omp` | `Interactive`、`Print` (`omp --print`) |
+
+### 桌面客户端
+
+| Agent | 协议 / 可执行文件 | 交互方式 |
+| --- | --- | --- |
+| **OpenCode Desktop** | `opencode://` / `OpenCode.exe` | API 会话直发 |
+| **OpenChamber** | `openchamber://` / `OpenChamber.exe` | API 会话直发 |
+| **ChatGPT (Codex)** | `codex://` / `ChatGPT.exe` | DeepLink 打开并预填内容（不自动发送） |
+| **Claude Desktop** | `claude://` / `claude-desktop.exe` | DeepLink 打开并预填内容（不自动发送） |
+
+---
+
+## 快捷键
+
+### 发射框
+
+| 快捷键 | 作用 |
+| --- | --- |
+| `Enter` | 发送任务 / 单次运行（仅预填或剪贴板目标为打开） |
+| `Ctrl + Enter` | 直接打开 Agent（附带上下文复制到剪贴板或预填） |
+| `Shift + Enter` | 输入框内换行 |
+| `Tab` / `Shift + Tab` | 切换 Agent（模板弹层打开时 `Enter` / `Tab` 选中当前模板） |
+| `↑` / `↓` | 在 `/` 模板联想列表中上下选择 |
+| `Alt + L` | 切换当前 CLI 的启动模式 |
+| `Alt + M` | 切换常用模型 |
+| `Esc` | 依次关闭下拉弹层 → 关闭模板面板 → 隐藏发射框 |
+
+### 设置窗口
+
+- `Ctrl + S`：保存当前编辑中的 Agent 配置或快捷模板
+- `Esc`：取消编辑或关闭弹窗
+
+---
+
+## 环境要求
+
+- **操作系统**：Windows 10（2004 / `10.0.19041.0` 及以上）或 Windows 11，x64
+- **终端环境**（用于启动终端 CLI 目标，任选其一）：Windows Terminal (`wt.exe`)、WezTerm、Alacritty、Tabby、Herdr、Kero，或系统自带控制台 (`conhost`)
+- **从源码构建与本地开发注册额外要求**：
+  - [.NET 10 SDK](https://dotnet.microsoft.com/)
+  - Visual Studio / Build Tools（需安装 **x64 C++ 生成工具**，用于编译 `AgentHere.ExplorerCommand`）
+  - 开启 Windows **开发者模式**（或允许旁加载应用），用于注册未签名的 Sparse Package 开发包
+
+---
+
+## 安装与构建
+
+### 直接安装（推荐）
+
+前往 [GitHub Releases](https://github.com/Theochenxiyuan/AgentHere/releases) 下载最新的 `AgentHere-Setup-<version>-win-x64.exe` 安装向导并运行。安装程序会自动导入包签名证书并注册文件资源管理器右键菜单。
+
+从 1.1.0 起支持应用内更新：设置页 **通用设置 → 关于与重置** 或托盘菜单出现新版本时，可直接「下载并安装」。安装包会先核对 Release 中 `SHA256SUMS.txt` 的校验值和签名证书指纹，校验不通过时改为在浏览器中下载。1.0.x 需要手动下载安装一次 1.1.0。
+
+### 从源码构建与开发
+
+#### 1. 完整构建
+
+在项目根目录执行：
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\scripts\build.ps1 -Configuration Release
+```
+
+该脚本会还原并编译 `.NET` 解决方案（`AgentHere.slnx`）、使用 MSBuild 编译 C++ COM 扩展 `AgentHere.ExplorerCommand.dll`、生成 `.ico` 图标，并运行单元测试（可加 `-SkipTests` 跳过测试）。
+
+#### 2. 注册资源管理器右键菜单
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\scripts\install-explorer-integration.ps1 -Configuration Release
+```
+
+该脚本会自动构建（可通过 `-NoBuild` 跳过）、将产物整理到 `artifacts\explorer-integration\Release`，并注册 Sparse Package（`Package.appxmanifest`）。
+
+> [!NOTE]
+> 如果注册后右键菜单没有立即出现，可在设置页 **通用设置 → 右键菜单集成** 中点击 **重启资源管理器**，或手动重启 `explorer.exe` / 注销重登。
+
+#### 3. 仅修改 .NET / UI 时的快速热更新
+
+如果未改动 C++ 扩展、清单或图标，可以直接重新编译 `.NET` 并替换 `artifacts\explorer-integration\Release` 中的程序文件后后台拉起：
+
+```powershell
+dotnet build AgentHere.slnx --configuration Release
+Get-Process -Name 'AgentHere.Desktop' -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
+Start-Sleep -Milliseconds 250
+Copy-Item -Path 'src\AgentHere.Desktop\bin\Release\net10.0-windows10.0.19041.0\*' -Destination 'artifacts\explorer-integration\Release' -Recurse -Force
+Start-Process -FilePath '.\artifacts\explorer-integration\Release\AgentHere.Desktop.exe' -ArgumentList '--background'
+```
+
+#### 4. 运行单元测试
+
+```powershell
+dotnet build AgentHere.slnx --configuration Release
+dotnet test AgentHere.slnx --configuration Release --no-build
+```
+
+#### 5. 卸载右键集成
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\scripts\uninstall-explorer-integration.ps1
+```
+
+卸载后如需彻底释放壳层扩展 DLL，可重启资源管理器或注销重登。
+
+#### 6. 重新生成 README 示意图
+
+README 中的示意图由 `tools/AgentHere.ReadmeImages` 在后台离屏渲染：发射框使用真实的 WPF 界面与虚构的示例数据，资源管理器与右键菜单为仿制画面，不会读取本机文件或用户配置。修改发射框界面后可重新生成：
+
+```powershell
+dotnet build tools\AgentHere.ReadmeImages\AgentHere.ReadmeImages.csproj --configuration Release
+.\tools\AgentHere.ReadmeImages\bin\Release\net10.0-windows10.0.19041.0\AgentHere.ReadmeImages.exe --out assets\readme
+```
+
+#### 7. 打包正式安装程序（Self-Contained + Sparse MSIX + Inno Setup）
+
+如果本机已安装 [Inno Setup 6](https://jrsoftware.org/isdl.php)（`winget install JRSoftware.InnoSetup`），可直接生成面向普通用户的 `.exe` 安装向导：
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\scripts\package-release.ps1 -Version 1.0.0
+```
+
+产出位于 `artifacts\release\AgentHere-Setup-1.0.0-win-x64.exe` 与 `SHA256SUMS.txt`。传入 `-CertificatePfxPath` / `-CertificatePassword` 时使用固定签名证书，否则本地构建临时生成自签名证书（用后删除）。安装包与 MSIX 使用同一证书签名，证书指纹会写入程序，用于应用内更新时核对安装包。
+
+推送 `v*` 标签（如 `git tag v1.0.0 && git push origin v1.0.0`）时，GitHub Actions 会自动构建并发布到 Releases。发布前需要在仓库中配置 Secret `SIGNING_PFX_BASE64`（PFX 的 Base64）与 `SIGNING_PFX_PASSWORD`，缺少时标签发布直接失败；更换证书时，可通过 Repository Variable `UPDATE_SIGNER_THUMBPRINTS` 额外信任新证书指纹。
+
+---
+
+## 项目结构
+
+```text
+explorer-ai-launcher/
+├── .github/workflows/
+│   ├── ci.yml                        # CI 构建与单元测试工作流
+│   └── release.yml                   # Tag 触发的正式安装包构建与发布工作流
+├── AgentHere.slnx                    # .NET 10 解决方案
+├── assets/readme/                    # README 示意图
+├── Directory.Build.props             # 全局 C# 编译配置（Nullable、WarningsAsErrors）
+├── scripts/
+│   ├── build.ps1                     # 全量构建脚本（.NET + C++ + 图标 + 测试）
+│   ├── install-explorer-integration.ps1   # Sparse Package 打包与注册脚本
+│   ├── uninstall-explorer-integration.ps1 # 卸载右键集成脚本
+│   ├── package-release.ps1           # 正式发布打包脚本（Self-Contained + MSIX + Inno Setup）
+│   ├── new-launcher-icon.ps1         # 图标生成脚本
+│   └── installer/AgentHere.iss       # Inno Setup 安装向导脚本
+├── src/
+│   ├── AgentHere.Core/               # 核心库：激活协议、配置读写、模板渲染、命令与终端启动构建
+│   ├── AgentHere.Desktop/            # WPF + WinForms 托盘主程序、悬浮发射框与设置窗口
+│   ├── AgentHere.Shim/               # CLI 启动垫片（读取临时 payload 并执行目标 CLI）
+│   ├── AgentHere.ExplorerCommand/    # 原生 C++ x64 IExplorerCommand COM Shell 扩展
+│   └── AgentHere.Packaging/          # Windows 11 Sparse Package 清单（Package.appxmanifest）
+├── tests/
+│   └── AgentHere.Core.Tests/         # xUnit 单元测试
+└── tools/
+    └── AgentHere.ReadmeImages/       # README 示意图离屏渲染工具
+```
+
+---
+
+## 配置文件与本地路径
+
+- **用户配置目录**：`%APPDATA%\AgentHere\`
+  - `settings.json`：通用偏好、主题、语言、终端策略与内置预设覆盖配置
+  - `templates.json`：`/` 快捷模板定义
+  - `custom-targets.json`：可选自定义 Agent 列表（会在发射框列表末尾加载）
+- **日志与本地状态目录**：`%LOCALAPPDATA%\AgentHere\`
+  - `logs\`：运行与异常日志
+  - `settings-window-state.json`：设置窗口尺寸与位置状态
+  - `update-state.json`：上次检查更新的时间与已跳过的版本
+- **临时启动载荷**：`%TEMP%\AgentHere\payloads\`
+- **更新安装包下载目录**：`%TEMP%\AgentHere\updates\`
+
+> [!TIP]
+> 手动编辑 `%APPDATA%\AgentHere\` 下的 JSON 文件后，可在设置页 **通用设置 → 配置文件** 中点击 **从磁盘重读** 立即生效。
+
+---
+
+## 许可证
+
+本项目基于 [MIT 许可证](LICENSE) 开源。

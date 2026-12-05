@@ -36,8 +36,8 @@ internal static class Loc
 
 internal sealed class LanguageManager
 {
-    private static readonly Uri ZhCnUri = new("Localization/Strings.zh-CN.xaml", UriKind.Relative);
-    private static readonly Uri EnUsUri = new("Localization/Strings.en-US.xaml", UriKind.Relative);
+    private static readonly Uri ZhCnUri = new("pack://application:,,,/AgentHere.Desktop;component/Localization/Strings.zh-CN.xaml", UriKind.Absolute);
+    private static readonly Uri EnUsUri = new("pack://application:,,,/AgentHere.Desktop;component/Localization/Strings.en-US.xaml", UriKind.Absolute);
 
     private string _configuredMode = AppLanguageModes.System;
     private string _effectiveLanguage = AppLanguageModes.ZhCn;

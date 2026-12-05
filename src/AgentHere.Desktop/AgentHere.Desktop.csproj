@@ -17,6 +17,9 @@
     <AssemblyMetadata Include="UpdateSignerThumbprints" Value="$(UpdateSignerThumbprints)" />
   </ItemGroup>
   <ItemGroup>
+    <InternalsVisibleTo Include="AgentHere.ReadmeImages" />
+  </ItemGroup>
+  <ItemGroup>
     <ProjectReference Include="..\AgentHere.Core\AgentHere.Core.csproj" />
     <ProjectReference Include="..\AgentHere.Shim\AgentHere.Shim.csproj"
                       ReferenceOutputAssembly="false" />
