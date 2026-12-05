@@ -32,11 +32,24 @@ internal sealed class PromptHistoryStore
     public PromptHistoryEntry? Find(string id) =>
         _entries.FirstOrDefault(e => string.Equals(e.Id, id, StringComparison.Ordinal));
 
-    public PromptHistoryEntry? Record(PromptHistoryEntry launch)
+    public void PruneExpired(string? retention)
     {
-        _entries = PromptHistoryOperations.Record(_entries, launch, DateTimeOffset.Now, out var recorded);
-        if (recorded is not null)
+        var pruned = PromptHistoryOperations.PruneExpired(_entries, retention, DateTimeOffset.Now);
+        if (!ReferenceEquals(pruned, _entries))
         {
+            _entries = pruned;
+            Commit();
+        }
+    }
+
+    public PromptHistoryEntry? Record(PromptHistoryEntry launch, string? retention = null)
+    {
+        var now = DateTimeOffset.Now;
+        var pruned = PromptHistoryOperations.PruneExpired(_entries, retention, now);
+        var next = PromptHistoryOperations.Record(pruned, launch, now, out var recorded);
+        if (recorded is not null || !ReferenceEquals(pruned, _entries))
+        {
+            _entries = next;
             Commit();
         }
 

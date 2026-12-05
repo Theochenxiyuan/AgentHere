@@ -13,9 +13,7 @@ public sealed record PromptHistoryEntry
 {
     public string Id { get; init; } = string.Empty;
     public string Prompt { get; init; } = string.Empty;
-    public DateTimeOffset FirstUsedAt { get; init; }
-    public DateTimeOffset LastUsedAt { get; init; }
-    public int UseCount { get; init; } = 1;
+    public DateTimeOffset LaunchedAt { get; init; }
     public string WorkingDirectory { get; init; } = string.Empty;
     public bool IsUnboundWorkspace { get; init; }
     public string TargetId { get; init; } = string.Empty;

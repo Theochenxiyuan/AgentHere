@@ -116,6 +116,7 @@ public partial class App : System.Windows.Application
                 () => _languageManager?.EffectiveLanguage,
                 _promptHistory);
             var config = _configCoordinator.LoadInitial();
+            _promptHistory.PruneExpired(config.Settings.PromptHistoryRetention);
 
             _languageManager.ApplyMode(config.Settings.Language);
 
@@ -339,6 +340,7 @@ public partial class App : System.Windows.Application
         AutoStartRegistration.Sync(snapshot.Settings.AutoStart);
         ContextMenuTitleRegistration.Sync(snapshot.Settings.ContextMenuTitle);
         _trayIcon?.SetVisible(snapshot.Settings.ShowTrayIcon);
+        _promptHistory?.PruneExpired(snapshot.Settings.PromptHistoryRetention);
         _ = _quickLaunchCoordinator?.SyncGlobalHotkey(snapshot.Settings);
         _launcherWindow?.ApplyConfig(snapshot);
     }

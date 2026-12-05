@@ -36,9 +36,9 @@ public static class PromptHistoryDirectories
                 continue;
             }
 
-            if (!lastUsedByPath.TryGetValue(path, out var lastUsed) || entry.LastUsedAt > lastUsed)
+            if (!lastUsedByPath.TryGetValue(path, out var lastUsed) || entry.LaunchedAt > lastUsed)
             {
-                lastUsedByPath[path] = entry.LastUsedAt;
+                lastUsedByPath[path] = entry.LaunchedAt;
             }
         }
 

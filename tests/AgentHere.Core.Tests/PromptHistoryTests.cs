@@ -32,54 +32,34 @@ public sealed class PromptHistoryTests
         Assert.Same(recorded, entry);
         Assert.Equal("fix the build", entry.Prompt);
         Assert.False(string.IsNullOrEmpty(entry.Id));
-        Assert.Equal(1, entry.UseCount);
-        Assert.Equal(BaseTime, entry.FirstUsedAt);
-        Assert.Equal(BaseTime, entry.LastUsedAt);
+        Assert.Equal(BaseTime, entry.LaunchedAt);
         Assert.Equal("CODEX", entry.TargetDisplayName);
     }
 
     [Fact]
-    public void Record_SamePromptIgnoringWhitespace_MergesAndUsesLatestContext()
+    public void Record_SamePrompt_CreatesSeparateEntriesWithFreshIds()
     {
         var first = PromptHistoryOperations.Record([], Launch("review", cwd: @"D:\a", target: "pi"), BaseTime, out var original);
         var second = PromptHistoryOperations.Record(first, Launch("other"), BaseTime.AddMinutes(1), out _);
-        var merged = PromptHistoryOperations.Record(
+        var third = PromptHistoryOperations.Record(
             second,
             Launch("\n review \t", cwd: @"D:\b", target: "claude", result: PromptLaunchResult.Failed, error: "boom"),
             BaseTime.AddMinutes(2),
             out var recorded);
 
-        Assert.Equal(2, merged.Count);
-        Assert.Same(recorded, merged[0]);
-        Assert.Equal(original!.Id, recorded!.Id);
-        Assert.Equal(2, recorded.UseCount);
-        Assert.Equal(BaseTime, recorded.FirstUsedAt);
-        Assert.Equal(BaseTime.AddMinutes(2), recorded.LastUsedAt);
+        Assert.Equal(3, third.Count);
+        Assert.Same(recorded, third[0]);
+        Assert.NotEqual(original!.Id, recorded!.Id);
+        Assert.Equal(BaseTime.AddMinutes(2), recorded.LaunchedAt);
         Assert.Equal(@"D:\b", recorded.WorkingDirectory);
         Assert.Equal("claude", recorded.TargetId);
         Assert.True(recorded.LastLaunchFailed);
         Assert.Equal("boom", recorded.LastError);
-        Assert.Equal("other", merged[1].Prompt);
-    }
-
-    [Fact]
-    public void Record_FailureThenSuccess_ClearsError()
-    {
-        var failed = PromptHistoryOperations.Record([], Launch("x", result: PromptLaunchResult.Failed, error: "e"), BaseTime, out _);
-        var ok = PromptHistoryOperations.Record(failed, Launch("x"), BaseTime.AddMinutes(1), out var recorded);
-
-        Assert.Single(ok);
-        Assert.False(recorded!.LastLaunchFailed);
-        Assert.Null(recorded.LastError);
-    }
-
-    [Fact]
-    public void Record_DifferentCaseIsDifferentPrompt()
-    {
-        var entries = PromptHistoryOperations.Record([], Launch("Fix"), BaseTime, out _);
-        entries = PromptHistoryOperations.Record(entries, Launch("fix"), BaseTime.AddSeconds(1), out _);
-
-        Assert.Equal(2, entries.Count);
+        Assert.Equal("other", third[1].Prompt);
+        Assert.Same(original, third[2]);
+        Assert.Equal(@"D:\a", third[2].WorkingDirectory);
+        Assert.Equal("pi", third[2].TargetId);
+        Assert.False(third[2].LastLaunchFailed);
     }
 
     [Theory]
@@ -122,15 +102,17 @@ public sealed class PromptHistoryTests
     }
 
     [Fact]
-    public void Restore_SkipsWhenSamePromptWasRecordedAgain()
+    public void Restore_AllowsSamePromptWhenIdIsDistinctAndSkipsDuplicateId()
     {
         var entries = PromptHistoryOperations.Record([], Launch("a"), BaseTime, out var a);
         entries = PromptHistoryOperations.Remove(entries, a!.Id, out var removed);
         entries = PromptHistoryOperations.Record(entries, Launch("a"), BaseTime.AddMinutes(1), out var again);
 
         var restored = PromptHistoryOperations.Restore(entries, removed!);
+        Assert.Equal([again!.Id, removed!.Id], restored.Select(e => e.Id));
 
-        Assert.Same(again, Assert.Single(restored));
+        var duplicateRestore = PromptHistoryOperations.Restore(restored, removed);
+        Assert.Same(restored, duplicateRestore);
     }
 
     [Fact]
@@ -143,28 +125,29 @@ public sealed class PromptHistoryTests
     }
 
     [Fact]
-    public void Normalize_DropsEmptyMergesDuplicatesFillsIdsAndSorts()
+    public void Normalize_DropsEmptyAndUndatedPreservesDuplicatePromptsFillsIdsAndSorts()
     {
         PromptHistoryEntry?[] raw =
         [
             null,
-            new PromptHistoryEntry { Id = "1", Prompt = "  ", LastUsedAt = BaseTime },
-            new PromptHistoryEntry { Id = "2", Prompt = "older", LastUsedAt = BaseTime },
-            new PromptHistoryEntry { Id = "3", Prompt = " dup ", LastUsedAt = BaseTime.AddMinutes(1), UseCount = 0 },
-            new PromptHistoryEntry { Id = "4", Prompt = "dup", LastUsedAt = BaseTime.AddMinutes(5), LastError = "stale" },
-            new PromptHistoryEntry { Id = "2", Prompt = "same id", LastUsedAt = BaseTime.AddMinutes(3) },
-            new PromptHistoryEntry { Prompt = "no id", FirstUsedAt = BaseTime.AddMinutes(2) },
+            new PromptHistoryEntry { Id = "1", Prompt = "  ", LaunchedAt = BaseTime },
+            new PromptHistoryEntry { Id = "undated", Prompt = "no timestamp" },
+            new PromptHistoryEntry { Id = "2", Prompt = "older", LaunchedAt = BaseTime },
+            new PromptHistoryEntry { Id = "3", Prompt = " dup ", LaunchedAt = BaseTime.AddMinutes(1) },
+            new PromptHistoryEntry { Id = "4", Prompt = "dup", LaunchedAt = BaseTime.AddMinutes(5), LastError = "stale" },
+            new PromptHistoryEntry { Id = "2", Prompt = "same id", LaunchedAt = BaseTime.AddMinutes(3) },
+            new PromptHistoryEntry { Prompt = "no id", LaunchedAt = BaseTime.AddMinutes(2) },
         ];
 
         var entries = PromptHistoryOperations.Normalize(raw);
 
-        Assert.Equal(["dup", "same id", "no id", "older"], entries.Select(e => e.Prompt));
+        Assert.Equal(["dup", "same id", "no id", "dup", "older"], entries.Select(e => e.Prompt));
         Assert.Equal("4", entries[0].Id);
         Assert.Null(entries[0].LastError);
+        Assert.Equal("3", entries[3].Id);
         Assert.Equal(entries.Count, entries.Select(e => e.Id).Distinct().Count());
         Assert.All(entries, e => Assert.False(string.IsNullOrEmpty(e.Id)));
-        Assert.All(entries, e => Assert.True(e.UseCount >= 1));
-        Assert.Equal(BaseTime.AddMinutes(2), entries[2].LastUsedAt);
+        Assert.Equal(BaseTime.AddMinutes(2), entries[2].LaunchedAt);
     }
 
     [Fact]
@@ -242,20 +225,69 @@ public sealed class PromptHistoryTests
         Assert.Equal([@"E:\", @"E:\web", @"D:\web"], PromptHistoryDirectories.GetOptions(entries).Select(o => o.Label));
     }
 
+    [Theory]
+    [InlineData(null, PromptHistoryRetentionModes.Forever, true)]
+    [InlineData("", PromptHistoryRetentionModes.Forever, true)]
+    [InlineData("unknown", PromptHistoryRetentionModes.Forever, true)]
+    [InlineData("off", PromptHistoryRetentionModes.Off, false)]
+    [InlineData("OFF", PromptHistoryRetentionModes.Off, false)]
+    [InlineData("24h", PromptHistoryRetentionModes.Hours24, true)]
+    [InlineData("7d", PromptHistoryRetentionModes.Days7, true)]
+    [InlineData("30d", PromptHistoryRetentionModes.Days30, true)]
+    [InlineData("forever", PromptHistoryRetentionModes.Forever, true)]
+    public void RetentionModes_NormalizeAndEnabled(string? raw, string expected, bool expectedEnabled)
+    {
+        Assert.Equal(expected, PromptHistoryRetentionModes.Normalize(raw));
+        Assert.Equal(expectedEnabled, PromptHistoryRetentionModes.IsEnabled(raw));
+    }
+
     [Fact]
-    public void Sort_ByUseCountBreaksTiesByRecency()
+    public void PruneExpired_DropsEntriesOlderThanRetentionWindow()
     {
         IReadOnlyList<PromptHistoryEntry> entries = [];
-        var prompts = new[] { "a", "b", "a", "c", "a", "c", "d" };
-        for (var i = 0; i < prompts.Length; i++)
-        {
-            entries = PromptHistoryOperations.Record(entries, Launch(prompts[i]), BaseTime.AddMinutes(i), out _);
-        }
+        entries = PromptHistoryOperations.Record(entries, Launch("old 40d"), BaseTime.AddDays(-40), out _);
+        entries = PromptHistoryOperations.Record(entries, Launch("old 10d"), BaseTime.AddDays(-10), out _);
+        entries = PromptHistoryOperations.Record(entries, Launch("old 2d"), BaseTime.AddDays(-2), out _);
+        entries = PromptHistoryOperations.Record(entries, Launch("recent 1h"), BaseTime.AddHours(-1), out _);
 
-        Assert.Equal(["a", "c", "d", "b"],
-            PromptHistoryOperations.Sort(entries, PromptHistorySortOrder.UseCount).Select(e => e.Prompt));
-        Assert.Equal(["d", "c", "a", "b"],
-            PromptHistoryOperations.Sort(entries, PromptHistorySortOrder.LastUsed).Select(e => e.Prompt));
+        Assert.Same(entries, PromptHistoryOperations.PruneExpired(entries, PromptHistoryRetentionModes.Forever, BaseTime));
+        Assert.Same(entries, PromptHistoryOperations.PruneExpired(entries, PromptHistoryRetentionModes.Off, BaseTime));
+
+        Assert.Equal(["recent 1h"],
+            PromptHistoryOperations.PruneExpired(entries, PromptHistoryRetentionModes.Hours24, BaseTime).Select(e => e.Prompt));
+        Assert.Equal(["recent 1h", "old 2d"],
+            PromptHistoryOperations.PruneExpired(entries, PromptHistoryRetentionModes.Days7, BaseTime).Select(e => e.Prompt));
+        Assert.Equal(["recent 1h", "old 2d", "old 10d"],
+            PromptHistoryOperations.PruneExpired(entries, PromptHistoryRetentionModes.Days30, BaseTime).Select(e => e.Prompt));
+
+        var allFresh = PromptHistoryOperations.PruneExpired(entries, PromptHistoryRetentionModes.Days30, BaseTime.AddDays(-20));
+        Assert.Same(entries, allFresh);
+    }
+
+    [Fact]
+    public void LegacyPromptHistoryEnabled_SeedsRetentionOnLoadAndDropsLegacyKeyOnSave()
+    {
+        var directory = Path.Combine(Path.GetTempPath(), "AgentHereTests", Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(directory);
+        try
+        {
+            File.WriteAllText(Path.Combine(directory, "settings.json"), """{"promptHistoryEnabled": false}""");
+            var store = new LauncherConfigStore(directory);
+            var snapshot = store.Load();
+
+            Assert.Equal(PromptHistoryRetentionModes.Off, snapshot.Settings.PromptHistoryRetention);
+            Assert.False(snapshot.Settings.IsPromptHistoryEnabled);
+            Assert.Null(snapshot.Settings.PromptHistoryEnabled);
+
+            store.SaveSettings(snapshot.Settings with { PromptHistoryRetention = PromptHistoryRetentionModes.Days7 });
+            var savedJson = File.ReadAllText(Path.Combine(directory, "settings.json"));
+            Assert.Contains("\"promptHistoryRetention\": \"7d\"", savedJson, StringComparison.Ordinal);
+            Assert.DoesNotContain("promptHistoryEnabled", savedJson, StringComparison.Ordinal);
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
     }
 
     [Theory]
@@ -307,7 +339,7 @@ public sealed class PromptHistoryTests
             Assert.True(failed.LastLaunchFailed);
             Assert.Equal("not found", failed.LastError);
             Assert.Equal([@"D:\repo\a.cs"], failed.SelectedPaths);
-            Assert.Equal(BaseTime, failed.LastUsedAt);
+            Assert.Equal(BaseTime, failed.LaunchedAt);
             Assert.Empty(Directory.GetFiles(Path.GetDirectoryName(path)!, "*.tmp"));
         }
         finally
@@ -377,6 +409,19 @@ public sealed class PromptHistoryTests
         Assert.False(navigator.IsBrowsing);
         Assert.Equal("c", navigator.MoveOlder("new draft", ["c"]));
         Assert.Equal("new draft", navigator.MoveNewer());
+    }
+
+    [Fact]
+    public void Navigator_SkipsDuplicatePrompts()
+    {
+        var navigator = new PromptHistoryNavigator();
+        string[] prompts = ["same", "same", "older", "same"];
+
+        Assert.Equal("same", navigator.MoveOlder("draft", prompts));
+        Assert.Equal("older", navigator.MoveOlder("ignored", prompts));
+        Assert.Null(navigator.MoveOlder("ignored", prompts));
+        Assert.Equal("same", navigator.MoveNewer());
+        Assert.Equal("draft", navigator.MoveNewer());
     }
 
     private static readonly TargetProfile Codex = new()

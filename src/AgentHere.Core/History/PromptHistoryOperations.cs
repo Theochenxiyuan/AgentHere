@@ -1,3 +1,5 @@
+using AgentHere.Core.Config;
+
 namespace AgentHere.Core.History;
 
 /// <param name="DirectoryKey">A key from <see cref="PromptHistoryDirectories"/>; <c>null</c> keeps every folder.</param>
@@ -5,12 +7,6 @@ public sealed record PromptHistoryFilter(
     string? SearchText = null,
     string? TargetId = null,
     string? DirectoryKey = null);
-
-public enum PromptHistorySortOrder
-{
-    LastUsed,
-    UseCount,
-}
 
 public enum RelativeTimeUnit
 {
@@ -29,7 +25,7 @@ public static class PromptHistoryOperations
     public const int MaxEntries = 200;
     public const int QuickListCount = 10;
 
-    public static string NormalizePromptKey(string? prompt) => prompt?.Trim() ?? string.Empty;
+    public static string NormalizePrompt(string? prompt) => prompt?.Trim() ?? string.Empty;
 
     public static string GetFirstLine(string? prompt)
     {
@@ -51,8 +47,8 @@ public static class PromptHistoryOperations
     }
 
     /// <summary>
-    /// Merges a launch into the history: the same prompt text (ignoring surrounding whitespace) keeps a single
-    /// entry whose context, result, and timestamps follow the latest launch. Empty prompts are not recorded.
+    /// Appends a launch to the history without deduplicating: every non-empty launch is recorded as its own entry.
+    /// Empty prompts are skipped.
     /// </summary>
     public static IReadOnlyList<PromptHistoryEntry> Record(
         IReadOnlyList<PromptHistoryEntry> entries,
@@ -64,35 +60,23 @@ public static class PromptHistoryOperations
         ArgumentNullException.ThrowIfNull(entries);
         ArgumentNullException.ThrowIfNull(launch);
 
-        var key = NormalizePromptKey(launch.Prompt);
-        if (key.Length == 0)
+        var prompt = NormalizePrompt(launch.Prompt);
+        if (prompt.Length == 0)
         {
             recorded = null;
             return entries;
         }
 
-        var existing = entries.FirstOrDefault(e => string.Equals(NormalizePromptKey(e.Prompt), key, StringComparison.Ordinal));
-        recorded = existing is null
-            ? launch with
-            {
-                Id = Guid.NewGuid().ToString("N"),
-                Prompt = key,
-                FirstUsedAt = now,
-                LastUsedAt = now,
-                UseCount = 1,
-            }
-            : launch with
-            {
-                Id = existing.Id,
-                Prompt = key,
-                FirstUsedAt = existing.FirstUsedAt,
-                LastUsedAt = now,
-                UseCount = Math.Max(1, existing.UseCount) + 1,
-            };
+        recorded = launch with
+        {
+            Id = Guid.NewGuid().ToString("N"),
+            Prompt = prompt,
+            LaunchedAt = now,
+        };
 
-        var merged = new List<PromptHistoryEntry>(entries.Count + 1) { recorded };
-        merged.AddRange(entries.Where(e => !ReferenceEquals(e, existing)));
-        return SortAndTrim(merged, maxEntries);
+        var next = new List<PromptHistoryEntry>(entries.Count + 1) { recorded };
+        next.AddRange(entries);
+        return SortAndTrim(next, maxEntries);
     }
 
     public static IReadOnlyList<PromptHistoryEntry> Remove(
@@ -112,7 +96,7 @@ public static class PromptHistoryOperations
         return entries.Where(e => !ReferenceEquals(e, target)).ToArray();
     }
 
-    /// <summary>Puts a removed entry back (undo). Skipped when the same prompt has been recorded again meanwhile.</summary>
+    /// <summary>Puts a removed entry back (undo). Skipped when an entry with the same id already exists.</summary>
     public static IReadOnlyList<PromptHistoryEntry> Restore(
         IReadOnlyList<PromptHistoryEntry> entries,
         PromptHistoryEntry entry,
@@ -121,10 +105,9 @@ public static class PromptHistoryOperations
         ArgumentNullException.ThrowIfNull(entries);
         ArgumentNullException.ThrowIfNull(entry);
 
-        var key = NormalizePromptKey(entry.Prompt);
-        if (key.Length == 0 ||
-            entries.Any(e => string.Equals(e.Id, entry.Id, StringComparison.Ordinal) ||
-                             string.Equals(NormalizePromptKey(e.Prompt), key, StringComparison.Ordinal)))
+        var prompt = NormalizePrompt(entry.Prompt);
+        if (prompt.Length == 0 ||
+            entries.Any(e => string.Equals(e.Id, entry.Id, StringComparison.Ordinal)))
         {
             return entries;
         }
@@ -132,7 +115,7 @@ public static class PromptHistoryOperations
         return SortAndTrim([.. entries, entry], maxEntries);
     }
 
-    /// <summary>Repairs entries read from disk: drops empty prompts, fills ids, merges duplicates, sorts, and trims.</summary>
+    /// <summary>Repairs entries read from disk: drops empty or undated entries, fills unique ids, sorts, and trims.</summary>
     public static IReadOnlyList<PromptHistoryEntry> Normalize(
         IEnumerable<PromptHistoryEntry?>? entries,
         int maxEntries = MaxEntries)
@@ -142,43 +125,33 @@ public static class PromptHistoryOperations
             return [];
         }
 
-        var byKey = new Dictionary<string, PromptHistoryEntry>(StringComparer.Ordinal);
-        var usedIds = new HashSet<string>(StringComparer.Ordinal);
+        var cleanedList = new List<PromptHistoryEntry>();
         foreach (var raw in entries)
         {
-            if (raw is null)
+            if (raw is null || raw.LaunchedAt == default)
             {
                 continue;
             }
 
-            var key = NormalizePromptKey(raw.Prompt);
-            if (key.Length == 0)
+            var prompt = NormalizePrompt(raw.Prompt);
+            if (prompt.Length == 0)
             {
                 continue;
             }
 
-            var lastUsed = raw.LastUsedAt == default ? raw.FirstUsedAt : raw.LastUsedAt;
-            var firstUsed = raw.FirstUsedAt == default || raw.FirstUsedAt > lastUsed ? lastUsed : raw.FirstUsedAt;
-            var cleaned = raw with
+            cleanedList.Add(raw with
             {
-                Prompt = key,
-                FirstUsedAt = firstUsed,
-                LastUsedAt = lastUsed,
-                UseCount = Math.Max(1, raw.UseCount),
+                Prompt = prompt,
                 WorkingDirectory = raw.WorkingDirectory ?? string.Empty,
                 TargetId = raw.TargetId?.Trim() ?? string.Empty,
                 SelectedPaths = raw.SelectedPaths?.Where(p => !string.IsNullOrWhiteSpace(p)).ToArray() ?? [],
                 LastError = raw.LastResult == PromptLaunchResult.Failed ? raw.LastError : null,
-            };
-
-            if (!byKey.TryGetValue(key, out var kept) || cleaned.LastUsedAt > kept.LastUsedAt)
-            {
-                byKey[key] = cleaned;
-            }
+            });
         }
 
-        var result = new List<PromptHistoryEntry>(byKey.Count);
-        foreach (var entry in byKey.Values.OrderByDescending(e => e.LastUsedAt))
+        var usedIds = new HashSet<string>(StringComparer.Ordinal);
+        var result = new List<PromptHistoryEntry>(cleanedList.Count);
+        foreach (var entry in cleanedList.OrderByDescending(e => e.LaunchedAt))
         {
             var id = string.IsNullOrWhiteSpace(entry.Id) || !usedIds.Add(entry.Id)
                 ? Guid.NewGuid().ToString("N")
@@ -212,16 +185,27 @@ public static class PromptHistoryOperations
             .ToArray();
     }
 
-    /// <summary>Orders entries for display; entries with the same use count stay most recent first.</summary>
-    public static IReadOnlyList<PromptHistoryEntry> Sort(
+    /// <summary>Drops entries whose <see cref="PromptHistoryEntry.LaunchedAt"/> is older than the retention window.</summary>
+    public static IReadOnlyList<PromptHistoryEntry> PruneExpired(
         IReadOnlyList<PromptHistoryEntry> entries,
-        PromptHistorySortOrder order)
+        string? retention,
+        DateTimeOffset now)
     {
         ArgumentNullException.ThrowIfNull(entries);
 
-        return order == PromptHistorySortOrder.UseCount
-            ? entries.OrderByDescending(e => e.UseCount).ThenByDescending(e => e.LastUsedAt).ToArray()
-            : entries.OrderByDescending(e => e.LastUsedAt).ToArray();
+        var maxAge = PromptHistoryRetentionModes.GetMaxAge(retention);
+        if (maxAge is null || entries.Count == 0)
+        {
+            return entries;
+        }
+
+        var cutoff = now - maxAge.Value;
+        if (entries.All(e => e.LaunchedAt >= cutoff))
+        {
+            return entries;
+        }
+
+        return entries.Where(e => e.LaunchedAt >= cutoff).ToArray();
     }
 
     public static RelativeTimeBucket GetRelativeTime(DateTimeOffset time, DateTimeOffset now)
@@ -256,7 +240,7 @@ public static class PromptHistoryOperations
 
     private static IReadOnlyList<PromptHistoryEntry> SortAndTrim(IEnumerable<PromptHistoryEntry> entries, int maxEntries) =>
         entries
-            .OrderByDescending(e => e.LastUsedAt)
+            .OrderByDescending(e => e.LaunchedAt)
             .Take(Math.Max(0, maxEntries))
             .ToArray();
 }

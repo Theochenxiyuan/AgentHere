@@ -74,23 +74,6 @@ internal static class PromptHistoryDisplay
             ? string.Empty
             : ModelSelectionHelper.FormatShortDisplayName(entry.ModelId);
 
-    /// <summary>Uses the launcher's own button wording for the action a replayed entry will run.</summary>
-    public static string FormatReplayAction(TargetProfile target, InvocationPayload payload)
-    {
-        var capabilities = target.GetLaunchCapabilities(payload.CliLaunchModeId);
-        if (payload.Mode == LaunchMode.SendTask)
-        {
-            return Loc.Get(capabilities.SupportsOpenAgent ? "Str_Launcher_Btn_SendTask" : "Str_Launcher_Btn_RunTask");
-        }
-
-        if (string.IsNullOrWhiteSpace(payload.Prompt))
-        {
-            return Loc.Get("Str_Launcher_Btn_OpenAgent");
-        }
-
-        return Loc.Get(capabilities.SupportsPrefillOnOpen ? "Str_Launcher_Btn_OpenAndPrefill" : "Str_Launcher_Btn_CopyAndOpen");
-    }
-
     public static string FormatMode(LaunchMode mode) =>
         mode == LaunchMode.OpenAgent
             ? Loc.Get("Str_Launcher_Btn_OpenAgent")

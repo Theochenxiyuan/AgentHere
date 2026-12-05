@@ -1,6 +1,7 @@
 <UserControl x:Class="AgentHere.Desktop.UI.Settings.Pages.HistoryPage"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ui="clr-namespace:AgentHere.Desktop.UI">
     <Grid>
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
@@ -8,41 +9,223 @@
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
 
-        <!-- Header: title, history switch, clear -->
+        <!-- Header: title + retention & clear menu -->
         <Grid Grid.Row="0" Margin="0,0,0,12">
             <TextBlock Text="{DynamicResource Str_Settings_History_Title}"
                        FontSize="15"
                        FontWeight="SemiBold"
                        VerticalAlignment="Center"
                        Foreground="{DynamicResource TextPrimary}" />
-            <StackPanel Orientation="Horizontal"
-                        HorizontalAlignment="Right"
-                        VerticalAlignment="Center">
-                <TextBlock Text="{DynamicResource Str_Settings_History_Enabled}"
-                           Foreground="{DynamicResource TextSecondary}"
-                           FontSize="12.5"
-                           VerticalAlignment="Center"
-                           Margin="0,0,8,0" />
-                <CheckBox x:Name="HistoryEnabledToggle"
-                          Style="{StaticResource ToggleSwitchStyle}"
-                          AutomationProperties.Name="{DynamicResource Str_Settings_History_Enabled}"
-                          Click="OnHistoryEnabledToggleClick" />
-                <Button x:Name="ClearHistoryButton"
-                        Style="{StaticResource DangerSmallButtonStyle}"
-                        Content="{DynamicResource Str_Settings_History_Clear}"
-                        Padding="11,6"
-                        Margin="16,0,0,0"
-                        Click="OnClearHistoryClick" />
-            </StackPanel>
+
+            <Grid HorizontalAlignment="Right" VerticalAlignment="Center">
+                <Button x:Name="RetentionMenuButton"
+                        Style="{StaticResource SettingsDropdownButtonStyle}"
+                        ui:ClickGuard.AllowRapidClicks="True"
+                        Click="OnRetentionMenuButtonClick">
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <TextBlock x:Name="RetentionButtonText"
+                                   FontSize="12"
+                                   Foreground="{DynamicResource TextPrimary}"
+                                   VerticalAlignment="Center" />
+                        <Path x:Name="RetentionChevronPath"
+                              Data="M 0 0 L 3.8 3.8 L 7.6 0"
+                              Stroke="{DynamicResource TextSecondary}"
+                              StrokeThickness="1.4"
+                              StrokeStartLineCap="Round"
+                              StrokeEndLineCap="Round"
+                              StrokeLineJoin="Round"
+                              VerticalAlignment="Center"
+                              Margin="8,1,0,0" />
+                    </StackPanel>
+                </Button>
+
+                <Popup x:Name="RetentionPopup"
+                       PlacementTarget="{Binding ElementName=RetentionMenuButton}"
+                       Placement="Custom"
+                       StaysOpen="False"
+                       AllowsTransparency="True"
+                       PopupAnimation="Fade"
+                       Opened="OnRetentionPopupOpened"
+                       Closed="OnRetentionPopupClosed">
+                    <Border Margin="8"
+                            MinWidth="228"
+                            Background="{DynamicResource BgPopup}"
+                            BorderBrush="{DynamicResource BorderOuter}"
+                            BorderThickness="1"
+                            CornerRadius="8"
+                            Padding="4">
+                        <Border.Effect>
+                            <DropShadowEffect x:Name="RetentionPopupShadowEffect"
+                                              BlurRadius="16"
+                                              ShadowDepth="4"
+                                              Opacity="0.44"
+                                              Color="#000000" />
+                        </Border.Effect>
+                        <StackPanel>
+                            <Button Style="{StaticResource PopupMenuItemButtonStyle}"
+                                    Tag="off"
+                                    Padding="10,7"
+                                    Click="OnRetentionOptionClick">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel Grid.Column="0">
+                                        <TextBlock Text="{DynamicResource Str_Settings_History_Retention_Opt_Off}"
+                                                   Foreground="{DynamicResource TextPrimary}"
+                                                   FontSize="12.5" />
+                                        <TextBlock Text="{DynamicResource Str_Settings_History_Retention_Opt_OffDesc}"
+                                                   Foreground="{DynamicResource TextMuted}"
+                                                   FontSize="11"
+                                                   Margin="0,2,0,0" />
+                                    </StackPanel>
+                                    <Path x:Name="RetentionCheckOff"
+                                          Grid.Column="1"
+                                          Data="M 0 4 L 2.8 6.8 L 8 1"
+                                          Stroke="{DynamicResource TextPrimary}"
+                                          StrokeThickness="1.5"
+                                          StrokeStartLineCap="Round"
+                                          StrokeEndLineCap="Round"
+                                          StrokeLineJoin="Round"
+                                          Margin="12,0,0,0"
+                                          VerticalAlignment="Center"
+                                          Visibility="Collapsed" />
+                                </Grid>
+                            </Button>
+
+                            <Button Style="{StaticResource PopupMenuItemButtonStyle}"
+                                    Tag="24h"
+                                    Padding="10,7"
+                                    Click="OnRetentionOptionClick">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Grid.Column="0"
+                                               Text="{DynamicResource Str_Settings_History_Retention_Opt_24h}"
+                                               Foreground="{DynamicResource TextPrimary}"
+                                               FontSize="12.5"
+                                               VerticalAlignment="Center" />
+                                    <Path x:Name="RetentionCheck24h"
+                                          Grid.Column="1"
+                                          Data="M 0 4 L 2.8 6.8 L 8 1"
+                                          Stroke="{DynamicResource TextPrimary}"
+                                          StrokeThickness="1.5"
+                                          StrokeStartLineCap="Round"
+                                          StrokeEndLineCap="Round"
+                                          StrokeLineJoin="Round"
+                                          Margin="12,0,0,0"
+                                          VerticalAlignment="Center"
+                                          Visibility="Collapsed" />
+                                </Grid>
+                            </Button>
+
+                            <Button Style="{StaticResource PopupMenuItemButtonStyle}"
+                                    Tag="7d"
+                                    Padding="10,7"
+                                    Click="OnRetentionOptionClick">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Grid.Column="0"
+                                               Text="{DynamicResource Str_Settings_History_Retention_Opt_7d}"
+                                               Foreground="{DynamicResource TextPrimary}"
+                                               FontSize="12.5"
+                                               VerticalAlignment="Center" />
+                                    <Path x:Name="RetentionCheck7d"
+                                          Grid.Column="1"
+                                          Data="M 0 4 L 2.8 6.8 L 8 1"
+                                          Stroke="{DynamicResource TextPrimary}"
+                                          StrokeThickness="1.5"
+                                          StrokeStartLineCap="Round"
+                                          StrokeEndLineCap="Round"
+                                          StrokeLineJoin="Round"
+                                          Margin="12,0,0,0"
+                                          VerticalAlignment="Center"
+                                          Visibility="Collapsed" />
+                                </Grid>
+                            </Button>
+
+                            <Button Style="{StaticResource PopupMenuItemButtonStyle}"
+                                    Tag="30d"
+                                    Padding="10,7"
+                                    Click="OnRetentionOptionClick">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Grid.Column="0"
+                                               Text="{DynamicResource Str_Settings_History_Retention_Opt_30d}"
+                                               Foreground="{DynamicResource TextPrimary}"
+                                               FontSize="12.5"
+                                               VerticalAlignment="Center" />
+                                    <Path x:Name="RetentionCheck30d"
+                                          Grid.Column="1"
+                                          Data="M 0 4 L 2.8 6.8 L 8 1"
+                                          Stroke="{DynamicResource TextPrimary}"
+                                          StrokeThickness="1.5"
+                                          StrokeStartLineCap="Round"
+                                          StrokeEndLineCap="Round"
+                                          StrokeLineJoin="Round"
+                                          Margin="12,0,0,0"
+                                          VerticalAlignment="Center"
+                                          Visibility="Collapsed" />
+                                </Grid>
+                            </Button>
+
+                            <Button Style="{StaticResource PopupMenuItemButtonStyle}"
+                                    Tag="forever"
+                                    Padding="10,7"
+                                    Click="OnRetentionOptionClick">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Grid.Column="0"
+                                               Text="{DynamicResource Str_Settings_History_Retention_Opt_Forever}"
+                                               Foreground="{DynamicResource TextPrimary}"
+                                               FontSize="12.5"
+                                               VerticalAlignment="Center" />
+                                    <Path x:Name="RetentionCheckForever"
+                                          Grid.Column="1"
+                                          Data="M 0 4 L 2.8 6.8 L 8 1"
+                                          Stroke="{DynamicResource TextPrimary}"
+                                          StrokeThickness="1.5"
+                                          StrokeStartLineCap="Round"
+                                          StrokeEndLineCap="Round"
+                                          StrokeLineJoin="Round"
+                                          Margin="12,0,0,0"
+                                          VerticalAlignment="Center"
+                                          Visibility="Collapsed" />
+                                </Grid>
+                            </Button>
+
+                            <Border Height="1"
+                                    Background="{DynamicResource DividerBrush}"
+                                    Margin="6,4" />
+
+                            <Button x:Name="ClearHistoryMenuItem"
+                                    Style="{StaticResource PopupDangerItemButtonStyle}"
+                                    Content="{DynamicResource Str_Settings_History_ClearAll}"
+                                    Padding="10,7"
+                                    Click="OnClearHistoryClick" />
+                        </StackPanel>
+                    </Border>
+                </Popup>
+            </Grid>
         </Grid>
 
         <!-- Filters -->
-        <Grid Grid.Row="1" Margin="0,0,0,10">
+        <Grid Grid.Row="1" Margin="0,0,0,12">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*" MinWidth="160" />
                 <ColumnDefinition Width="10" />
-                <ColumnDefinition Width="Auto" />
-                <ColumnDefinition Width="8" />
                 <ColumnDefinition Width="Auto" />
                 <ColumnDefinition Width="8" />
                 <ColumnDefinition Width="Auto" />
@@ -63,28 +246,22 @@
             <ComboBox x:Name="DirectoryFilterComboBox"
                       Grid.Column="2"
                       Style="{StaticResource SettingsComboBoxStyle}"
-                      MinWidth="130"
+                      MinWidth="136"
                       MaxWidth="220"
                       VerticalAlignment="Center"
                       SelectionChanged="OnFilterSelectionChanged" />
             <ComboBox x:Name="AgentFilterComboBox"
                       Grid.Column="4"
                       Style="{StaticResource SettingsComboBoxStyle}"
-                      MinWidth="130"
+                      MinWidth="136"
                       MaxWidth="200"
-                      VerticalAlignment="Center"
-                      SelectionChanged="OnFilterSelectionChanged" />
-            <ComboBox x:Name="SortComboBox"
-                      Grid.Column="6"
-                      Style="{StaticResource SettingsComboBoxStyle}"
-                      MinWidth="110"
                       VerticalAlignment="Center"
                       SelectionChanged="OnFilterSelectionChanged" />
         </Grid>
 
         <Grid Grid.Row="2">
             <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="300" />
+                <ColumnDefinition Width="272" />
                 <ColumnDefinition Width="18" />
                 <ColumnDefinition Width="*" />
             </Grid.ColumnDefinitions>
@@ -126,7 +303,6 @@
                                         <Grid.ColumnDefinitions>
                                             <ColumnDefinition Width="*" />
                                             <ColumnDefinition Width="Auto" />
-                                            <ColumnDefinition Width="Auto" />
                                         </Grid.ColumnDefinitions>
                                         <TextBlock Grid.Column="0"
                                                    Foreground="{DynamicResource TextSecondary}"
@@ -147,20 +323,6 @@
                                                 Visibility="{Binding FailedVisibility}">
                                             <TextBlock Text="{DynamicResource Str_History_LaunchFailedBadge}"
                                                        Foreground="{DynamicResource DangerFg}"
-                                                       FontSize="10" />
-                                        </Border>
-                                        <Border Grid.Column="2"
-                                                Background="{DynamicResource BgCodeBadge}"
-                                                BorderBrush="{DynamicResource BorderSubtle}"
-                                                BorderThickness="1"
-                                                CornerRadius="4"
-                                                Padding="4,0"
-                                                Margin="6,0,0,0"
-                                                VerticalAlignment="Center"
-                                                Visibility="{Binding UseCountVisibility}">
-                                            <TextBlock Text="{Binding UseCountText}"
-                                                       Foreground="{DynamicResource TextCode}"
-                                                       FontFamily="Cascadia Mono, Consolas"
                                                        FontSize="10" />
                                         </Border>
                                     </Grid>
@@ -188,44 +350,17 @@
                        FontSize="12"
                        HorizontalAlignment="Center"
                        VerticalAlignment="Center" />
+
             <Grid x:Name="DetailPanel"
                   Grid.Column="2"
                   Visibility="Collapsed">
                 <Grid.RowDefinitions>
-                    <RowDefinition Height="Auto" />
                     <RowDefinition Height="*" />
+                    <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
 
-                <WrapPanel Grid.Row="0" Margin="0,0,0,12">
-                    <Button x:Name="LaunchAgainButton"
-                            Style="{StaticResource PrimaryButtonStyle}"
-                            Padding="12,6"
-                            Margin="0,0,8,6"
-                            Click="OnLaunchAgainClick" />
-                    <Button x:Name="EditInLauncherButton"
-                            Style="{StaticResource SecondaryButtonStyle}"
-                            Content="{DynamicResource Str_Settings_History_EditInLauncher}"
-                            Padding="11,6"
-                            Margin="0,0,8,6"
-                            Click="OnEditInLauncherClick" />
-                    <Button Style="{StaticResource SecondaryButtonStyle}"
-                            Content="{DynamicResource Str_Settings_History_SaveAsTemplate}"
-                            Padding="11,6"
-                            Margin="0,0,8,6"
-                            Click="OnSaveAsTemplateClick" />
-                    <Button Style="{StaticResource SecondaryButtonStyle}"
-                            Content="{DynamicResource Str_Settings_History_Copy}"
-                            Padding="11,6"
-                            Margin="0,0,8,6"
-                            Click="OnCopyClick" />
-                    <Button Style="{StaticResource DangerSmallButtonStyle}"
-                            Content="{DynamicResource Str_Settings_History_Delete}"
-                            Padding="11,6"
-                            Margin="0,0,0,6"
-                            Click="OnDeleteClick" />
-                </WrapPanel>
-
-                <ScrollViewer Grid.Row="1"
+                <ScrollViewer x:Name="DetailScrollViewer"
+                              Grid.Row="0"
                               VerticalScrollBarVisibility="Auto"
                               HorizontalScrollBarVisibility="Disabled">
                     <StackPanel Margin="0,0,4,0">
@@ -261,17 +396,73 @@
                                      SelectionBrush="{DynamicResource SelectionBrush}" />
                         </Border>
 
-                        <TextBlock Style="{StaticResource FieldLabelStyle}"
-                                   Text="{DynamicResource Str_Settings_History_Label_Prompt}" />
+                        <Grid Margin="0,0,0,5">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Grid.Column="0"
+                                       Style="{StaticResource FieldLabelStyle}"
+                                       Margin="0"
+                                       VerticalAlignment="Center"
+                                       Text="{DynamicResource Str_Settings_History_Label_Prompt}" />
+                            <Button x:Name="CopyPromptButton"
+                                    Grid.Column="1"
+                                    Style="{StaticResource GhostButtonStyle}"
+                                    Padding="7,3"
+                                    FontSize="11.5"
+                                    Margin="0,-3,0,-3"
+                                    VerticalAlignment="Center"
+                                    Click="OnCopyClick">
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                    <Canvas x:Name="CopyPromptIcon"
+                                            Width="12"
+                                            Height="12"
+                                            VerticalAlignment="Center">
+                                        <Path Data="M 8 4 V 2.4 C 8 1.6 7.4 1 6.6 1 H 2.4 C 1.6 1 1 1.6 1 2.4 V 6.6 C 1 7.4 1.6 8 2.4 8 H 4"
+                                              Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                                              StrokeThickness="1.2"
+                                              StrokeStartLineCap="Round"
+                                              StrokeEndLineCap="Round" />
+                                        <Rectangle Canvas.Left="4"
+                                                   Canvas.Top="4"
+                                                   Width="7"
+                                                   Height="7"
+                                                   RadiusX="1.4"
+                                                   RadiusY="1.4"
+                                                   Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                                                   StrokeThickness="1.2" />
+                                    </Canvas>
+                                    <Path x:Name="CopyPromptCheckIcon"
+                                          Width="12"
+                                          Height="12"
+                                          Data="M 1.5 6.4 L 4.5 9.4 L 10.5 2.8"
+                                          Stroke="{DynamicResource SuccessFg}"
+                                          StrokeThickness="1.5"
+                                          StrokeStartLineCap="Round"
+                                          StrokeEndLineCap="Round"
+                                          StrokeLineJoin="Round"
+                                          VerticalAlignment="Center"
+                                          Visibility="Collapsed" />
+                                    <TextBlock x:Name="CopyPromptLabel"
+                                               Text="{DynamicResource Str_Settings_History_Copy}"
+                                               Margin="5,0,0,0"
+                                               VerticalAlignment="Center" />
+                                </StackPanel>
+                            </Button>
+                        </Grid>
                         <TextBox x:Name="PromptText"
                                  Style="{StaticResource InputTextBoxStyle}"
                                  IsReadOnly="True"
                                  AcceptsReturn="True"
                                  TextWrapping="Wrap"
+                                 MinHeight="72"
                                  MaxHeight="240"
+                                 Padding="10,8"
                                  VerticalContentAlignment="Top"
                                  VerticalScrollBarVisibility="Auto"
-                                 Margin="0,0,0,12" />
+                                 Margin="0,0,0,14"
+                                 PreviewMouseWheel="OnInnerTextBoxPreviewMouseWheel" />
 
                         <Grid x:Name="DetailFieldsGrid" Margin="0,0,0,4">
                             <Grid.ColumnDefinitions>
@@ -295,6 +486,8 @@
                                                  FontFamily="Cascadia Mono, Consolas, Microsoft YaHei UI"
                                                  FontSize="11.5"
                                                  Foreground="{DynamicResource TextSecondary}"
+                                                 SelectionBrush="{DynamicResource SelectionBrush}"
+                                                 CaretBrush="{DynamicResource CaretBrush}"
                                                  TextWrapping="Wrap" />
                                     </DataTemplate>
                                 </ItemsControl.ItemTemplate>
@@ -314,10 +507,57 @@
                                      FontFamily="Cascadia Mono, Consolas, Microsoft YaHei UI"
                                      FontSize="11.5"
                                      VerticalContentAlignment="Top"
-                                     VerticalScrollBarVisibility="Auto" />
+                                     VerticalScrollBarVisibility="Auto"
+                                     PreviewMouseWheel="OnInnerTextBoxPreviewMouseWheel" />
                         </StackPanel>
                     </StackPanel>
                 </ScrollViewer>
+
+                <!-- Bottom action bar -->
+                <Border Grid.Row="1"
+                        BorderBrush="{DynamicResource DividerBrush}"
+                        BorderThickness="0,1,0,0"
+                        Padding="0,11,0,0"
+                        Margin="0,10,0,0">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+
+                        <StackPanel Grid.Column="0"
+                                    Orientation="Horizontal"
+                                    VerticalAlignment="Center"
+                                    Margin="0,0,8,0">
+                            <Button Style="{StaticResource GhostDangerButtonStyle}"
+                                    Content="{DynamicResource Str_Settings_History_Delete}"
+                                    Padding="8,5.5"
+                                    Click="OnDeleteClick" />
+                            <Button Style="{StaticResource GhostButtonStyle}"
+                                    Content="{DynamicResource Str_Settings_History_SaveAsTemplate}"
+                                    Padding="8,5.5"
+                                    Margin="2,0,0,0"
+                                    Click="OnSaveAsTemplateClick" />
+                        </StackPanel>
+
+                        <WrapPanel Grid.Column="1"
+                                   HorizontalAlignment="Right"
+                                   VerticalAlignment="Center">
+                            <Button x:Name="EditInLauncherButton"
+                                    Style="{StaticResource SecondaryButtonStyle}"
+                                    Content="{DynamicResource Str_Settings_History_EditInLauncher}"
+                                    Padding="10,5.5"
+                                    Margin="0,2,8,2"
+                                    Click="OnEditInLauncherClick" />
+                            <Button x:Name="LaunchAgainButton"
+                                    Style="{StaticResource PrimaryButtonStyle}"
+                                    Content="{DynamicResource Str_Settings_History_LaunchAgain}"
+                                    Padding="12,5.5"
+                                    Margin="0,2,0,2"
+                                    Click="OnLaunchAgainClick" />
+                        </WrapPanel>
+                    </Grid>
+                </Border>
             </Grid>
         </Grid>
     </Grid>

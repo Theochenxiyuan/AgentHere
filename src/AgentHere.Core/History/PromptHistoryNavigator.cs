@@ -19,7 +19,10 @@ public sealed class PromptHistoryNavigator
 
         if (!IsBrowsing)
         {
-            var snapshot = promptsNewestFirst.Where(p => !string.IsNullOrWhiteSpace(p)).ToArray();
+            var snapshot = promptsNewestFirst
+                .Where(p => !string.IsNullOrWhiteSpace(p))
+                .Distinct(StringComparer.Ordinal)
+                .ToArray();
             if (snapshot.Length == 0)
             {
                 return null;

@@ -2,6 +2,10 @@ using System.Collections.ObjectModel;
 using System.IO;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
+using System.Windows.Input;
+using System.Windows.Media;
+using System.Windows.Threading;
 using AgentHere.Core.Config;
 using AgentHere.Core.History;
 using AgentHere.Desktop.Localization;
@@ -11,18 +15,26 @@ namespace AgentHere.Desktop.UI.Settings.Pages;
 
 public partial class HistoryPage : System.Windows.Controls.UserControl
 {
+    private static readonly Geometry ChevronDownGeometry = Geometry.Parse("M 0 0 L 3.8 3.8 L 7.6 0");
+    private static readonly Geometry ChevronUpGeometry = Geometry.Parse("M 0 3.8 L 3.8 0 L 7.6 3.8");
+
     private readonly ObservableCollection<HistoryListItem> _items = [];
+    private readonly DispatcherTimer _copyFeedbackTimer;
     private ISettingsPageHost? _host;
     private PromptHistoryBindings? _bindings;
-    private bool _historyEnabled = true;
+    private string _retention = PromptHistoryRetentionModes.Default;
     private bool _suppressFormEvents;
     private bool _isLaunching;
+    private string? _pendingSelectId;
 
     public HistoryPage()
     {
         InitializeComponent();
         HistoryListBox.ItemsSource = _items;
-        RebuildSortOptions();
+        RetentionPopup.CustomPopupPlacementCallback = PlacePopupRightAligned;
+        _copyFeedbackTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(1500) };
+        _copyFeedbackTimer.Tick += (_, _) => ResetCopyFeedback();
+        UpdateRetentionUi();
     }
 
     internal void Initialize(ISettingsPageHost host, PromptHistoryBindings bindings)
@@ -32,8 +44,16 @@ public partial class HistoryPage : System.Windows.Controls.UserControl
         bindings.Store.Changed += OnStoreChanged;
     }
 
+    internal void ApplyTheme(bool isDark)
+    {
+        RetentionPopupShadowEffect.Opacity = isDark ? 0.44 : 0.16;
+    }
+
     internal void Detach()
     {
+        RetentionPopup.IsOpen = false;
+        RetentionMenuButton.IsHitTestVisible = true;
+        ResetCopyFeedback();
         if (_bindings is not null)
         {
             _bindings.Store.Changed -= OnStoreChanged;
@@ -42,26 +62,29 @@ public partial class HistoryPage : System.Windows.Controls.UserControl
 
     internal void Load(LauncherConfigSnapshot snapshot)
     {
-        _historyEnabled = snapshot.Settings.PromptHistoryEnabled;
-        HistoryEnabledToggle.IsChecked = _historyEnabled;
+        _retention = PromptHistoryRetentionModes.Normalize(snapshot.Settings.PromptHistoryRetention);
+        UpdateRetentionUi();
         RebuildFilters();
         RefreshList();
     }
 
     internal AppSettings ApplyToSettings(AppSettings settings) => settings with
     {
-        PromptHistoryEnabled = _historyEnabled,
+        PromptHistoryRetention = _retention,
+        PromptHistoryEnabled = null,
     };
 
     internal void RefreshLocalizedText()
     {
-        RebuildSortOptions();
+        UpdateRetentionUi();
         RebuildFilters();
         RefreshList();
     }
 
     internal void RefreshForDisplay()
     {
+        _bindings?.Store.PruneExpired(_retention);
+        UpdateRetentionUi();
         RebuildFilters();
         RefreshList();
     }
@@ -73,41 +96,52 @@ public partial class HistoryPage : System.Windows.Controls.UserControl
     private PromptHistoryEntry? SelectedEntry =>
         HistoryListBox.SelectedItem is HistoryListItem item ? _bindings?.Store.Find(item.Id) : null;
 
+    private bool IsHistoryEnabled => PromptHistoryRetentionModes.IsEnabled(_retention);
+
     private void OnStoreChanged()
     {
         RebuildFilters();
         RefreshList();
     }
 
+    private void UpdateRetentionUi()
+    {
+        RetentionButtonText.Text = Loc.Get(_retention switch
+        {
+            PromptHistoryRetentionModes.Off => "Str_Settings_History_Retention_Btn_Off",
+            PromptHistoryRetentionModes.Hours24 => "Str_Settings_History_Retention_Btn_24h",
+            PromptHistoryRetentionModes.Days7 => "Str_Settings_History_Retention_Btn_7d",
+            PromptHistoryRetentionModes.Days30 => "Str_Settings_History_Retention_Btn_30d",
+            _ => "Str_Settings_History_Retention_Btn_Forever",
+        });
+
+        RetentionCheckOff.Visibility = _retention == PromptHistoryRetentionModes.Off ? Visibility.Visible : Visibility.Collapsed;
+        RetentionCheck24h.Visibility = _retention == PromptHistoryRetentionModes.Hours24 ? Visibility.Visible : Visibility.Collapsed;
+        RetentionCheck7d.Visibility = _retention == PromptHistoryRetentionModes.Days7 ? Visibility.Visible : Visibility.Collapsed;
+        RetentionCheck30d.Visibility = _retention == PromptHistoryRetentionModes.Days30 ? Visibility.Visible : Visibility.Collapsed;
+        RetentionCheckForever.Visibility = _retention == PromptHistoryRetentionModes.Forever ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    private static CustomPopupPlacement[] PlacePopupRightAligned(
+        System.Windows.Size popupSize,
+        System.Windows.Size targetSize,
+        System.Windows.Point offset)
+    {
+        const double shadowMargin = 8;
+        var x = targetSize.Width - popupSize.Width + shadowMargin;
+        var belowY = targetSize.Height - 2;
+        var aboveY = -popupSize.Height + 2;
+        return
+        [
+            new CustomPopupPlacement(new System.Windows.Point(x, belowY), PopupPrimaryAxis.Vertical),
+            new CustomPopupPlacement(new System.Windows.Point(x, aboveY), PopupPrimaryAxis.Vertical),
+        ];
+    }
+
     private void RebuildFilters()
     {
         RebuildDirectoryFilter();
         RebuildAgentFilter();
-    }
-
-    private void RebuildSortOptions()
-    {
-        var previous = SettingsUiHelpers.GetSelectedComboBoxTag(SortComboBox) ?? nameof(PromptHistorySortOrder.LastUsed);
-        _suppressFormEvents = true;
-        try
-        {
-            SortComboBox.Items.Clear();
-            SortComboBox.Items.Add(new ComboBoxItem
-            {
-                Tag = nameof(PromptHistorySortOrder.LastUsed),
-                Content = Loc.Get("Str_Settings_History_Sort_LastUsed"),
-            });
-            SortComboBox.Items.Add(new ComboBoxItem
-            {
-                Tag = nameof(PromptHistorySortOrder.UseCount),
-                Content = Loc.Get("Str_Settings_History_Sort_UseCount"),
-            });
-            SettingsUiHelpers.SelectComboBoxByTag(SortComboBox, previous);
-        }
-        finally
-        {
-            _suppressFormEvents = false;
-        }
     }
 
     private void RebuildDirectoryFilter()
@@ -178,21 +212,16 @@ public partial class HistoryPage : System.Windows.Controls.UserControl
         }
     }
 
-    private IReadOnlyList<PromptHistoryEntry> GetFilteredEntries(IReadOnlyList<PromptHistoryEntry> all)
-    {
-        var filtered = PromptHistoryOperations.Filter(all, new PromptHistoryFilter(
+    private IReadOnlyList<PromptHistoryEntry> GetFilteredEntries(IReadOnlyList<PromptHistoryEntry> all) =>
+        PromptHistoryOperations.Filter(all, new PromptHistoryFilter(
             SearchText: SearchBox.Text,
             TargetId: SettingsUiHelpers.GetSelectedComboBoxTag(AgentFilterComboBox),
             DirectoryKey: SettingsUiHelpers.GetSelectedComboBoxTag(DirectoryFilterComboBox)));
-        var order = Enum.TryParse<PromptHistorySortOrder>(SettingsUiHelpers.GetSelectedComboBoxTag(SortComboBox), out var parsed)
-            ? parsed
-            : PromptHistorySortOrder.LastUsed;
-        return PromptHistoryOperations.Sort(filtered, order);
-    }
 
     private void RefreshList()
     {
-        var selectedId = (HistoryListBox.SelectedItem as HistoryListItem)?.Id;
+        var desiredId = _pendingSelectId ?? (HistoryListBox.SelectedItem as HistoryListItem)?.Id;
+        _pendingSelectId = null;
         var targets = Targets;
         var all = AllEntries;
         var filtered = GetFilteredEntries(all);
@@ -206,7 +235,7 @@ public partial class HistoryPage : System.Windows.Controls.UserControl
                 _items.Add(CreateListItem(entry, targets));
             }
 
-            var reselected = selectedId is null ? null : _items.FirstOrDefault(i => i.Id == selectedId);
+            var reselected = desiredId is null ? null : _items.FirstOrDefault(i => i.Id == desiredId);
             HistoryListBox.SelectedItem = reselected ?? _items.FirstOrDefault();
         }
         finally
@@ -214,7 +243,7 @@ public partial class HistoryPage : System.Windows.Controls.UserControl
             _suppressFormEvents = false;
         }
 
-        ClearHistoryButton.IsEnabled = all.Count > 0;
+        ClearHistoryMenuItem.IsEnabled = all.Count > 0;
         if (_items.Count > 0)
         {
             ListEmptyText.Visibility = Visibility.Collapsed;
@@ -223,7 +252,7 @@ public partial class HistoryPage : System.Windows.Controls.UserControl
         {
             ListEmptyText.Text = all.Count > 0
                 ? Loc.Get("Str_Settings_History_NoMatch")
-                : Loc.Get(_historyEnabled ? "Str_Settings_History_Empty" : "Str_Settings_History_EmptyDisabled");
+                : Loc.Get(IsHistoryEnabled ? "Str_Settings_History_Empty" : "Str_Settings_History_EmptyDisabled");
             ListEmptyText.Visibility = Visibility.Visible;
         }
 
@@ -239,9 +268,7 @@ public partial class HistoryPage : System.Windows.Controls.UserControl
             FirstLine: entry.FirstLine,
             DirectoryName: PromptHistoryDisplay.FormatDirectoryName(entry),
             TargetSummary: string.IsNullOrEmpty(modelName) ? targetName : $"{targetName} / {modelName}",
-            RelativeTime: PromptHistoryDisplay.FormatRelativeTime(entry.LastUsedAt),
-            UseCountText: $"×{entry.UseCount}",
-            UseCountVisibility: entry.UseCount > 1 ? Visibility.Visible : Visibility.Collapsed,
+            RelativeTime: PromptHistoryDisplay.FormatRelativeTime(entry.LaunchedAt),
             FailedVisibility: entry.LastLaunchFailed ? Visibility.Visible : Visibility.Collapsed);
     }
 
@@ -256,8 +283,11 @@ public partial class HistoryPage : System.Windows.Controls.UserControl
         }
 
         var targets = Targets;
+        ResetCopyFeedback();
+        CopyPromptButton.Visibility = string.IsNullOrEmpty(entry.Prompt) ? Visibility.Collapsed : Visibility.Visible;
         PromptText.Text = entry.Prompt;
         PromptText.ScrollToHome();
+        DetailScrollViewer.ScrollToTop();
 
         ErrorBanner.Visibility = entry.LastLaunchFailed ? Visibility.Visible : Visibility.Collapsed;
         ErrorText.Text = entry.LastLaunchFailed
@@ -285,8 +315,7 @@ public partial class HistoryPage : System.Windows.Controls.UserControl
         }
 
         fields.Add((Loc.Get("Str_Settings_History_Label_Mode"), PromptHistoryDisplay.FormatMode(entry.Mode)));
-        fields.Add((Loc.Get("Str_Settings_History_Label_LastUsed"), PromptHistoryDisplay.FormatDateTime(entry.LastUsedAt)));
-        fields.Add((Loc.Get("Str_Settings_History_Label_UseCount"), Loc.Format("Str_Settings_History_UseCountValue", entry.UseCount)));
+        fields.Add((Loc.Get("Str_Settings_History_Label_LaunchedAt"), PromptHistoryDisplay.FormatDateTime(entry.LaunchedAt)));
         RenderFields(fields);
 
         FilesSection.Visibility = entry.SelectedPaths.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
@@ -306,8 +335,7 @@ public partial class HistoryPage : System.Windows.Controls.UserControl
             path => File.Exists(path) || Directory.Exists(path));
 
     /// <summary>
-    /// The launch button names the action the entry will actually run. When the entry can no longer run as recorded,
-    /// the button is hidden and editing in the launcher becomes the main action.
+    /// When the entry can no longer run as recorded, the launch button is hidden and editing in the launcher becomes the main action.
     /// </summary>
     private void UpdateReplayActions(PromptHistoryEntry entry, IReadOnlyList<TargetProfile> targets)
     {
@@ -316,12 +344,9 @@ public partial class HistoryPage : System.Windows.Controls.UserControl
 
         LaunchAgainButton.Visibility = canLaunch ? Visibility.Visible : Visibility.Collapsed;
         LaunchAgainButton.IsEnabled = !_isLaunching;
-        if (canLaunch)
-        {
-            LaunchAgainButton.Content = PromptHistoryDisplay.FormatReplayAction(plan.Target!, plan.Payload!);
-        }
 
         EditInLauncherButton.SetResourceReference(StyleProperty, canLaunch ? "SecondaryButtonStyle" : "PrimaryButtonStyle");
+        EditInLauncherButton.Margin = canLaunch ? new Thickness(0, 2, 8, 2) : new Thickness(0, 2, 0, 2);
 
         var blockedText = plan.Blocker switch
         {
@@ -380,6 +405,89 @@ public partial class HistoryPage : System.Windows.Controls.UserControl
         }
     }
 
+    private void OnInnerTextBoxPreviewMouseWheel(object sender, MouseWheelEventArgs e)
+    {
+        if (sender is not System.Windows.Controls.TextBox textBox)
+        {
+            return;
+        }
+
+        var canScrollUp = textBox.VerticalOffset > 0.5;
+        var canScrollDown = textBox.VerticalOffset + textBox.ViewportHeight < textBox.ExtentHeight - 0.5;
+        if ((e.Delta > 0 && !canScrollUp) || (e.Delta < 0 && !canScrollDown))
+        {
+            e.Handled = true;
+            var forwarded = new MouseWheelEventArgs(e.MouseDevice, e.Timestamp, e.Delta)
+            {
+                RoutedEvent = UIElement.MouseWheelEvent,
+                Source = sender,
+            };
+            DetailScrollViewer.RaiseEvent(forwarded);
+        }
+    }
+
+    private void OnRetentionMenuButtonClick(object sender, RoutedEventArgs e)
+    {
+        ClearHistoryMenuItem.IsEnabled = AllEntries.Count > 0;
+        RetentionPopup.IsOpen = true;
+    }
+
+    private void OnRetentionPopupOpened(object? sender, EventArgs e)
+    {
+        // Keep the trigger button non-hit-testable while the StaysOpen=False popup is open so clicking
+        // the button dismisses the popup without the same MouseDown re-triggering Click to reopen it.
+        RetentionMenuButton.IsHitTestVisible = false;
+        RetentionMenuButton.Tag = "Open";
+        RetentionChevronPath.Data = ChevronUpGeometry;
+        RetentionChevronPath.SetResourceReference(System.Windows.Shapes.Shape.StrokeProperty, "TextPrimary");
+    }
+
+    private void OnRetentionPopupClosed(object? sender, EventArgs e)
+    {
+        RetentionMenuButton.Tag = null;
+        RetentionChevronPath.Data = ChevronDownGeometry;
+        RetentionChevronPath.SetResourceReference(System.Windows.Shapes.Shape.StrokeProperty, "TextSecondary");
+        Dispatcher.BeginInvoke(
+            DispatcherPriority.Input,
+            () =>
+            {
+                if (!RetentionPopup.IsOpen)
+                {
+                    RetentionMenuButton.IsHitTestVisible = true;
+                }
+            });
+    }
+
+    private void OnRetentionOptionClick(object sender, RoutedEventArgs e)
+    {
+        RetentionPopup.IsOpen = false;
+        if (_host is null || sender is not System.Windows.Controls.Button { Tag: string raw })
+        {
+            return;
+        }
+
+        var next = PromptHistoryRetentionModes.Normalize(raw);
+        if (string.Equals(_retention, next, StringComparison.Ordinal))
+        {
+            return;
+        }
+
+        _retention = next;
+        UpdateRetentionUi();
+
+        var statusKey = _retention switch
+        {
+            PromptHistoryRetentionModes.Off => "Str_Settings_History_Status_Disabled",
+            PromptHistoryRetentionModes.Hours24 => "Str_Settings_History_Status_Retention24h",
+            PromptHistoryRetentionModes.Days7 => "Str_Settings_History_Status_Retention7d",
+            PromptHistoryRetentionModes.Days30 => "Str_Settings_History_Status_Retention30d",
+            _ => "Str_Settings_History_Status_RetentionForever",
+        };
+        _ = _host.PersistSettings(Loc.Get(statusKey));
+        _bindings?.Store.PruneExpired(_retention);
+        RefreshList();
+    }
+
     private void OnSearchTextChanged(object sender, TextChangedEventArgs e)
     {
         SearchPlaceholderText.Visibility = string.IsNullOrEmpty(SearchBox.Text) ? Visibility.Visible : Visibility.Collapsed;
@@ -402,22 +510,9 @@ public partial class HistoryPage : System.Windows.Controls.UserControl
         }
     }
 
-    private void OnHistoryEnabledToggleClick(object sender, RoutedEventArgs e)
-    {
-        if (_host is null)
-        {
-            return;
-        }
-
-        _historyEnabled = HistoryEnabledToggle.IsChecked == true;
-        _ = _host.PersistSettings(Loc.Get(_historyEnabled
-            ? "Str_Settings_History_Status_Enabled"
-            : "Str_Settings_History_Status_Disabled"));
-        RefreshList();
-    }
-
     private void OnClearHistoryClick(object sender, RoutedEventArgs e)
     {
+        RetentionPopup.IsOpen = false;
         if (_host is null || _bindings is null || AllEntries.Count == 0)
         {
             return;
@@ -518,12 +613,31 @@ public partial class HistoryPage : System.Windows.Controls.UserControl
         try
         {
             System.Windows.Clipboard.SetText(entry.Prompt);
-            _host.ShowStatus(Loc.Get("Str_Settings_History_Status_Copied"), isError: false);
+            ShowCopyFeedback();
         }
         catch (System.Runtime.InteropServices.ExternalException exception)
         {
             _host.ShowStatus(Loc.Format("Str_Settings_History_Status_CopyFailed", exception.Message), isError: true);
         }
+    }
+
+    private void ShowCopyFeedback()
+    {
+        _copyFeedbackTimer.Stop();
+        CopyPromptIcon.Visibility = Visibility.Collapsed;
+        CopyPromptCheckIcon.Visibility = Visibility.Visible;
+        CopyPromptLabel.SetResourceReference(TextBlock.TextProperty, "Str_Settings_History_Copied");
+        CopyPromptLabel.SetResourceReference(TextBlock.ForegroundProperty, "SuccessFg");
+        _copyFeedbackTimer.Start();
+    }
+
+    private void ResetCopyFeedback()
+    {
+        _copyFeedbackTimer.Stop();
+        CopyPromptIcon.Visibility = Visibility.Visible;
+        CopyPromptCheckIcon.Visibility = Visibility.Collapsed;
+        CopyPromptLabel.SetResourceReference(TextBlock.TextProperty, "Str_Settings_History_Copy");
+        CopyPromptLabel.ClearValue(TextBlock.ForegroundProperty);
     }
 
     private void OnDeleteClick(object sender, RoutedEventArgs e)
@@ -534,21 +648,26 @@ public partial class HistoryPage : System.Windows.Controls.UserControl
         }
 
         var index = HistoryListBox.SelectedIndex;
+        var nextId = index >= 0 && _items.Count > 1
+            ? _items[index < _items.Count - 1 ? index + 1 : index - 1].Id
+            : null;
+        _pendingSelectId = nextId;
+
         var store = _bindings.Store;
         var removed = store.Remove(entry.Id);
         if (removed is null)
         {
+            _pendingSelectId = null;
             return;
-        }
-
-        if (_items.Count > 0)
-        {
-            HistoryListBox.SelectedIndex = Math.Clamp(index, 0, _items.Count - 1);
         }
 
         _host.ShowActionToast(
             Loc.Get("Str_Settings_History_Status_Deleted"),
             Loc.Get("Str_Settings_History_Undo"),
-            () => store.Restore(removed));
+            () =>
+            {
+                _pendingSelectId = removed.Id;
+                store.Restore(removed);
+            });
     }
 }

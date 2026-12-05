@@ -264,7 +264,14 @@ public sealed record AppSettings
     public bool ShowTrayIcon { get; init; } = true;
     public bool AutoStart { get; init; }
     public bool HideOnDeactivate { get; init; } = true;
-    public bool PromptHistoryEnabled { get; init; } = true;
+    public string? PromptHistoryRetention { get; init; }
+
+    /// <summary>Legacy boolean toggle from v1.0.x; only read to seed <see cref="PromptHistoryRetention"/> and dropped on save.</summary>
+    public bool? PromptHistoryEnabled { get; init; }
+
+    [JsonIgnore]
+    public bool IsPromptHistoryEnabled => PromptHistoryRetentionModes.IsEnabled(PromptHistoryRetention);
+
     public string? ContextMenuTitle { get; init; }
     public string ThemeMode { get; init; } = AppThemeModes.System;
     public string Language { get; init; } = AppLanguageModes.System;
@@ -574,6 +581,46 @@ public static class NonInteractiveExitBehaviors
 
         return AlwaysHold;
     }
+}
+
+public static class PromptHistoryRetentionModes
+{
+    public const string Off = "off";
+    public const string Hours24 = "24h";
+    public const string Days7 = "7d";
+    public const string Days30 = "30d";
+    public const string Forever = "forever";
+    public const string Default = Forever;
+
+    public static string Normalize(string? value)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+        {
+            return Default;
+        }
+
+        return value.Trim().ToLowerInvariant() switch
+        {
+            Off => Off,
+            Hours24 => Hours24,
+            Days7 => Days7,
+            Days30 => Days30,
+            Forever => Forever,
+            _ => Default,
+        };
+    }
+
+    public static bool IsEnabled(string? value) =>
+        !string.Equals(Normalize(value), Off, StringComparison.Ordinal);
+
+    public static TimeSpan? GetMaxAge(string? value) =>
+        Normalize(value) switch
+        {
+            Hours24 => TimeSpan.FromHours(24),
+            Days7 => TimeSpan.FromDays(7),
+            Days30 => TimeSpan.FromDays(30),
+            _ => null,
+        };
 }
 
 public static class AppThemeModes

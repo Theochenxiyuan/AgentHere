@@ -24,7 +24,7 @@ public partial class PromptLauncherWindow
         ? HasUnsentManualText()
         : !string.IsNullOrWhiteSpace(_retainedDraft);
 
-    private bool IsHistoryEnabled => _settings.PromptHistoryEnabled;
+    private bool IsHistoryEnabled => _settings.IsPromptHistoryEnabled;
 
     private bool HasUnsentManualText() =>
         !string.IsNullOrWhiteSpace(PromptTextBox.Text) && !_promptTextIsRecalled && !_historyNavigator.IsBrowsing;
@@ -93,6 +93,7 @@ public partial class PromptLauncherWindow
         string? next;
         if (e.Key == Key.Up)
         {
+            _history.PruneExpired(_settings.PromptHistoryRetention);
             next = _historyNavigator.MoveOlder(PromptTextBox.Text, _history.Entries.Select(entry => entry.Prompt).ToArray());
             if (next is null)
             {
@@ -135,6 +136,11 @@ public partial class PromptLauncherWindow
 
     private void RebuildRecentPrompts()
     {
+        if (IsHistoryEnabled)
+        {
+            _history.PruneExpired(_settings.PromptHistoryRetention);
+        }
+
         var items = IsHistoryEnabled
             ? _history.Entries
                 .Take(PromptHistoryOperations.QuickListCount)
@@ -155,7 +161,7 @@ public partial class PromptLauncherWindow
             Id: entry.Id,
             FirstLine: entry.FirstLine,
             DirectoryName: PromptHistoryDisplay.FormatDirectoryName(entry),
-            RelativeTime: PromptHistoryDisplay.FormatRelativeTime(entry.LastUsedAt),
+            RelativeTime: PromptHistoryDisplay.FormatRelativeTime(entry.LaunchedAt),
             ToolTipText: toolTip,
             FailedVisibility: entry.LastLaunchFailed ? Visibility.Visible : Visibility.Collapsed);
     }

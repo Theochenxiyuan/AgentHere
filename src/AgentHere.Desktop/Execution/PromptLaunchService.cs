@@ -53,11 +53,12 @@ internal sealed class PromptLaunchService
         PromptLaunchResult result,
         string? error)
     {
-        if (_getConfig()?.Settings.PromptHistoryEnabled != true)
+        var settings = _getConfig()?.Settings;
+        if (settings?.IsPromptHistoryEnabled != true)
         {
             return;
         }
 
-        _history.Record(PromptHistoryEntry.FromLaunch(payload, target.DisplayName, isUnboundWorkspace, result, error));
+        _history.Record(PromptHistoryEntry.FromLaunch(payload, target.DisplayName, isUnboundWorkspace, result, error), settings.PromptHistoryRetention);
     }
 }

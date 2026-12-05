@@ -8,6 +8,4 @@ internal sealed record HistoryListItem(
     string DirectoryName,
     string TargetSummary,
     string RelativeTime,
-    string UseCountText,
-    Visibility UseCountVisibility,
     Visibility FailedVisibility);

@@ -111,6 +111,7 @@ public partial class SettingsWindow : Window, ISettingsPageHost
         _restoreMaximizedOnSourceInit = savedWindowState?.IsMaximized == true;
 
         HistoryPanel.Initialize(this, _promptHistory);
+        HistoryPanel.ApplyTheme(_themeManager.IsDark);
         AgentsPanel.Initialize(this);
         TemplatesPanel.Initialize(this);
         LauncherPanel.Initialize(this);
@@ -149,6 +150,7 @@ public partial class SettingsWindow : Window, ISettingsPageHost
 
     private void OnThemeChanged(bool isDark)
     {
+        HistoryPanel.ApplyTheme(isDark);
         _ = Dispatcher.BeginInvoke(DispatcherPriority.Render, () =>
         {
             ApplyDwmTitleBarTheme(isDark);
