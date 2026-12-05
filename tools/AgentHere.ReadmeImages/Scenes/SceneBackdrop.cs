@@ -12,19 +12,22 @@ internal static class SceneBackdrop
     {
         var root = new Grid();
         TextOptions.SetTextFormattingMode(root, TextFormattingMode.Ideal);
-        root.Children.Add(Layer(new LinearGradientBrush(
-            [
-                new GradientStop(Color.FromRgb(0x1D, 0x27, 0x45), 0),
-                new GradientStop(Color.FromRgb(0x12, 0x16, 0x24), 0.55),
-                new GradientStop(Color.FromRgb(0x0C, 0x0E, 0x16), 1),
-            ],
-            new Point(0, 0),
-            new Point(1, 1))));
+        root.Children.Add(Layer(CreateBaseBrush()));
         root.Children.Add(Layer(Glow(Color.FromArgb(0x70, 0x4F, 0x6B, 0xD8), new Point(0.18, 0.05), 0.75)));
         root.Children.Add(Layer(Glow(Color.FromArgb(0x38, 0xD9, 0x87, 0x57), new Point(0.95, 1.0), 0.6)));
         root.Children.Add(new Border { Padding = padding, Child = content });
         return root;
     }
+
+    /// <summary>The backdrop's base gradient, also used to fill the rounded corners of formats without alpha.</summary>
+    public static LinearGradientBrush CreateBaseBrush() => new(
+        [
+            new GradientStop(Color.FromRgb(0x1D, 0x27, 0x45), 0),
+            new GradientStop(Color.FromRgb(0x12, 0x16, 0x24), 0.55),
+            new GradientStop(Color.FromRgb(0x0C, 0x0E, 0x16), 1),
+        ],
+        new Point(0, 0),
+        new Point(1, 1));
 
     private static Border Layer(Brush brush) => new()
     {

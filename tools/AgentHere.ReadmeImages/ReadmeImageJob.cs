@@ -13,7 +13,11 @@ internal static class ReadmeImageJob
     private const double StaticRenderScale = 2d;
     private const double AnimatedRenderScale = 1.25d;
 
-    public static async Task<IReadOnlyList<string>> RunAsync(string outputDirectory)
+    // 1080 DIP wide scene rendered to a 1920 px wide video.
+    private const double VideoRenderScale = 1920d / 1080d;
+
+    /// <param name="videoOnly">Render only the shareable <c>hero-*.mp4</c> videos instead of the README images.</param>
+    public static async Task<IReadOnlyList<string>> RunAsync(string outputDirectory, bool videoOnly)
     {
         Directory.CreateDirectory(outputDirectory);
 
@@ -34,15 +38,32 @@ internal static class ReadmeImageJob
                 languages.ApplyMode(text.Language);
                 await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
 
-                var heroPath = Path.Combine(outputDirectory, $"hero-{text.FileSuffix}.webp");
                 var heroScene = HeroAnimationScene.Create(text, launchers);
-                await WebpAnimationEncoder.SaveAsync(
+                if (videoOnly)
+                {
+                    var videoPath = Path.Combine(outputDirectory, $"hero-{text.FileSuffix}.mp4");
+                    await AnimationEncoder.SaveAsync(
+                        heroScene.Root,
+                        HeroAnimationScene.TotalFrames,
+                        HeroAnimationScene.Fps,
+                        VideoRenderScale,
+                        heroScene.SetFrame,
+                        videoPath,
+                        AnimationFormat.Mp4,
+                        SceneBackdrop.CreateBaseBrush());
+                    written.Add(videoPath);
+                    continue;
+                }
+
+                var heroPath = Path.Combine(outputDirectory, $"hero-{text.FileSuffix}.webp");
+                await AnimationEncoder.SaveAsync(
                     heroScene.Root,
                     HeroAnimationScene.TotalFrames,
                     HeroAnimationScene.Fps,
                     AnimatedRenderScale,
                     heroScene.SetFrame,
-                    heroPath);
+                    heroPath,
+                    AnimationFormat.Webp);
                 written.Add(heroPath);
 
                 written.Add(SavePng(TemplatesScene.Create(text, launchers), outputDirectory, $"templates-{text.FileSuffix}.png"));

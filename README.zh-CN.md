@@ -141,12 +141,14 @@ powershell -ExecutionPolicy Bypass -File .\scripts\uninstall-explorer-integratio
 
 #### 6. 重新生成 README 示意图
 
-README 中的示意图由 `tools/AgentHere.ReadmeImages` 在后台离屏渲染（主图动图通过 `ffmpeg` 的 `libwebp_anim` 编码为 Animated WebP）：发射框使用真实的 WPF 界面与虚构的示例数据，资源管理器与右键菜单为仿制画面，不会读取本机文件或用户配置。修改发射框界面后可重新生成：
+README 中的示意图由 `tools/AgentHere.ReadmeImages` 在后台离屏渲染（主图动图通过 `ffmpeg` 的 `libwebp_anim` 编码为 Animated WebP）：发射框使用真实的 WPF 界面与虚构的示例数据，资源管理器、右键菜单与终端为仿制画面，不会读取本机文件或用户配置。修改发射框界面后可重新生成：
 
 ```powershell
 dotnet build tools\AgentHere.ReadmeImages\AgentHere.ReadmeImages.csproj --configuration Release
 .\tools\AgentHere.ReadmeImages\bin\Release\net10.0-windows10.0.19041.0\AgentHere.ReadmeImages.exe --out assets\readme
 ```
+
+如需分享用的 MP4 版主图动画（需要带 `libx264` 的 `ffmpeg`），加上 `--video` 并输出到 `assets\readme` 以外的目录，例如 `--out artifacts\readme-video --video`。
 
 #### 7. 打包正式安装程序（Self-Contained + Sparse MSIX + Inno Setup）
 

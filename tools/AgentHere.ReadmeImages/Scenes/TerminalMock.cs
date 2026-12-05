@@ -8,25 +8,25 @@ using System.Windows.Shapes;
 namespace AgentHere.ReadmeImages.Scenes;
 
 /// <summary>
-/// A simplified dark Windows Terminal window running a one-shot agent task, showing condensed progress steps,
-/// the agent's summary and the AgentHere shim's hold-on-exit line.
+/// A simplified dark Windows Terminal window running <c>pi --print</c>: an empty console while the agent works,
+/// then the agent's final reply and the AgentHere shim's hold-on-exit line.
 /// </summary>
 public sealed class TerminalMock : Grid
 {
     public const double WindowWidth = 640;
-    public const double WindowHeight = 262;
+    public const double WindowHeight = 238;
 
     private static readonly Brush TabStripBrush = MockIcons.SolidBrush(0x20, 0x20, 0x20);
     private static readonly Brush ConsoleBrush = MockIcons.SolidBrush(0x0C, 0x0C, 0x0C);
     private static readonly Brush WindowBorderBrush = MockIcons.SolidBrush(0x3D, 0x3D, 0x3D);
     private static readonly Brush TitleBrush = MockIcons.SolidBrush(0xF2, 0xF2, 0xF2);
     private static readonly Brush OutputBrush = MockIcons.SolidBrush(0xCC, 0xCC, 0xCC);
-    private static readonly Brush SummaryBrush = MockIcons.SolidBrush(0xF2, 0xF2, 0xF2);
     private static readonly Brush DarkGrayBrush = MockIcons.SolidBrush(0x76, 0x76, 0x76);
-    private static readonly Brush DoneBrush = MockIcons.SolidBrush(0x4E, 0xC9, 0x6B);
     private static readonly Brush CursorBrush = MockIcons.SolidBrush(0xCC, 0xCC, 0xCC);
 
-    private readonly List<OutputLine> _lines = [];
+    private readonly List<OutputLine> _replyLines = [];
+    private readonly OutputLine _separatorLine;
+    private readonly OutputLine _completionLine;
     private readonly OutputLine _promptLine;
 
     public TerminalMock(SceneText text)
@@ -56,18 +56,14 @@ public sealed class TerminalMock : Grid
         TextElement.SetFontFamily(output, new FontFamily("Cascadia Mono, Consolas, Microsoft YaHei UI"));
         TextElement.SetFontSize(output, 13);
 
-        foreach (var step in text.TerminalSteps)
+        foreach (var line in text.TerminalReply)
         {
-            AddLine(output, new OutputLine(step, OutputBrush, hasBullet: true));
+            _replyLines.Add(AddLine(output, line, OutputBrush));
         }
 
-        AddLine(output, new OutputLine(string.Empty, OutputBrush));
-        AddLine(output, new OutputLine(text.TerminalSummary, SummaryBrush));
-        AddLine(output, new OutputLine(string.Empty, OutputBrush));
-        AddLine(output, new OutputLine(text.TerminalCompletion, DarkGrayBrush));
-
-        _promptLine = new OutputLine(string.Empty, OutputBrush);
-        output.Children.Add(_promptLine.Build());
+        _separatorLine = AddLine(output, string.Empty, OutputBrush);
+        _completionLine = AddLine(output, text.TerminalCompletion, DarkGrayBrush);
+        _promptLine = AddLine(output, string.Empty, OutputBrush);
 
         var console = new Border { Background = ConsoleBrush, CornerRadius = new CornerRadius(0, 0, 7, 7), Child = output };
         SetRow(console, 1);
@@ -81,42 +77,36 @@ public sealed class TerminalMock : Grid
             Child = layout,
         });
 
-        SetOutput(0, runningStep: -1, cursorVisible: true);
+        SetOutput(replyVisible: false, completionVisible: false, cursorVisible: true);
     }
-
-    public int LineCount => _lines.Count;
-
-    public int StepCount => _lines.Count(line => line.HasBullet);
 
     /// <summary>
-    /// Shows the first <paramref name="visibleLines"/> output lines. <paramref name="runningStep"/> marks the step
-    /// still in progress (dimmed bullet); the text cursor follows the last printed character.
+    /// Shows the agent's reply and the shim's completion line. The text cursor follows the last printed character:
+    /// the shim writes its completion line without a trailing newline, so the cursor stays at its end.
     /// </summary>
-    public void SetOutput(int visibleLines, int runningStep, bool cursorVisible)
+    public void SetOutput(bool replyVisible, bool completionVisible, bool cursorVisible)
     {
-        var count = Math.Clamp(visibleLines, 0, _lines.Count);
-        for (var i = 0; i < _lines.Count; i++)
+        foreach (var line in _replyLines)
         {
-            var line = _lines[i];
-            line.Root.Visibility = i < count ? Visibility.Visible : Visibility.Collapsed;
-            line.Cursor.Visibility = Visibility.Hidden;
-            if (line.Bullet is not null)
-            {
-                line.Bullet.Foreground = i == runningStep ? DarkGrayBrush : DoneBrush;
-            }
+            line.SetVisible(replyVisible);
         }
 
-        // The shim writes its completion line without a trailing newline, so the cursor stays at its end.
-        var endsWithCompletion = count == _lines.Count;
-        _promptLine.Root.Visibility = endsWithCompletion ? Visibility.Collapsed : Visibility.Visible;
-        var cursorLine = endsWithCompletion ? _lines[^1] : _promptLine;
-        cursorLine.Cursor.Visibility = cursorVisible ? Visibility.Visible : Visibility.Hidden;
+        _separatorLine.SetVisible(completionVisible);
+        _completionLine.SetVisible(completionVisible);
+        _promptLine.SetVisible(!completionVisible);
+
+        var cursorLine = completionVisible ? _completionLine : _promptLine;
+        foreach (var line in _replyLines.Append(_separatorLine).Append(_completionLine).Append(_promptLine))
+        {
+            line.Cursor.Visibility = line == cursorLine && cursorVisible ? Visibility.Visible : Visibility.Hidden;
+        }
     }
 
-    private void AddLine(StackPanel output, OutputLine line)
+    private static OutputLine AddLine(StackPanel output, string text, Brush foreground)
     {
-        _lines.Add(line);
-        output.Children.Add(line.Build());
+        var line = new OutputLine(text, foreground);
+        output.Children.Add(line.Root);
+        return line;
     }
 
     private static Border CreateTabStrip()
@@ -180,25 +170,11 @@ public sealed class TerminalMock : Grid
         return panel;
     }
 
-    private sealed class OutputLine(string text, Brush foreground, bool hasBullet = false)
+    private sealed class OutputLine
     {
-        public bool HasBullet => hasBullet;
-
-        public StackPanel Root { get; private set; } = null!;
-
-        public TextBlock? Bullet { get; private set; }
-
-        public Rectangle Cursor { get; private set; } = null!;
-
-        public StackPanel Build()
+        public OutputLine(string text, Brush foreground)
         {
             Root = new StackPanel { Orientation = Orientation.Horizontal, Height = 21 };
-            if (HasBullet)
-            {
-                Bullet = new TextBlock { Text = "●", Margin = new Thickness(0, 0, 9, 0), VerticalAlignment = VerticalAlignment.Center };
-                Root.Children.Add(Bullet);
-            }
-
             if (text.Length > 0)
             {
                 Root.Children.Add(new TextBlock { Text = text, Foreground = foreground, VerticalAlignment = VerticalAlignment.Center });
@@ -214,7 +190,12 @@ public sealed class TerminalMock : Grid
                 Visibility = Visibility.Hidden,
             };
             Root.Children.Add(Cursor);
-            return Root;
         }
+
+        public StackPanel Root { get; }
+
+        public Rectangle Cursor { get; }
+
+        public void SetVisible(bool visible) => Root.Visibility = visible ? Visibility.Visible : Visibility.Collapsed;
     }
 }

@@ -16,6 +16,7 @@ public sealed class ExplorerMock : Grid
     public const double WindowWidth = 900;
     public const double WindowHeight = 600;
     public const double NavigationWidth = 200;
+    public const double RowHeight = 30;
     private static readonly double[] ColumnWidths = [290, 160, 140, 70];
 
     private static readonly Brush TabStripBrush = MockIcons.SolidBrush(0x1F, 0x1F, 0x1F);
@@ -33,6 +34,9 @@ public sealed class ExplorerMock : Grid
     private readonly List<Border> _rows = [];
     private readonly List<bool> _rowDefaultSelection = [];
     private readonly List<Border> _exportsRows = [];
+    private readonly List<Border> _createdRows = [];
+    private TextBlock _statusItems = null!;
+    private TextBlock _statusSelection = null!;
     private readonly List<UIElement> _workspaceLayer = [];
     private readonly List<UIElement> _exportsLayer = [];
 
@@ -132,6 +136,28 @@ public sealed class ExplorerMock : Grid
             _exportsRows[i].Opacity = eased;
             _exportsRows[i].RenderTransform = new TranslateTransform(0, (1 - eased) * 6);
         }
+    }
+
+    /// <summary>
+    /// Inserts the workspace rows the agent creates (they start out absent): the row opens up, pushing the rows
+    /// below it down, then fades in. <paramref name="progress"/> runs from 0 (absent) to 1 (fully shown).
+    /// </summary>
+    public void SetCreatedRowsReveal(double progress)
+    {
+        var p = Math.Clamp(progress, 0, 1);
+        var open = 1 - Math.Pow(1 - Math.Clamp(p / 0.6, 0, 1), 3);
+        var fade = Math.Clamp((p - 0.25) / 0.75, 0, 1);
+        foreach (var row in _createdRows)
+        {
+            row.Height = RowHeight * open;
+            row.Opacity = fade;
+        }
+    }
+
+    public void SetWorkspaceStatus(string items, string selection)
+    {
+        _statusItems.Text = items;
+        _statusSelection.Text = selection;
     }
 
     private static void SetLayerOpacity(UIElement element, double opacity)
@@ -310,6 +336,12 @@ public sealed class ExplorerMock : Grid
         foreach (var row in text.Rows)
         {
             var element = CreateFileRow(row);
+            if (row.IsCreatedByAgent)
+            {
+                element.ClipToBounds = true;
+                _createdRows.Add(element);
+            }
+
             _rows.Add(element);
             _rowDefaultSelection.Add(row.IsSelected);
             workspaceRows.Children.Add(element);
@@ -324,6 +356,7 @@ public sealed class ExplorerMock : Grid
         }
 
         list.Children.Add(Layered(workspaceRows, exportsRows));
+        SetCreatedRowsReveal(0);
         SetColumn(list, 2);
         body.Children.Add(list);
         return body;
@@ -331,7 +364,7 @@ public sealed class ExplorerMock : Grid
 
     private static Border CreateFileRow(ExplorerRow row) => CreateColumns(
         [row.Name, row.Modified, row.Type, row.Size],
-        height: 30,
+        height: RowHeight,
         iconFor: row,
         brushes: [PrimaryTextBrush, MutedTextBrush, MutedTextBrush, MutedTextBrush],
         background: row.IsSelected ? SelectedRowBrush : null);
@@ -469,11 +502,13 @@ public sealed class ExplorerMock : Grid
 
     private UIElement CreateStatusBar(SceneText text)
     {
+        _statusItems = Label(text.StatusItems, SecondaryTextBrush);
+        _statusSelection = Label(text.StatusSelection, SecondaryTextBrush);
         var bar = Layered(
             Row(
-                Label(text.StatusItems, SecondaryTextBrush),
+                _statusItems,
                 Label("|", MutedTextBrush, new Thickness(10, 0, 10, 0)),
-                Label(text.StatusSelection, SecondaryTextBrush)),
+                _statusSelection),
             Row(Label(text.ExportsStatusItems, SecondaryTextBrush)));
         bar.Margin = new Thickness(16, 0, 0, 0);
         bar.HorizontalAlignment = HorizontalAlignment.Left;

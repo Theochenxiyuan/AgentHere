@@ -20,6 +20,8 @@ internal sealed record LauncherPreviewHandle(FrameworkElement Root, PromptLaunch
 /// <summary>Builds real launcher cards filled with sample data, using the current UI language.</summary>
 internal sealed class LauncherPreviewFactory(ThemeManager theme, LanguageManager languages, PromptHistoryStore history)
 {
+    public const string HeroModelId = "deepseek-flash";
+
     private readonly List<PromptLauncherWindow> _windows = [];
 
     public FrameworkElement Create(LauncherPreviewState state) => CreateHandle(state).Root;
@@ -73,13 +75,13 @@ internal sealed class LauncherPreviewFactory(ThemeManager theme, LanguageManager
 
     private static IReadOnlyList<TargetProfile> CreateTargets(string language) =>
         DefaultConfigFactory.CreateBuiltInPresets(language)
-            .Select(target => target.Id == "claude"
+            .Select(target => target.Id == "pi"
                 ? target with
                 {
                     Models =
                     [
-                        new ModelOption { Id = "sonnet", Label = "Sonnet" },
-                        new ModelOption { Id = "opus", Label = "Opus" },
+                        new ModelOption { Id = HeroModelId },
+                        new ModelOption { Id = "deepseek-v4-pro" },
                     ],
                 }
                 : target)

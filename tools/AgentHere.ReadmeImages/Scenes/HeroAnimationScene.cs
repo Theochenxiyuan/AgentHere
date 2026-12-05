@@ -9,13 +9,13 @@ namespace AgentHere.ReadmeImages.Scenes;
 /// <summary>
 /// Animated hero scene showing the real AgentHere flow: right-clicking selected photos in a centered
 /// File Explorer window, clicking "Ask Agent Here", typing a prompt in the launcher that appears directly above
-/// the cursor, sending it as a one-shot Print task, watching the terminal report progress, and opening the
-/// exports folder to find the new files.
+/// the cursor, sending it to Pi as a one-shot Print task, watching the exports folder appear while the agent works
+/// and the terminal print its reply, then opening the new folder to find the converted files.
 /// </summary>
 internal sealed class HeroAnimationScene
 {
     public const int Fps = 24;
-    public const double DurationSeconds = 14.2;
+    public const double DurationSeconds = 13.2;
     public static int TotalFrames => (int)Math.Round(DurationSeconds * Fps);
 
     private const double SceneWidth = 1080;
@@ -40,43 +40,43 @@ internal sealed class HeroAnimationScene
     private const double LauncherOpenEnd = 2.18;
     private const double TypingStart = 2.28;
     private const double TypingEnd = 4.30;
-    private const double CursorToSendStart = 5.56;
-    private const double CursorToSendEnd = 5.98;
-    private const double SendClickTime = 6.06;
-    private const double LauncherCloseStart = 6.18;
-    private const double LauncherCloseEnd = 6.40;
+    private const double CursorToSendStart = 4.84;
+    private const double CursorToSendEnd = 5.26;
+    private const double SendClickTime = 5.34;
+    private const double LauncherCloseStart = 5.46;
+    private const double LauncherCloseEnd = 5.68;
 
-    private const double CursorToWatchStart = 6.36;
-    private const double CursorToWatchEnd = 6.96;
-    private const double TerminalOpenStart = 6.52;
-    private const double TerminalOpenEnd = 6.80;
-    private static readonly double[] TerminalStepTimes = [7.00, 7.58, 8.22, 8.52, 8.82];
-    private const double TerminalStepsDoneTime = 9.16;
-    private const double TerminalSummaryTime = 9.30;
-    private const double TerminalCompletionTime = 9.72;
-    private const double TerminalCloseStart = 10.92;
-    private const double TerminalCloseEnd = 11.12;
+    private const double CursorToWatchStart = 5.64;
+    private const double CursorToWatchEnd = 6.24;
+    private const double TerminalOpenStart = 5.80;
+    private const double TerminalOpenEnd = 6.08;
+    private const double ExportsFolderAppearStart = 6.90;
+    private const double ExportsFolderAppearEnd = 7.14;
+    private const double TerminalReplyTime = 7.90;
+    private const double TerminalCompletionTime = 8.14;
+    private const double TerminalCloseStart = 9.90;
+    private const double TerminalCloseEnd = 10.10;
 
-    private const double CursorToExportsStart = 11.00;
-    private const double CursorToExportsEnd = 11.52;
-    private const double ExportsFirstClickTime = 11.64;
-    private const double ExportsSecondClickTime = 11.82;
-    private const double NavigateStart = 11.88;
-    private const double NavigateEnd = 12.00;
-    private const double ExportsRevealStart = 11.96;
-    private const double ExportsRevealEnd = 12.44;
+    private const double CursorToExportsStart = 9.98;
+    private const double CursorToExportsEnd = 10.50;
+    private const double ExportsFirstClickTime = 10.62;
+    private const double ExportsSecondClickTime = 10.80;
+    private const double NavigateStart = 10.86;
+    private const double NavigateEnd = 10.98;
+    private const double ExportsRevealStart = 10.94;
+    private const double ExportsRevealEnd = 11.42;
 
-    private const double CursorReturnStart = 13.30;
-    private const double CursorReturnEnd = 14.00;
-    private const double LoopResetStart = 13.56;
-    private const double LoopResetEnd = 13.86;
-
+    private const double CursorReturnStart = 12.30;
+    private const double CursorReturnEnd = 13.00;
+    private const double LoopResetStart = 12.56;
+    private const double LoopResetEnd = 12.86;
     private static readonly Brush CaretBrush = MockIcons.SolidBrush(0xF0, 0xF0, 0xF0);
     private static readonly Brush RippleStrokeBrush = MockIcons.SolidBrush(0xE8, 0xF0, 0xFF);
     private static readonly Brush RippleFillBrush = MockIcons.SolidBrush(0x9E, 0xC4, 0xFF, 0x38);
 
     private readonly SceneText _text;
     private readonly FrameworkElement _root;
+    private readonly Canvas _canvas;
     private readonly ExplorerMock _explorer;
     private readonly ContextMenuMock _menu;
     private readonly ScaleTransform _menuScale;
@@ -97,7 +97,6 @@ internal sealed class HeroAnimationScene
     private readonly Point _sendButtonPoint;
     private readonly Point _cursorWatchPoint;
     private readonly Point _exportsRowPoint;
-    private readonly Rect[] _rowBounds;
     private readonly Rect _launcherBounds;
     private readonly Rect _terminalBounds;
     private readonly (double Time, Point Origin)[] _clicks;
@@ -116,18 +115,14 @@ internal sealed class HeroAnimationScene
         Place(canvas, _explorer, explorerLeft, ExplorerTop);
         PngRenderer.Layout(_root);
 
-        _rowBounds = new Rect[_explorer.RowCount];
-        for (var i = 0; i < _rowBounds.Length; i++)
-        {
-            var rowElement = _explorer.GetRow(i);
-            _rowBounds[i] = new Rect(rowElement.TranslatePoint(new Point(0, 0), canvas), rowElement.RenderSize);
-        }
-
-        var row = _rowBounds[text.RightClickedRowIndex];
+        _canvas = canvas;
+        var row = RowBounds(text.RightClickedRowIndex);
         _rightClickPoint = new Point(row.X + 120, row.Y + (row.Height / 2));
         _cursorRestPoint = new Point(_rightClickPoint.X + 210, _rightClickPoint.Y + 120);
-        var exportsRow = _rowBounds[ExportsRowIndex];
-        _exportsRowPoint = new Point(exportsRow.X + 70, exportsRow.Y + (exportsRow.Height / 2));
+
+        // The exports row has no height until the agent creates the folder; it then opens in place.
+        var exportsRow = RowBounds(ExportsRowIndex);
+        _exportsRowPoint = new Point(exportsRow.X + 70, exportsRow.Y + (ExplorerMock.RowHeight / 2));
 
         // The terminal opens over the lower right of Explorer, leaving the exports row in view.
         _terminal = new TerminalMock(text);
@@ -159,9 +154,9 @@ internal sealed class HeroAnimationScene
             SceneText.WorkspaceDirectory,
             SceneText.HeroSelectedPaths,
             text.HeroPrompt,
-            TargetId: "claude",
+            TargetId: "pi",
             LaunchModeId: "print",
-            ModelId: "sonnet",
+            ModelId: LauncherPreviewFactory.HeroModelId,
             text.Templates));
         PngRenderer.Layout(_launcherHandle.Root);
 
@@ -442,33 +437,13 @@ internal sealed class HeroAnimationScene
         _terminalScale.ScaleX = scale;
         _terminalScale.ScaleY = scale;
 
-        var visibleSteps = TerminalStepTimes.Count(stepTime => time >= stepTime);
-        var visibleLines = visibleSteps;
-        if (time >= TerminalSummaryTime)
-        {
-            visibleLines += 2;
-        }
-
-        if (time >= TerminalCompletionTime)
-        {
-            visibleLines += 2;
-        }
-
-        var runningStep = -1;
-        if (visibleSteps > 0)
-        {
-            var finishesAt = visibleSteps < TerminalStepTimes.Length
-                ? TerminalStepTimes[visibleSteps] - 0.12
-                : TerminalStepsDoneTime;
-            if (time < finishesAt)
-            {
-                runningStep = visibleSteps - 1;
-            }
-        }
-
-        // Windows Terminal blinks its cursor every 530 ms once output stops.
-        var cursorVisible = time < TerminalCompletionTime || ((int)((time - TerminalCompletionTime) / 0.53) % 2 == 0);
-        _terminal.SetOutput(visibleLines, runningStep, cursorVisible);
+        // pi --print stays silent while the agent works and writes its whole reply once the task finishes.
+        // Windows Terminal blinks its cursor every 530 ms while focused.
+        var cursorVisible = (int)((time - TerminalOpenEnd) / 0.53) % 2 == 0 || time < TerminalOpenEnd;
+        _terminal.SetOutput(
+            replyVisible: time >= TerminalReplyTime,
+            completionVisible: time >= TerminalCompletionTime,
+            cursorVisible);
     }
 
     private Point UpdateCursor(double time)
@@ -548,8 +523,25 @@ internal sealed class HeroAnimationScene
         _explorer.SetFolderBlend(exportsAmount);
         _explorer.SetExportsRowsReveal(Math.Clamp((time - ExportsRevealStart) / (ExportsRevealEnd - ExportsRevealStart), 0, 1));
 
+        // The loop reset starts while the exports folder is showing, so removing the created row there is unseen.
+        var folderCreated = time >= ExportsFolderAppearStart && time < LoopResetStart;
+        _explorer.SetCreatedRowsReveal(folderCreated
+            ? Math.Clamp((time - ExportsFolderAppearStart) / (ExportsFolderAppearEnd - ExportsFolderAppearStart), 0, 1)
+            : 0);
+
         int? selectedRow = time >= ExportsFirstClickTime && time < LoopResetStart ? ExportsRowIndex : null;
+        _explorer.SetWorkspaceStatus(
+            folderCreated ? _text.StatusItemsWithExports : _text.StatusItems,
+            selectedRow is null ? _text.StatusSelection : _text.StatusSingleSelection);
+
+        _root.UpdateLayout();
         _explorer.SetRowState(selectedRow, HoveredRow(time, cursor));
+    }
+
+    private Rect RowBounds(int index)
+    {
+        var row = _explorer.GetRow(index);
+        return new Rect(row.TranslatePoint(new Point(0, 0), _canvas), row.RenderSize);
     }
 
     private int? HoveredRow(double time, Point cursor)
@@ -566,9 +558,10 @@ internal sealed class HeroAnimationScene
             return null;
         }
 
-        for (var i = 0; i < _rowBounds.Length; i++)
+        for (var i = 0; i < _explorer.RowCount; i++)
         {
-            if (_rowBounds[i].Contains(cursor))
+            var bounds = RowBounds(i);
+            if (bounds.Height > 0 && bounds.Contains(cursor))
             {
                 return i;
             }
