@@ -26,14 +26,24 @@
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
                 <TextBlock x:Name="StatusToastText"
                            Grid.Column="0"
                            FontSize="12"
                            TextWrapping="Wrap"
                            VerticalAlignment="Center" />
-                <Button x:Name="StatusToastDismissButton"
+                <Button x:Name="StatusToastActionButton"
                         Grid.Column="1"
+                        Style="{StaticResource SecondaryButtonStyle}"
+                        Padding="10,3"
+                        FontSize="12"
+                        Margin="12,-2,0,-2"
+                        VerticalAlignment="Center"
+                        Visibility="Collapsed"
+                        Click="OnStatusToastActionClick" />
+                <Button x:Name="StatusToastDismissButton"
+                        Grid.Column="2"
                         Style="{StaticResource CapsuleCloseButtonStyle}"
                         Content="✕"
                         Margin="8,0,-2,0"

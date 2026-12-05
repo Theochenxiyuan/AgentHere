@@ -32,22 +32,24 @@ public sealed class LaunchArgumentsTests
     }
 
     [Theory]
-    [InlineData("--open-settings", 0)]
-    [InlineData("--OPEN-SETTINGS", 0)]
-    [InlineData("--open-settings=agents", 0)]
-    [InlineData("--open-settings=templates", 1)]
-    [InlineData("--open-settings=activation", 2)]
-    [InlineData("--open-settings=launcher", 2)]
-    [InlineData("--open-settings=terminal", 3)]
-    [InlineData("--open-settings=appearance", 4)]
-    [InlineData("--open-settings=general", 5)]
-    [InlineData("--open-settings=about", 5)]
-    [InlineData("--open-settings=data", 5)]
-    [InlineData("--open-settings=explorer", 5)]
-    [InlineData("--OPEN-SETTINGS=  Activation  ", 2)]
-    [InlineData("--open-settings=EXPLORER", 5)]
-    [InlineData("--open-settings=unknown-section", 0)]
-    [InlineData("--open-settings=", 0)]
+    [InlineData("--open-settings", 1)]
+    [InlineData("--OPEN-SETTINGS", 1)]
+    [InlineData("--open-settings=history", 0)]
+    [InlineData("--open-settings=HISTORY", 0)]
+    [InlineData("--open-settings=agents", 1)]
+    [InlineData("--open-settings=templates", 2)]
+    [InlineData("--open-settings=activation", 3)]
+    [InlineData("--open-settings=launcher", 3)]
+    [InlineData("--open-settings=terminal", 4)]
+    [InlineData("--open-settings=appearance", 5)]
+    [InlineData("--open-settings=general", 6)]
+    [InlineData("--open-settings=about", 6)]
+    [InlineData("--open-settings=data", 6)]
+    [InlineData("--open-settings=explorer", 6)]
+    [InlineData("--OPEN-SETTINGS=  Activation  ", 3)]
+    [InlineData("--open-settings=EXPLORER", 6)]
+    [InlineData("--open-settings=unknown-section", 1)]
+    [InlineData("--open-settings=", 1)]
     public void Parse_OpenSettingsFlag_MapsAllSupportedSectionsAndFallback(string arg, int expectedTab)
     {
         var parsed = LaunchArguments.Parse([arg]);
@@ -61,7 +63,7 @@ public sealed class LaunchArgumentsTests
     {
         var parsed = LaunchArguments.Parse(["--open-settings=terminal", "--open-settings=general"]);
 
-        Assert.Equal(3, parsed.OpenSettingsTabIndex);
+        Assert.Equal(4, parsed.OpenSettingsTabIndex);
     }
 
     [Theory]
@@ -187,7 +189,7 @@ public sealed class LaunchArgumentsTests
         ]);
 
         Assert.True(parsed.StartInBackground);
-        Assert.Equal(5, parsed.OpenSettingsTabIndex);
+        Assert.Equal(6, parsed.OpenSettingsTabIndex);
         Assert.Equal(@"C:\Users\demo\AppData\Local\Temp\repair.json", parsed.ExplorerRepairResultPath);
         Assert.Null(parsed.DirectDirectory);
     }

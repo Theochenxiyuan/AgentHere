@@ -1,0 +1,122 @@
+<UserControl x:Class="AgentHere.Desktop.UI.Launcher.Controls.RecentPromptsPanel"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <StackPanel Width="360">
+        <ScrollViewer x:Name="RecentItemsScrollViewer"
+                      MaxHeight="330"
+                      VerticalScrollBarVisibility="Auto"
+                      HorizontalScrollBarVisibility="Disabled">
+            <ItemsControl x:Name="RecentItems">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <Button Style="{StaticResource PopupMenuItemButtonStyle}"
+                                Tag="{Binding Id}"
+                                ToolTip="{Binding ToolTipText}"
+                                Click="OnRecentItemClick">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Grid.Column="0">
+                                    <TextBlock Text="{Binding FirstLine}"
+                                               Foreground="{DynamicResource TextPrimary}"
+                                               TextTrimming="CharacterEllipsis" />
+                                    <StackPanel Orientation="Horizontal" Margin="0,2,0,0">
+                                        <TextBlock Text="{Binding DirectoryName}"
+                                                   Foreground="{DynamicResource TextMuted}"
+                                                   FontSize="10.5"
+                                                   MaxWidth="210"
+                                                   TextTrimming="CharacterEllipsis"
+                                                   VerticalAlignment="Center" />
+                                        <Border Background="{DynamicResource DangerBg}"
+                                                BorderBrush="{DynamicResource DangerBorder}"
+                                                BorderThickness="1"
+                                                CornerRadius="4"
+                                                Padding="4,0"
+                                                Margin="6,0,0,0"
+                                                VerticalAlignment="Center"
+                                                Visibility="{Binding FailedVisibility}">
+                                            <TextBlock Text="{DynamicResource Str_History_LaunchFailedBadge}"
+                                                       Foreground="{DynamicResource DangerFg}"
+                                                       FontSize="10" />
+                                        </Border>
+                                    </StackPanel>
+                                </StackPanel>
+                                <TextBlock Grid.Column="1"
+                                           Text="{Binding RelativeTime}"
+                                           Foreground="{DynamicResource TextMuted}"
+                                           FontSize="10.5"
+                                           Margin="12,1,2,0"
+                                           VerticalAlignment="Top" />
+                            </Grid>
+                        </Button>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </ScrollViewer>
+
+        <StackPanel x:Name="EmptyStatePanel"
+                    Margin="10,9,10,7"
+                    Visibility="Collapsed">
+            <TextBlock x:Name="EmptyStateText"
+                       Foreground="{DynamicResource TextSecondary}"
+                       FontSize="12"
+                       TextWrapping="Wrap" />
+            <Button x:Name="EnableHistoryButton"
+                    Style="{StaticResource SecondaryButtonStyle}"
+                    Content="{DynamicResource Str_Launcher_Recent_Enable}"
+                    Padding="10,4"
+                    FontSize="12"
+                    Margin="0,8,0,0"
+                    HorizontalAlignment="Left"
+                    Focusable="False"
+                    Click="OnEnableHistoryClick" />
+        </StackPanel>
+
+        <Border x:Name="ReplaceConfirmBar"
+                Margin="2,4,2,2"
+                Padding="10,6,6,6"
+                CornerRadius="6"
+                Background="{DynamicResource BgElevated}"
+                BorderBrush="{DynamicResource BorderSubtle}"
+                BorderThickness="1"
+                Visibility="Collapsed">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <TextBlock Grid.Column="0"
+                           Text="{DynamicResource Str_Launcher_Recent_ReplaceConfirm}"
+                           Foreground="{DynamicResource TextPrimary}"
+                           FontSize="12"
+                           TextWrapping="Wrap"
+                           VerticalAlignment="Center" />
+                <StackPanel Grid.Column="1" Orientation="Horizontal" Margin="10,0,0,0">
+                    <Button Style="{StaticResource PrimaryButtonStyle}"
+                            Content="{DynamicResource Str_Launcher_Recent_Replace}"
+                            Padding="10,3.5"
+                            FontSize="12"
+                            Focusable="False"
+                            Click="OnReplaceConfirmClick" />
+                    <Button Style="{StaticResource SecondaryButtonStyle}"
+                            Content="{DynamicResource Str_Settings_Btn_Cancel}"
+                            Padding="10,3.5"
+                            FontSize="12"
+                            Margin="6,0,0,0"
+                            Focusable="False"
+                            Click="OnReplaceCancelClick" />
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <Border Height="1"
+                Background="{DynamicResource DividerBrush}"
+                Margin="6,4" />
+        <Button Style="{StaticResource PopupMenuItemButtonStyle}"
+                Click="OnViewAllClick">
+            <TextBlock Text="{DynamicResource Str_Launcher_Recent_ViewAll}" />
+        </Button>
+    </StackPanel>
+</UserControl>

@@ -15,6 +15,7 @@ public partial class PromptLauncherWindow
         PlaceholderText.Visibility = string.IsNullOrEmpty(PromptTextBox.Text)
             ? Visibility.Visible
             : Visibility.Collapsed;
+        OnPromptTextEditedForHistory();
         TemplateSuggestions.UpdateSuggestions(PromptTextBox.Text, _templates);
         BottomBar.UpdateActionButtons();
     }
@@ -43,6 +44,12 @@ public partial class PromptLauncherWindow
                 e.Handled = true;
                 return;
             }
+        }
+
+        if (TryHandleHistoryKey(e))
+        {
+            e.Handled = true;
+            return;
         }
 
         if (e.Key == Key.Enter)

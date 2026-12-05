@@ -12,6 +12,7 @@ public partial class TrayContextMenuWindow : Window
     private readonly UiScaleManager _uiScaleManager;
     private readonly Action? _onActivateQuickLaunch;
     private readonly Action _onOpenSettings;
+    private readonly Action _onOpenHistory;
     private readonly Action _onExit;
     private bool _suppressDeactivateHide;
 
@@ -19,6 +20,7 @@ public partial class TrayContextMenuWindow : Window
         ThemeManager themeManager,
         UiScaleManager uiScaleManager,
         Action onOpenSettings,
+        Action onOpenHistory,
         Action onExit,
         Action? onActivateQuickLaunch = null)
     {
@@ -26,6 +28,7 @@ public partial class TrayContextMenuWindow : Window
         _uiScaleManager = uiScaleManager;
         _onActivateQuickLaunch = onActivateQuickLaunch;
         _onOpenSettings = onOpenSettings;
+        _onOpenHistory = onOpenHistory;
         _onExit = onExit;
 
         InitializeComponent();
@@ -141,6 +144,12 @@ public partial class TrayContextMenuWindow : Window
     {
         HideMenu();
         _onActivateQuickLaunch?.Invoke();
+    }
+
+    private void OnHistoryClick(object sender, RoutedEventArgs e)
+    {
+        HideMenu();
+        _onOpenHistory();
     }
 
     private void OnSettingsClick(object sender, RoutedEventArgs e)

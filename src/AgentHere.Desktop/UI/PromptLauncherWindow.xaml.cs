@@ -24,12 +24,14 @@ public partial class PromptLauncherWindow : Window
 {
     private readonly ThemeManager _themeManager;
     private readonly LanguageManager _languageManager;
-    private readonly Func<TargetProfile, InvocationPayload, Task> _onLaunch;
+    private readonly PromptHistoryStore _history;
+    private readonly Func<TargetProfile, InvocationPayload, bool, Task> _onLaunch;
     private readonly Action<LauncherEntryKind, string> _onTargetChanged;
     private readonly Action<string, string?> _onModelChanged;
     private readonly Action<string, string?> _onLaunchModeChanged;
     private readonly Action<string>? _onWorkingDirectoryChanged;
     private readonly Action _onOpenSettings;
+    private readonly Action _onOpenHistory;
     private readonly Action _onExitApp;
     private readonly LauncherPopupCoordinator _popupCoordinator = new();
 
@@ -52,22 +54,26 @@ public partial class PromptLauncherWindow : Window
     internal PromptLauncherWindow(
         ThemeManager themeManager,
         LanguageManager languageManager,
-        Func<TargetProfile, InvocationPayload, Task> onLaunch,
+        PromptHistoryStore history,
+        Func<TargetProfile, InvocationPayload, bool, Task> onLaunch,
         Action<LauncherEntryKind, string> onTargetChanged,
         Action<string, string?> onModelChanged,
         Action<string, string?> onLaunchModeChanged,
         Action<string>? onWorkingDirectoryChanged,
         Action onOpenSettings,
+        Action onOpenHistory,
         Action onExitApp)
     {
         _themeManager = themeManager;
         _languageManager = languageManager;
+        _history = history;
         _onLaunch = onLaunch;
         _onTargetChanged = onTargetChanged;
         _onModelChanged = onModelChanged;
         _onLaunchModeChanged = onLaunchModeChanged;
         _onWorkingDirectoryChanged = onWorkingDirectoryChanged;
         _onOpenSettings = onOpenSettings;
+        _onOpenHistory = onOpenHistory;
         _onExitApp = onExitApp;
 
         InitializeComponent();
@@ -79,6 +85,10 @@ public partial class PromptLauncherWindow : Window
         HeaderBar.FolderSelected += SwitchWorkingDirectory;
         HeaderBar.BrowseFolderRequested += OnBrowseFolderRequested;
         HeaderBar.OpenSettingsRequested += OnOpenSettingsRequested;
+        HeaderBar.OpenHistoryRequested += OnOpenHistoryRequested;
+        HeaderBar.BeforeRecentPromptsOpen += RebuildRecentPrompts;
+        HeaderBar.RecentPromptSelected += OnRecentPromptSelected;
+        HeaderBar.RecentPromptReplaceConfirmed += OnRecentPromptReplaceConfirmed;
         HeaderBar.ExitAppRequested += OnExitAppRequested;
         HeaderBar.CloseRequested += HideLauncher;
         HeaderBar.FocusPromptRequested += FocusPromptInput;
@@ -101,10 +111,12 @@ public partial class PromptLauncherWindow : Window
         ApplyThemeEffects(_themeManager.IsDark);
         _themeManager.ThemeChanged += OnThemeChanged;
         _languageManager.LanguageChanged += OnLanguageChanged;
+        _history.Changed += OnHistoryChanged;
         Closed += (_, _) =>
         {
             _themeManager.ThemeChanged -= OnThemeChanged;
             _languageManager.LanguageChanged -= OnLanguageChanged;
+            _history.Changed -= OnHistoryChanged;
         };
     }
 
@@ -331,8 +343,10 @@ public partial class PromptLauncherWindow : Window
         UpdateFolderHeaderDisplay();
         CapsulesBar.ResetFromPaths(cwd, selectedPaths);
 
-        PromptTextBox.Text = string.Empty;
-        PlaceholderText.Visibility = Visibility.Visible;
+        SetPromptText(string.Empty, isRecalled: false);
+        ResetHistoryBrowsing();
+        RestoreRetainedDraft();
+        PlaceholderText.Visibility = string.IsNullOrEmpty(PromptTextBox.Text) ? Visibility.Visible : Visibility.Collapsed;
         CloseAllPopups();
         TemplateSuggestions.Close();
         HideStatusBanner();
@@ -471,20 +485,21 @@ public partial class PromptLauncherWindow : Window
             CliLaunchModeId: activeLaunchMode?.Id,
             SelectedText: CapsulesBar.GetSelectedText());
 
+        var isUnboundWorkspace = _isUnboundWorkspace;
         HideLauncher();
-        _ = ExecuteLaunchAsync(target, payload);
+        _ = ExecuteLaunchAsync(target, payload, isUnboundWorkspace);
     }
 
-    private async Task ExecuteLaunchAsync(TargetProfile target, InvocationPayload payload)
+    private async Task ExecuteLaunchAsync(TargetProfile target, InvocationPayload payload, bool isUnboundWorkspace)
     {
         try
         {
-            await _onLaunch(target, payload);
+            await _onLaunch(target, payload, isUnboundWorkspace);
         }
         catch (Exception exception)
         {
-            _ = Dispatcher.InvokeAsync(() =>
-                ShowError(Loc.Format("Str_Launcher_LaunchFailed", target.DisplayName, exception.Message)));
+            var message = Loc.Format("Str_Launcher_LaunchFailed", target.DisplayName, exception.Message);
+            _ = Dispatcher.InvokeAsync(() => RestoreAfterFailedLaunch(target, payload, isUnboundWorkspace, message));
         }
     }
 

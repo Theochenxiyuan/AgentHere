@@ -1,0 +1,17 @@
+namespace AgentHere.Core.Activation;
+
+/// <summary>Settings window tab indexes, in sidebar order.</summary>
+public static class SettingsSections
+{
+    public const int History = 0;
+    public const int Agents = 1;
+    public const int Templates = 2;
+    public const int Activation = 3;
+    public const int Terminal = 4;
+    public const int Appearance = 5;
+    public const int General = 6;
+
+    public const int Last = General;
+
+    public static int Clamp(int index) => Math.Clamp(index, History, Last);
+}

@@ -20,12 +20,17 @@ public partial class LauncherHeaderBar : System.Windows.Controls.UserControl
     private readonly ObservableCollection<FolderOptionItem> _folderOptions = [];
     private LauncherPopupCoordinator.PopupHandle? _folderPopup;
     private LauncherPopupCoordinator.PopupHandle? _settingsPopup;
+    private LauncherPopupCoordinator.PopupHandle? _recentPromptsPopup;
 
     public LauncherHeaderBar()
     {
         InitializeComponent();
         FolderDropdownItems.ItemsSource = _folderOptions;
-        SettingsDropdownPopup.CustomPopupPlacementCallback = PlaceSettingsPopupRightAligned;
+        SettingsDropdownPopup.CustomPopupPlacementCallback = PlacePopupRightAligned;
+        RecentPromptsPopup.CustomPopupPlacementCallback = PlacePopupRightAligned;
+        RecentPromptsContent.ItemSelected += id => RecentPromptSelected?.Invoke(id);
+        RecentPromptsContent.ReplaceConfirmed += id => RecentPromptReplaceConfirmed?.Invoke(id);
+        RecentPromptsContent.ViewAllRequested += OnViewAllHistoryRequested;
     }
 
     internal event Action? HeaderDragRequested;
@@ -33,6 +38,10 @@ public partial class LauncherHeaderBar : System.Windows.Controls.UserControl
     internal event Action<string>? FolderSelected;
     internal event Action? BrowseFolderRequested;
     internal event Action? OpenSettingsRequested;
+    internal event Action? OpenHistoryRequested;
+    internal event Action? BeforeRecentPromptsOpen;
+    internal event Action<string>? RecentPromptSelected;
+    internal event Action<string>? RecentPromptReplaceConfirmed;
     internal event Action? ExitAppRequested;
     internal event Action? CloseRequested;
     internal event Action? FocusPromptRequested;
@@ -41,7 +50,17 @@ public partial class LauncherHeaderBar : System.Windows.Controls.UserControl
     {
         _folderPopup = popupCoordinator.Register(FolderDropdownPopup, FolderPopupShadowEffect);
         _settingsPopup = popupCoordinator.Register(SettingsDropdownPopup, SettingsPopupShadowEffect);
+        _recentPromptsPopup = popupCoordinator.Register(RecentPromptsPopup, RecentPromptsPopupShadowEffect);
     }
+
+    internal bool IsRecentPromptsOpen => _recentPromptsPopup?.IsOpen == true;
+
+    internal void RebuildRecentPrompts(IReadOnlyList<RecentPromptItem> items, bool historyEnabled) =>
+        RecentPromptsContent.SetItems(items, historyEnabled);
+
+    internal void ShowRecentPromptReplaceConfirm(string id) => RecentPromptsContent.ShowReplaceConfirm(id);
+
+    internal void CloseRecentPrompts() => _recentPromptsPopup?.Close();
 
     internal void UpdateFolderPathMaxWidth(double maxWidth)
     {
@@ -139,7 +158,7 @@ public partial class LauncherHeaderBar : System.Windows.Controls.UserControl
         return string.IsNullOrWhiteSpace(name) ? path : name;
     }
 
-    private static CustomPopupPlacement[] PlaceSettingsPopupRightAligned(
+    private static CustomPopupPlacement[] PlacePopupRightAligned(
         System.Windows.Size popupSize,
         System.Windows.Size targetSize,
         System.Windows.Point offset)
@@ -189,6 +208,29 @@ public partial class LauncherHeaderBar : System.Windows.Controls.UserControl
     {
         _folderPopup?.Close();
         BrowseFolderRequested?.Invoke();
+    }
+
+    private void OnRecentPromptsButtonClick(object sender, RoutedEventArgs e)
+    {
+        _recentPromptsPopup?.Toggle(beforeOpen: () => BeforeRecentPromptsOpen?.Invoke());
+    }
+
+    private void OnRecentPromptsPopupClosed(object? sender, EventArgs e)
+    {
+        RecentPromptsContent.HideReplaceConfirm();
+        _recentPromptsPopup?.NotifyClosed();
+    }
+
+    private void OnViewAllHistoryRequested()
+    {
+        _recentPromptsPopup?.Close();
+        OpenHistoryRequested?.Invoke();
+    }
+
+    private void OnHistoryMenuClick(object sender, RoutedEventArgs e)
+    {
+        _settingsPopup?.Close();
+        OpenHistoryRequested?.Invoke();
     }
 
     private void OnSettingsMenuButtonClick(object sender, RoutedEventArgs e)

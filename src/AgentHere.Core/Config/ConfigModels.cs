@@ -264,6 +264,7 @@ public sealed record AppSettings
     public bool ShowTrayIcon { get; init; } = true;
     public bool AutoStart { get; init; }
     public bool HideOnDeactivate { get; init; } = true;
+    public bool PromptHistoryEnabled { get; init; } = true;
     public string? ContextMenuTitle { get; init; }
     public string ThemeMode { get; init; } = AppThemeModes.System;
     public string Language { get; init; } = AppLanguageModes.System;

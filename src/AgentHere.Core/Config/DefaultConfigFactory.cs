@@ -346,6 +346,7 @@ public static class DefaultConfigFactory
         ShowTrayIcon = true,
         AutoStart = false,
         HideOnDeactivate = true,
+        PromptHistoryEnabled = true,
         ThemeMode = AppThemeModes.System,
         Language = AppLanguageModes.System,
         ContextMenuPlacementMode = LauncherPlacementModes.AnchorCenter,

@@ -1,6 +1,7 @@
 <UserControl x:Class="AgentHere.Desktop.UI.Settings.Pages.TemplatesPage"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ui="clr-namespace:AgentHere.Desktop.UI">
     <Grid>
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
@@ -107,6 +108,7 @@
                                 Content="{DynamicResource Str_Settings_Btn_MoveUp}"
                                 Padding="10,5"
                                 ToolTip="{DynamicResource Str_Settings_Templates_MoveUpToolTip}"
+                                ui:ClickGuard.AllowRapidClicks="True"
                                 Click="OnMoveTemplateUpClick" />
                         <Button x:Name="MoveTemplateDownButton"
                                 Style="{StaticResource SecondaryButtonStyle}"
@@ -114,6 +116,7 @@
                                 Padding="10,5"
                                 Margin="6,0,0,0"
                                 ToolTip="{DynamicResource Str_Settings_Templates_MoveDownToolTip}"
+                                ui:ClickGuard.AllowRapidClicks="True"
                                 Click="OnMoveTemplateDownClick" />
                     </StackPanel>
                     <Button x:Name="DeleteTemplateButton"

@@ -4,6 +4,7 @@ using System.Windows;
 using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Threading;
+using AgentHere.Core.Activation;
 using AgentHere.Core.Config;
 using AgentHere.Core.Diagnostics;
 using AgentHere.Core.Execution;
@@ -40,6 +41,7 @@ public partial class SettingsWindow : Window, ISettingsPageHost
     private readonly Action _onRequestShutdownForRepair;
     private readonly Func<HotkeyRegistrationResult> _onGetHotkeyStatus;
     private readonly Action<bool> _onSetHotkeyPaused;
+    private readonly PromptHistoryBindings _promptHistory;
 
     private string? _lastTargetId;
     private string? _lastQuickLaunchTargetId;
@@ -67,7 +69,8 @@ public partial class SettingsWindow : Window, ISettingsPageHost
         Action onRequestShutdownForRepair,
         Func<HotkeyRegistrationResult> onGetHotkeyStatus,
         Action<bool> onSetHotkeyPaused,
-        int initialTabIndex = 0,
+        PromptHistoryBindings promptHistory,
+        int initialTabIndex = SettingsSections.Agents,
         ExplorerIntegrationRepairResult? initialExplorerRepairResult = null)
     {
         _configDirectory = configDirectory;
@@ -86,6 +89,7 @@ public partial class SettingsWindow : Window, ISettingsPageHost
         _onRequestShutdownForRepair = onRequestShutdownForRepair;
         _onGetHotkeyStatus = onGetHotkeyStatus;
         _onSetHotkeyPaused = onSetHotkeyPaused;
+        _promptHistory = promptHistory;
 
         InitializeComponent();
         Icon = AppIconFactory.CreateWpfIcon(32);
@@ -106,6 +110,7 @@ public partial class SettingsWindow : Window, ISettingsPageHost
             _baseWindowSize.Height * _appliedUiScale);
         _restoreMaximizedOnSourceInit = savedWindowState?.IsMaximized == true;
 
+        HistoryPanel.Initialize(this, _promptHistory);
         AgentsPanel.Initialize(this);
         TemplatesPanel.Initialize(this);
         LauncherPanel.Initialize(this);
@@ -122,14 +127,14 @@ public partial class SettingsWindow : Window, ISettingsPageHost
 
         UpdateModalShadow(_themeManager.IsDark);
         LoadSnapshotIntoUi(initialConfig);
-        SelectTab(Math.Clamp(initialTabIndex, 0, 5));
+        SelectTab(SettingsSections.Clamp(initialTabIndex));
         if (initialExplorerRepairResult is not null)
         {
             GeneralPanel.ShowExplorerRepairResultToast(initialExplorerRepairResult);
         }
     }
 
-    internal void SelectSection(int index) => SelectTab(Math.Clamp(index, 0, 5));
+    internal void SelectSection(int index) => SelectTab(SettingsSections.Clamp(index));
 
     protected override void OnSourceInitialized(EventArgs e)
     {
@@ -160,6 +165,7 @@ public partial class SettingsWindow : Window, ISettingsPageHost
 
     private void OnLanguageChanged(string effectiveLanguage)
     {
+        HistoryPanel.RefreshLocalizedText();
         AgentsPanel.RefreshLocalizedText(effectiveLanguage);
         ModelSyncModalOverlay.RefreshLocalizedText();
         TemplatesPanel.RefreshLocalizedText();
@@ -180,6 +186,7 @@ public partial class SettingsWindow : Window, ISettingsPageHost
         _onSetHotkeyPaused(false);
         AgentsPanel.CancelModelSync();
         GeneralPanel.OnWindowClosed();
+        HistoryPanel.Detach();
         StatusToastHost.StopTimer();
         ModelSyncModalOverlay.Closed -= OnModelSyncPickerClosed;
         _themeManager.ThemeChanged -= OnThemeChanged;
@@ -209,6 +216,7 @@ public partial class SettingsWindow : Window, ISettingsPageHost
 
         // AgentsPanel must load first so LauncherPanel sees the current enabled presets when populating agent dropdowns.
         AgentsPanel.Load(snapshot);
+        HistoryPanel.Load(snapshot);
         TemplatesPanel.Load(snapshot);
         LauncherPanel.Load(snapshot);
         TerminalPanel.Load(snapshot);
@@ -220,19 +228,26 @@ public partial class SettingsWindow : Window, ISettingsPageHost
     {
         _activeTabIndex = index;
 
-        AgentsPanel.Visibility = index == 0 ? Visibility.Visible : Visibility.Collapsed;
-        TemplatesPanel.Visibility = index == 1 ? Visibility.Visible : Visibility.Collapsed;
-        LauncherPanel.Visibility = index == 2 ? Visibility.Visible : Visibility.Collapsed;
-        TerminalPanel.Visibility = index == 3 ? Visibility.Visible : Visibility.Collapsed;
-        AppearancePanel.Visibility = index == 4 ? Visibility.Visible : Visibility.Collapsed;
-        GeneralPanel.Visibility = index == 5 ? Visibility.Visible : Visibility.Collapsed;
+        HistoryPanel.Visibility = index == SettingsSections.History ? Visibility.Visible : Visibility.Collapsed;
+        AgentsPanel.Visibility = index == SettingsSections.Agents ? Visibility.Visible : Visibility.Collapsed;
+        TemplatesPanel.Visibility = index == SettingsSections.Templates ? Visibility.Visible : Visibility.Collapsed;
+        LauncherPanel.Visibility = index == SettingsSections.Activation ? Visibility.Visible : Visibility.Collapsed;
+        TerminalPanel.Visibility = index == SettingsSections.Terminal ? Visibility.Visible : Visibility.Collapsed;
+        AppearancePanel.Visibility = index == SettingsSections.Appearance ? Visibility.Visible : Visibility.Collapsed;
+        GeneralPanel.Visibility = index == SettingsSections.General ? Visibility.Visible : Visibility.Collapsed;
 
-        NavAgentsButton.Tag = index == 0 ? "Active" : null;
-        NavTemplatesButton.Tag = index == 1 ? "Active" : null;
-        NavLauncherButton.Tag = index == 2 ? "Active" : null;
-        NavTerminalButton.Tag = index == 3 ? "Active" : null;
-        NavAppearanceButton.Tag = index == 4 ? "Active" : null;
-        NavGeneralButton.Tag = index == 5 ? "Active" : null;
+        NavHistoryButton.Tag = index == SettingsSections.History ? "Active" : null;
+        NavAgentsButton.Tag = index == SettingsSections.Agents ? "Active" : null;
+        NavTemplatesButton.Tag = index == SettingsSections.Templates ? "Active" : null;
+        NavLauncherButton.Tag = index == SettingsSections.Activation ? "Active" : null;
+        NavTerminalButton.Tag = index == SettingsSections.Terminal ? "Active" : null;
+        NavAppearanceButton.Tag = index == SettingsSections.Appearance ? "Active" : null;
+        NavGeneralButton.Tag = index == SettingsSections.General ? "Active" : null;
+
+        if (index == SettingsSections.History)
+        {
+            HistoryPanel.RefreshForDisplay();
+        }
     }
 
     private AppSettings BuildCurrentSettings()
@@ -244,6 +259,7 @@ public partial class SettingsWindow : Window, ISettingsPageHost
         };
 
         settings = AgentsPanel.ApplyToSettings(settings);
+        settings = HistoryPanel.ApplyToSettings(settings);
         settings = LauncherPanel.ApplyToSettings(settings);
         settings = TerminalPanel.ApplyToSettings(settings);
         settings = AppearancePanel.ApplyToSettings(settings);
@@ -302,12 +318,13 @@ public partial class SettingsWindow : Window, ISettingsPageHost
     private void OnModelSyncPickerClosed() =>
         AgentsPanel.CancelModelSync();
 
-    private void OnNavAgentsClick(object sender, RoutedEventArgs e) => SelectTab(0);
-    private void OnNavTemplatesClick(object sender, RoutedEventArgs e) => SelectTab(1);
-    private void OnNavLauncherClick(object sender, RoutedEventArgs e) => SelectTab(2);
-    private void OnNavTerminalClick(object sender, RoutedEventArgs e) => SelectTab(3);
-    private void OnNavAppearanceClick(object sender, RoutedEventArgs e) => SelectTab(4);
-    private void OnNavGeneralClick(object sender, RoutedEventArgs e) => SelectTab(5);
+    private void OnNavHistoryClick(object sender, RoutedEventArgs e) => SelectTab(SettingsSections.History);
+    private void OnNavAgentsClick(object sender, RoutedEventArgs e) => SelectTab(SettingsSections.Agents);
+    private void OnNavTemplatesClick(object sender, RoutedEventArgs e) => SelectTab(SettingsSections.Templates);
+    private void OnNavLauncherClick(object sender, RoutedEventArgs e) => SelectTab(SettingsSections.Activation);
+    private void OnNavTerminalClick(object sender, RoutedEventArgs e) => SelectTab(SettingsSections.Terminal);
+    private void OnNavAppearanceClick(object sender, RoutedEventArgs e) => SelectTab(SettingsSections.Appearance);
+    private void OnNavGeneralClick(object sender, RoutedEventArgs e) => SelectTab(SettingsSections.General);
 
     private void OnUiScaleChanged(double scale)
     {
@@ -459,19 +476,19 @@ public partial class SettingsWindow : Window, ISettingsPageHost
 
             switch (_activeTabIndex)
             {
-                case 0:
+                case SettingsSections.Agents:
                     AgentsPanel.TryHandleSaveShortcut();
                     break;
-                case 1:
+                case SettingsSections.Templates:
                     TemplatesPanel.TryHandleSaveShortcut();
                     break;
-                case 2:
+                case SettingsSections.Activation:
                     LauncherPanel.TryHandleSaveShortcut();
                     break;
-                case 3:
+                case SettingsSections.Terminal:
                     TerminalPanel.TryHandleSaveShortcut();
                     break;
-                case 5:
+                case SettingsSections.General:
                     GeneralPanel.TryHandleSaveShortcut();
                     break;
             }
@@ -494,6 +511,14 @@ public partial class SettingsWindow : Window, ISettingsPageHost
     void ISettingsPageHost.ShowProgress(string message) => ShowSidebarProgress(message);
     void ISettingsPageHost.ShowConfirmModal(string title, string message, string actionText, Action onConfirm) =>
         ConfirmModalOverlay.Show(title, message, actionText, onConfirm);
+    void ISettingsPageHost.ShowActionToast(string message, string actionText, Action onAction) =>
+        StatusToastHost.ShowAction(message, actionText, onAction);
+
+    void ISettingsPageHost.OpenTemplateDraft(string body)
+    {
+        SelectTab(SettingsSections.Templates);
+        TemplatesPanel.OpenDraftWithBody(body, onSaved: () => SelectTab(SettingsSections.History));
+    }
 
     Task<ModelDiscoveryResult> ISettingsPageHost.DiscoverModelsAsync(
         TargetProfile target,

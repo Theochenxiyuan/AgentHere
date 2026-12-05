@@ -15,6 +15,7 @@ internal sealed class TrayIconController : IDisposable
         ThemeManager themeManager,
         UiScaleManager uiScaleManager,
         Action onOpenSettings,
+        Action onOpenHistory,
         Action onExit,
         Action? onActivateQuickLaunch = null)
     {
@@ -23,6 +24,7 @@ internal sealed class TrayIconController : IDisposable
             themeManager: themeManager,
             uiScaleManager: uiScaleManager,
             onOpenSettings: onOpenSettings,
+            onOpenHistory: onOpenHistory,
             onExit: onExit,
             onActivateQuickLaunch: onActivateQuickLaunch);
 

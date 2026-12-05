@@ -31,7 +31,7 @@ public sealed record LaunchArguments(
         {
             if (string.Equals(arg, "--open-settings", StringComparison.OrdinalIgnoreCase))
             {
-                return 0;
+                return SettingsSections.Agents;
             }
 
             if (arg is not null && arg.StartsWith("--open-settings=", StringComparison.OrdinalIgnoreCase))
@@ -39,13 +39,14 @@ public sealed record LaunchArguments(
                 var section = arg["--open-settings=".Length..].Trim();
                 return section.ToLowerInvariant() switch
                 {
-                    "agents" => 0,
-                    "templates" => 1,
-                    "activation" or "launcher" => 2,
-                    "terminal" => 3,
-                    "appearance" => 4,
-                    "general" or "about" or "data" or "explorer" => 5,
-                    _ => 0,
+                    "history" => SettingsSections.History,
+                    "agents" => SettingsSections.Agents,
+                    "templates" => SettingsSections.Templates,
+                    "activation" or "launcher" => SettingsSections.Activation,
+                    "terminal" => SettingsSections.Terminal,
+                    "appearance" => SettingsSections.Appearance,
+                    "general" or "about" or "data" or "explorer" => SettingsSections.General,
+                    _ => SettingsSections.Agents,
                 };
             }
         }

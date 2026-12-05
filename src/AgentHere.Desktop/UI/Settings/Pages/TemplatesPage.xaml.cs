@@ -12,6 +12,8 @@ public partial class TemplatesPage : System.Windows.Controls.UserControl
     private readonly ObservableCollection<EditableTemplate> _templates = [];
     private ISettingsPageHost? _host;
     private bool _suppressFormEvents;
+    private EditableTemplate? _externalDraft;
+    private Action? _onExternalDraftSaved;
 
     public TemplatesPage()
     {
@@ -26,6 +28,7 @@ public partial class TemplatesPage : System.Windows.Controls.UserControl
 
     internal void Load(LauncherConfigSnapshot snapshot)
     {
+        ClearExternalDraft();
         _suppressFormEvents = true;
         try
         {
@@ -55,12 +58,52 @@ public partial class TemplatesPage : System.Windows.Controls.UserControl
         UpdateTemplateEditor();
     }
 
+    /// <summary>
+    /// Starts a new template draft with the given body; trigger and title are left for the user to fill in.
+    /// <paramref name="onSaved"/> runs once that draft is saved.
+    /// </summary>
+    internal void OpenDraftWithBody(string body, Action? onSaved)
+    {
+        var item = _templates.FirstOrDefault(t => t.IsNewDraft);
+        if (item is null)
+        {
+            item = EditableTemplate.CreateNewDraft();
+            _templates.Add(item);
+        }
+
+        item.UpdateDraft(
+            trigger: string.Empty,
+            title: string.Empty,
+            description: string.Empty,
+            body: body.Replace("\r\n", "\n", StringComparison.Ordinal).Replace("\n", Environment.NewLine, StringComparison.Ordinal));
+        _externalDraft = item;
+        _onExternalDraftSaved = onSaved;
+
+        if (ReferenceEquals(TemplatesListBox.SelectedItem, item))
+        {
+            UpdateTemplateEditor();
+        }
+        else
+        {
+            TemplatesListBox.SelectedItem = item;
+        }
+
+        TemplatesListBox.ScrollIntoView(item);
+        _ = Dispatcher.BeginInvoke(new Action(() => TemplateTriggerBox.Focus()), System.Windows.Threading.DispatcherPriority.Input);
+    }
+
     internal void TryHandleSaveShortcut()
     {
         if (SaveTemplateButton.IsEnabled)
         {
             OnSaveTemplateClick(this, new RoutedEventArgs());
         }
+    }
+
+    private void ClearExternalDraft()
+    {
+        _externalDraft = null;
+        _onExternalDraftSaved = null;
     }
 
     private bool PersistCommittedTemplates(string successMessage)
@@ -236,6 +279,12 @@ public partial class TemplatesPage : System.Windows.Controls.UserControl
         if (PersistCommittedTemplates(Loc.Format("Str_Settings_Templates_Status_Saved", trigger)))
         {
             UpdateTemplateEditor();
+            if (ReferenceEquals(selected, _externalDraft))
+            {
+                var onSaved = _onExternalDraftSaved;
+                ClearExternalDraft();
+                onSaved?.Invoke();
+            }
         }
     }
 
@@ -248,6 +297,11 @@ public partial class TemplatesPage : System.Windows.Controls.UserControl
 
         if (selected.IsNewDraft)
         {
+            if (ReferenceEquals(selected, _externalDraft))
+            {
+                ClearExternalDraft();
+            }
+
             var idx = _templates.IndexOf(selected);
             _templates.Remove(selected);
             TemplatesListBox.SelectedIndex = _templates.Count > 0 ? Math.Min(idx, _templates.Count - 1) : -1;
@@ -296,6 +350,11 @@ public partial class TemplatesPage : System.Windows.Controls.UserControl
         }
 
         var target = _templates[idx];
+        if (ReferenceEquals(target, _externalDraft))
+        {
+            ClearExternalDraft();
+        }
+
         _templates.RemoveAt(idx);
         TemplatesListBox.SelectedIndex = _templates.Count > 0 ? Math.Min(idx, _templates.Count - 1) : -1;
         UpdateTemplateEditor();

@@ -42,6 +42,15 @@
                 </StackPanel>
 
                 <StackPanel Grid.Row="1">
+                    <Button x:Name="NavHistoryButton"
+                            Style="{StaticResource NavButtonStyle}"
+                            Content="{DynamicResource Str_Settings_Nav_History}"
+                            Click="OnNavHistoryClick" />
+
+                    <Border Height="1"
+                            Background="{DynamicResource DividerBrush}"
+                            Margin="8,8,8,8" />
+
                     <Button x:Name="NavAgentsButton"
                             Style="{StaticResource NavButtonStyle}"
                             Content="{DynamicResource Str_Settings_Nav_Agents}"
@@ -84,6 +93,9 @@
 
         <!-- Right Content Area -->
         <Grid Grid.Column="1" Background="{DynamicResource BgCanvas}" Margin="22,18,22,18">
+
+            <!-- TAB 0: PROMPT HISTORY -->
+            <pages:HistoryPage x:Name="HistoryPanel" Visibility="Collapsed" />
 
             <!-- TAB 1: BUILT-IN AGENT PRESETS -->
             <pages:AgentsPage x:Name="AgentsPanel" Visibility="Visible" />

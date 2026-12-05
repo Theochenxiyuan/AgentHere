@@ -8,6 +8,7 @@ using AgentHere.Desktop.Execution;
 using AgentHere.Desktop.Localization;
 using AgentHere.Desktop.Shell;
 using AgentHere.Desktop.UI;
+using AgentHere.Desktop.UI.Settings;
 
 namespace AgentHere.Desktop;
 
@@ -29,11 +30,14 @@ public partial class App : System.Windows.Application
     private ThemeManager? _themeManager;
     private LanguageManager? _languageManager;
     private UiScaleManager? _uiScaleManager;
+    private PromptHistoryStore? _promptHistory;
+    private PromptLaunchService? _promptLaunchService;
 
     protected override void OnStartup(StartupEventArgs e)
     {
         ProcessEnvironmentBootstrap.EnsureWindowsDirectoryEnvironment();
         base.OnStartup(e);
+        ClickGuard.Register();
 
         var launchArgs = LaunchArguments.Parse(e.Args);
         var startInBackground = launchArgs.StartInBackground;
@@ -105,6 +109,12 @@ public partial class App : System.Windows.Application
                 openChamberDesktopLauncher: new OpenChamberDesktopLauncher(_targetProber),
                 desktopDeepLinkLauncher: new DesktopDeepLinkLauncher(_targetProber));
             _modelDiscoveryService = new TargetModelDiscoveryService(shimResolver);
+            _promptHistory = new PromptHistoryStore();
+            _promptLaunchService = new PromptLaunchService(
+                _launchRouter,
+                () => _configCoordinator?.Current,
+                () => _languageManager?.EffectiveLanguage,
+                _promptHistory);
             var config = _configCoordinator.LoadInitial();
 
             _languageManager.ApplyMode(config.Settings.Language);
@@ -121,12 +131,14 @@ public partial class App : System.Windows.Application
             _launcherWindow = new PromptLauncherWindow(
                 themeManager: _themeManager,
                 languageManager: _languageManager,
+                history: _promptHistory,
                 onLaunch: HandleLaunchAsync,
                 onTargetChanged: _configCoordinator.HandleTargetChanged,
                 onModelChanged: _configCoordinator.HandleModelChanged,
                 onLaunchModeChanged: _configCoordinator.HandleLaunchModeChanged,
                 onWorkingDirectoryChanged: dir => RecentDirectoryStore.Record(dir),
                 onOpenSettings: OpenSettingsWindow,
+                onOpenHistory: OpenHistory,
                 onExitApp: ExitApplication);
             _launcherWindow.ApplyConfig(config);
             _launcherWindow.PrewarmHidden();
@@ -135,6 +147,7 @@ public partial class App : System.Windows.Application
                 themeManager: _themeManager,
                 uiScaleManager: _uiScaleManager,
                 onOpenSettings: OpenSettingsWindow,
+                onOpenHistory: OpenHistory,
                 onExit: ExitApplication,
                 onActivateQuickLaunch: () => _quickLaunchCoordinator?.TriggerQuickLaunch(capturedDirectory: null));
             _trayIcon.SetVisible(config.Settings.ShowTrayIcon);
@@ -164,7 +177,7 @@ public partial class App : System.Windows.Application
             {
                 var repairResult = ExplorerIntegrationService.TryConsumeDetachedRepairResult(repairResultPath);
                 OpenSettingsWindow(
-                    initialSettingsTabIndex ?? (repairResult is not null ? 5 : 0),
+                    initialSettingsTabIndex ?? (repairResult is not null ? SettingsSections.General : SettingsSections.Agents),
                     repairResult);
             }
         }
@@ -199,16 +212,8 @@ public partial class App : System.Windows.Application
         base.OnExit(e);
     }
 
-    private Task HandleLaunchAsync(TargetProfile target, InvocationPayload payload)
-    {
-        var config = _configCoordinator?.Current;
-        if (config is null || _launchRouter is null)
-        {
-            return Task.CompletedTask;
-        }
-
-        return _launchRouter.LaunchAsync(target, payload, config, _languageManager?.EffectiveLanguage);
-    }
+    private Task HandleLaunchAsync(TargetProfile target, InvocationPayload payload, bool isUnboundWorkspace) =>
+        _promptLaunchService?.LaunchAsync(target, payload, isUnboundWorkspace) ?? Task.CompletedTask;
 
     private void ShowExplorerActivation(ExplorerActivationRequest request)
     {
@@ -236,10 +241,13 @@ public partial class App : System.Windows.Application
         }
     }
 
-    private void OpenSettingsWindow() => OpenSettingsWindow(0, null);
+    private void OpenSettingsWindow() => OpenSettingsWindow(initialTabIndex: null, initialExplorerRepairResult: null);
 
+    private void OpenHistory() => OpenSettingsWindow(SettingsSections.History, null);
+
+    /// <param name="initialTabIndex">Section to show; <c>null</c> keeps an open window on its current section.</param>
     private void OpenSettingsWindow(
-        int initialTabIndex,
+        int? initialTabIndex,
         ExplorerIntegrationRepairResult? initialExplorerRepairResult)
     {
         var config = _configCoordinator?.Current;
@@ -255,9 +263,9 @@ public partial class App : System.Windows.Application
                 _settingsWindow.WindowState = WindowState.Normal;
             }
 
-            if (initialTabIndex > 0)
+            if (initialTabIndex is int sectionIndex)
             {
-                _settingsWindow.SelectSection(initialTabIndex);
+                _settingsWindow.SelectSection(sectionIndex);
             }
 
             WindowPlacementHelper.ForceForeground(_settingsWindow);
@@ -292,7 +300,13 @@ public partial class App : System.Windows.Application
                     Win32ErrorCode: 0);
             },
             onSetHotkeyPaused: paused => _quickLaunchCoordinator?.SetHotkeyPaused(paused),
-            initialTabIndex: initialTabIndex,
+            promptHistory: new PromptHistoryBindings(
+                Store: _promptHistory!,
+                GetTargets: () => _configCoordinator?.Current?.Targets ?? config.Targets,
+                Launch: HandleLaunchAsync,
+                EditInLauncher: entry => _launcherWindow?.ShowWithHistoryEntry(entry),
+                HasUnsentLauncherText: () => _launcherWindow?.HasUnsentPromptText == true),
+            initialTabIndex: initialTabIndex ?? SettingsSections.Agents,
             initialExplorerRepairResult: initialExplorerRepairResult);
         window.Closed += (_, _) => _settingsWindow = null;
 

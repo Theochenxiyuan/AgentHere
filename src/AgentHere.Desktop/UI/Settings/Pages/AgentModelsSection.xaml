@@ -1,6 +1,7 @@
 <UserControl x:Class="AgentHere.Desktop.UI.Settings.Pages.AgentModelsSection"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ui="clr-namespace:AgentHere.Desktop.UI">
     <StackPanel>
         <Grid Margin="0,0,0,4">
             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
@@ -110,6 +111,7 @@
                                                     Tag="{Binding Id}"
                                                     IsEnabled="{Binding CanMoveUp}"
                                                     ToolTip="{DynamicResource Str_Settings_Agents_Models_MoveUpToolTip}"
+                                                    ui:ClickGuard.AllowRapidClicks="True"
                                                     Click="OnMoveModelUpClick">
                                                 <TextBlock Text="↑" FontSize="11" />
                                             </Button>
@@ -119,6 +121,7 @@
                                                     Tag="{Binding Id}"
                                                     IsEnabled="{Binding CanMoveDown}"
                                                     ToolTip="{DynamicResource Str_Settings_Agents_Models_MoveDownToolTip}"
+                                                    ui:ClickGuard.AllowRapidClicks="True"
                                                     Click="OnMoveModelDownClick">
                                                 <TextBlock Text="↓" FontSize="11" />
                                             </Button>

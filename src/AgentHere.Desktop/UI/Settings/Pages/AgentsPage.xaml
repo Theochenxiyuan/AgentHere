@@ -1,7 +1,8 @@
 <UserControl x:Class="AgentHere.Desktop.UI.Settings.Pages.AgentsPage"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:pages="clr-namespace:AgentHere.Desktop.UI.Settings.Pages">
+             xmlns:pages="clr-namespace:AgentHere.Desktop.UI.Settings.Pages"
+             xmlns:ui="clr-namespace:AgentHere.Desktop.UI">
     <Grid>
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
@@ -272,6 +273,7 @@
                             Content="{DynamicResource Str_Settings_Btn_MoveUp}"
                             Padding="10,5"
                             ToolTipService.ShowOnDisabled="True"
+                            ui:ClickGuard.AllowRapidClicks="True"
                             Click="OnMovePresetUpClick" />
                     <Button x:Name="MovePresetDownButton"
                             Style="{StaticResource SecondaryButtonStyle}"
@@ -279,6 +281,7 @@
                             Padding="10,5"
                             Margin="6,0,0,0"
                             ToolTipService.ShowOnDisabled="True"
+                            ui:ClickGuard.AllowRapidClicks="True"
                             Click="OnMovePresetDownClick" />
                 </StackPanel>
             </Grid>

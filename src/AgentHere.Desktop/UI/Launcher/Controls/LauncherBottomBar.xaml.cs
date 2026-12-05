@@ -141,6 +141,34 @@ public partial class LauncherBottomBar : System.Windows.Controls.UserControl
         }
     }
 
+    /// <summary>
+    /// Restores a recorded target / launch mode / model selection without persisting it as the user's last choice.
+    /// Unknown modes keep the current mode; unknown or empty models fall back to the default model.
+    /// </summary>
+    internal bool ApplySelection(string targetId, string? launchModeId, string? modelId)
+    {
+        var target = _targets.FirstOrDefault(t => string.Equals(t.Id, targetId, StringComparison.OrdinalIgnoreCase));
+        if (target is null)
+        {
+            return false;
+        }
+
+        _selectedTargetId = target.Id;
+        var mode = string.IsNullOrWhiteSpace(launchModeId)
+            ? null
+            : target.LaunchModes.FirstOrDefault(m => string.Equals(m.Id, launchModeId, StringComparison.OrdinalIgnoreCase));
+        if (mode is not null)
+        {
+            _selectedLaunchModesByTarget[target.Id] = mode.Id;
+        }
+
+        _selectedModelsByTarget[target.Id] = string.IsNullOrWhiteSpace(modelId)
+            ? null
+            : target.Models.FirstOrDefault(m => string.Equals(m.Id, modelId, StringComparison.OrdinalIgnoreCase))?.Id;
+        RebuildAll();
+        return true;
+    }
+
     internal void RebuildAll()
     {
         _targetSelector?.Rebuild();

@@ -21,6 +21,10 @@ internal interface ISettingsPageHost
     void ShowStatus(string message, bool isError);
     void ShowProgress(string message);
     void ShowConfirmModal(string title, string message, string actionText, Action onConfirm);
+    void ShowActionToast(string message, string actionText, Action onAction);
+
+    /// <summary>Opens the templates page with a new template draft whose body is prefilled.</summary>
+    void OpenTemplateDraft(string body);
 
     Task<ModelDiscoveryResult> DiscoverModelsAsync(TargetProfile target, string? executableOverride, CancellationToken ct);
     void OpenModelSyncPicker(EditablePresetItem target, ModelDiscoveryResult result, Action<IReadOnlyList<ModelOption>> onApply);
