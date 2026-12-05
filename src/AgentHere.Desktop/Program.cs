@@ -61,6 +61,12 @@ internal static class Program
         try
         {
             var store = new LauncherConfigStore();
+            if (!System.IO.File.Exists(store.SettingsPath) &&
+                OnboardingStateStore.LoadCompletedState() is null)
+            {
+                OnboardingStateStore.MarkPending();
+            }
+
             var snapshot = store.Load();
             if (!snapshot.Settings.AutoStart)
             {

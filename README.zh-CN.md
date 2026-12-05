@@ -16,7 +16,7 @@
 - **多 Agent 支持**：内置多种终端 CLI 与桌面客户端预设，支持在设置中启用/禁用、调整排序、覆盖路径、追加参数及配置常用模型，也可通过 `custom-targets.json` 扩展自定义目标。
 - **拖放上下文与 `/` 快捷模板**：支持将文件或文件夹直接拖放到发射框追加上下文；输入 `/` 自动弹出命令联想，支持 `{{files}}`、`{{cwd}}`、`{{input}}` 占位符，内置 6 个模板：`/resize`、`/convert`、`/rename`、`/compress` 处理日常文件杂活，`/script` 写一个可反复使用的脚本，`/explain` 解释脚本或配置文件的用途并支持增删改排与恢复默认。
 - **多模式与模型切换**：支持针对 CLI 切换交互 / 单次执行模式（如 `Interactive`、`Print`、`TUI`、`Mini`、`Run`、`Exec`），支持从本地服务或 CLI 同步可用模型列表（OpenCode、Pi、OMP、Antigravity、Codex），并为 Claude Code 提供官方常用模型别名预设选择。
-- **多终端与智能体环境**：支持 **常规终端**（Windows Terminal、WezTerm、Alacritty、Tabby、系统控制台 `conhost`，均支持自定义程序路径）与 **智能体环境**（Herdr 支持同目录新标签 / 新建 Space 策略，以及 Kero）；支持 Windows Terminal 窗口策略（`new-tab`、`new-window`、`split-pane`）及非交互任务结束后的终端保留策略（始终保留 / 仅出错时保留 / 自动关闭）。
+- **多终端支持**：支持 **常规终端**（Windows Terminal、WezTerm、Alacritty、Tabby、系统控制台 `conhost`，均支持自定义程序路径）与 **智能体终端**（Herdr 支持同目录新标签 / 新建 Space 策略，以及 Kero）；支持 Windows Terminal 窗口策略（`new-tab`、`new-window`、`split-pane`）及非交互任务结束后的终端保留策略（始终保留 / 仅出错时保留 / 自动关闭）。
 - **外观、语言与弹出位置**：内置深色 / 浅色双套视觉主题（支持跟随 Windows 深浅色切换）、90%–150% 全局界面缩放、简体中文与英文界面（默认跟随系统），右键与快速启动可分别设置 4 种发射框弹出位置（当前屏幕居中、鼠标上方、鼠标下方、主屏幕居中）以及关闭失焦自动隐藏。
 - **诊断与更新**：支持查看日志目录、一键复制脱敏诊断信息、一键恢复默认设置；可自动检查 GitHub Release 新版本，在应用内下载、校验并安装，安装完成后自动重新启动。
 
@@ -26,7 +26,7 @@
 
 ## 内置支持的 Agent
 
-### 终端 CLI（通过常规终端 + `AgentHere.Shim` 或智能体环境启动）
+### 终端 CLI（通过常规终端 + `AgentHere.Shim` 或智能体终端启动）
 
 | Agent | 默认命令 | 支持启动模式 |
 | --- | --- | --- |

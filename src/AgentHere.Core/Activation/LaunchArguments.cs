@@ -9,7 +9,8 @@ public sealed record LaunchArguments(
     bool EnableAutoStart,
     bool UnregisterExplorer,
     string? ExplorerMode = null,
-    bool AfterUpdate = false)
+    bool AfterUpdate = false,
+    bool Welcome = false)
 {
     public static LaunchArguments Parse(IReadOnlyList<string> args)
     {
@@ -24,7 +25,8 @@ public sealed record LaunchArguments(
             EnableAutoStart: ContainsFlag(args, "--enable-autostart"),
             UnregisterExplorer: ContainsFlag(args, "--unregister-explorer"),
             ExplorerMode: TryParseFlagValue(args, "--explorer-mode="),
-            AfterUpdate: ContainsFlag(args, "--after-update"));
+            AfterUpdate: ContainsFlag(args, "--after-update"),
+            Welcome: ContainsFlag(args, "--welcome"));
     }
 
     public static int? TryParseOpenSettingsTabIndex(IReadOnlyList<string> args)
@@ -49,7 +51,8 @@ public sealed record LaunchArguments(
                     "activation" or "launcher" => SettingsSections.Activation,
                     "terminal" => SettingsSections.Terminal,
                     "appearance" => SettingsSections.Appearance,
-                    "general" or "about" or "data" or "explorer" => SettingsSections.General,
+                    "general" or "explorer" => SettingsSections.General,
+                    "about" or "data" => SettingsSections.About,
                     _ => SettingsSections.Agents,
                 };
             }

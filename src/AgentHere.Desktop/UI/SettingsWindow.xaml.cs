@@ -31,12 +31,15 @@ public partial class SettingsWindow : Window, ISettingsPageHost
     private readonly UiScaleManager _uiScaleManager;
     private readonly TargetProber _targetProber;
     private readonly TerminalHostProber _terminalHostProber;
+    private readonly EnvironmentHealthService _environmentHealthService;
+    private readonly Func<LauncherConfigSnapshot> _onGetCurrentSnapshot;
     private readonly Action<AppSettings> _onSaveSettings;
     private readonly Action<IReadOnlyList<PromptTemplate>> _onSaveTemplates;
     private readonly Func<LauncherConfigSnapshot> _onReloadFromDisk;
     private readonly Action _onOpenConfigDirectory;
     private readonly Action _onOpenLogDirectory;
     private readonly Func<string> _onBuildDiagnosticsReport;
+    private readonly Action _onOpenOnboardingGuide;
     private readonly Func<TargetProfile, string?, CancellationToken, Task<ModelDiscoveryResult>> _onDiscoverModels;
     private readonly Action _onRequestShutdownForRepair;
     private readonly Func<HotkeyRegistrationResult> _onGetHotkeyStatus;
@@ -61,12 +64,15 @@ public partial class SettingsWindow : Window, ISettingsPageHost
         UiScaleManager uiScaleManager,
         TargetProber targetProber,
         TerminalHostProber terminalHostProber,
+        EnvironmentHealthService environmentHealthService,
+        Func<LauncherConfigSnapshot> onGetCurrentSnapshot,
         Action<AppSettings> onSaveSettings,
         Action<IReadOnlyList<PromptTemplate>> onSaveTemplates,
         Func<LauncherConfigSnapshot> onReloadFromDisk,
         Action onOpenConfigDirectory,
         Action onOpenLogDirectory,
         Func<string> onBuildDiagnosticsReport,
+        Action onOpenOnboardingGuide,
         Func<TargetProfile, string?, CancellationToken, Task<ModelDiscoveryResult>> onDiscoverModels,
         Action onRequestShutdownForRepair,
         Func<HotkeyRegistrationResult> onGetHotkeyStatus,
@@ -82,12 +88,15 @@ public partial class SettingsWindow : Window, ISettingsPageHost
         _uiScaleManager = uiScaleManager;
         _targetProber = targetProber;
         _terminalHostProber = terminalHostProber;
+        _environmentHealthService = environmentHealthService;
+        _onGetCurrentSnapshot = onGetCurrentSnapshot;
         _onSaveSettings = onSaveSettings;
         _onSaveTemplates = onSaveTemplates;
         _onReloadFromDisk = onReloadFromDisk;
         _onOpenConfigDirectory = onOpenConfigDirectory;
         _onOpenLogDirectory = onOpenLogDirectory;
         _onBuildDiagnosticsReport = onBuildDiagnosticsReport;
+        _onOpenOnboardingGuide = onOpenOnboardingGuide;
         _onDiscoverModels = onDiscoverModels;
         _onRequestShutdownForRepair = onRequestShutdownForRepair;
         _onGetHotkeyStatus = onGetHotkeyStatus;
@@ -121,7 +130,29 @@ public partial class SettingsWindow : Window, ISettingsPageHost
         LauncherPanel.Initialize(this);
         TerminalPanel.Initialize(this);
         AppearancePanel.Initialize(this);
-        GeneralPanel.Initialize(this, _updates);
+        AboutPanel.Initialize(this, _updates);
+        GeneralPanel.Initialize(this);
+        EnvironmentHealthModalOverlay.Initialize(
+            healthService: _environmentHealthService,
+            getSnapshot: _onGetCurrentSnapshot,
+            onEnableBuiltInAgents: ids => AgentsPanel.EnablePresetsById(ids),
+            onNavigateToAgent: presetId =>
+            {
+                SelectTab(SettingsSections.Agents);
+                AgentsPanel.SelectPresetById(presetId);
+            },
+            onSelectTerminal: (hostMode, terminalId, persist) =>
+            {
+                if (!persist)
+                {
+                    SelectTab(SettingsSections.Terminal);
+                }
+
+                TerminalPanel.SelectTerminal(hostMode, terminalId, persist);
+            },
+            onNavigateToSection: SelectTab,
+            onCopyDiagnostics: CopyDiagnosticsReportFromOverlay,
+            onShowStatus: ShowSidebarStatus);
         ModelSyncModalOverlay.Closed += OnModelSyncPickerClosed;
 
         _themeManager.ThemeChanged += OnThemeChanged;
@@ -143,15 +174,15 @@ public partial class SettingsWindow : Window, ISettingsPageHost
 
     internal void RevealUpdateSection()
     {
-        SelectTab(SettingsSections.General);
-        GeneralPanel.RevealAboutCard();
+        SelectTab(SettingsSections.About);
+        AboutPanel.RevealAboutCard();
     }
 
     /// <summary>Loads templates and layout for every section without showing the window, then closes it.</summary>
     internal void PrewarmAndClose()
     {
         _isPrewarming = true;
-        UIElement[] panels = [HistoryPanel, AgentsPanel, TemplatesPanel, LauncherPanel, TerminalPanel, AppearancePanel, GeneralPanel];
+        UIElement[] panels = [HistoryPanel, AgentsPanel, TemplatesPanel, LauncherPanel, TerminalPanel, AppearancePanel, GeneralPanel, AboutPanel];
         foreach (var panel in panels)
         {
             panel.Visibility = Visibility.Visible;
@@ -187,6 +218,7 @@ public partial class SettingsWindow : Window, ISettingsPageHost
     private void UpdateModalShadow(bool isDark)
     {
         ModelSyncModalOverlay.UpdateShadow(isDark);
+        EnvironmentHealthModalOverlay.UpdateShadow(isDark);
         ConfirmModalOverlay.UpdateShadow(isDark);
         StatusToastHost.UpdateShadow(isDark);
     }
@@ -196,11 +228,13 @@ public partial class SettingsWindow : Window, ISettingsPageHost
         HistoryPanel.RefreshLocalizedText();
         AgentsPanel.RefreshLocalizedText(effectiveLanguage);
         ModelSyncModalOverlay.RefreshLocalizedText();
+        EnvironmentHealthModalOverlay.RefreshLocalizedText();
         TemplatesPanel.RefreshLocalizedText();
         LauncherPanel.RefreshLocalizedText();
         TerminalPanel.RefreshLocalizedText();
         AppearancePanel.RefreshLocalizedText();
         GeneralPanel.RefreshLocalizedText();
+        AboutPanel.RefreshLocalizedText();
     }
 
     private void OnWindowClosing(object? sender, CancelEventArgs e)
@@ -218,7 +252,8 @@ public partial class SettingsWindow : Window, ISettingsPageHost
     {
         _onSetHotkeyPaused(false);
         AgentsPanel.CancelModelSync();
-        GeneralPanel.OnWindowClosed();
+        EnvironmentHealthModalOverlay.CancelScan();
+        AboutPanel.OnWindowClosed();
         HistoryPanel.Detach();
         StatusToastHost.StopTimer();
         ModelSyncModalOverlay.Closed -= OnModelSyncPickerClosed;
@@ -255,6 +290,7 @@ public partial class SettingsWindow : Window, ISettingsPageHost
         TerminalPanel.Load(snapshot);
         AppearancePanel.Load(snapshot);
         GeneralPanel.Load(snapshot);
+        AboutPanel.Load(snapshot);
     }
 
     private void SelectTab(int index)
@@ -268,6 +304,7 @@ public partial class SettingsWindow : Window, ISettingsPageHost
         TerminalPanel.Visibility = index == SettingsSections.Terminal ? Visibility.Visible : Visibility.Collapsed;
         AppearancePanel.Visibility = index == SettingsSections.Appearance ? Visibility.Visible : Visibility.Collapsed;
         GeneralPanel.Visibility = index == SettingsSections.General ? Visibility.Visible : Visibility.Collapsed;
+        AboutPanel.Visibility = index == SettingsSections.About ? Visibility.Visible : Visibility.Collapsed;
 
         NavHistoryButton.Tag = index == SettingsSections.History ? "Active" : null;
         NavAgentsButton.Tag = index == SettingsSections.Agents ? "Active" : null;
@@ -276,6 +313,7 @@ public partial class SettingsWindow : Window, ISettingsPageHost
         NavTerminalButton.Tag = index == SettingsSections.Terminal ? "Active" : null;
         NavAppearanceButton.Tag = index == SettingsSections.Appearance ? "Active" : null;
         NavGeneralButton.Tag = index == SettingsSections.General ? "Active" : null;
+        NavAboutButton.Tag = index == SettingsSections.About ? "Active" : null;
 
         if (index == SettingsSections.History)
         {
@@ -297,6 +335,7 @@ public partial class SettingsWindow : Window, ISettingsPageHost
         settings = TerminalPanel.ApplyToSettings(settings);
         settings = AppearancePanel.ApplyToSettings(settings);
         settings = GeneralPanel.ApplyToSettings(settings);
+        settings = AboutPanel.ApplyToSettings(settings);
         return settings;
     }
 
@@ -358,6 +397,7 @@ public partial class SettingsWindow : Window, ISettingsPageHost
     private void OnNavTerminalClick(object sender, RoutedEventArgs e) => SelectTab(SettingsSections.Terminal);
     private void OnNavAppearanceClick(object sender, RoutedEventArgs e) => SelectTab(SettingsSections.Appearance);
     private void OnNavGeneralClick(object sender, RoutedEventArgs e) => SelectTab(SettingsSections.General);
+    private void OnNavAboutClick(object sender, RoutedEventArgs e) => SelectTab(SettingsSections.About);
 
     private void OnUiScaleChanged(double scale)
     {
@@ -441,6 +481,7 @@ public partial class SettingsWindow : Window, ISettingsPageHost
         try
         {
             CloseModelSyncPicker();
+            EnvironmentHealthModalOverlay.Close();
             var defaultSettings = DefaultConfigFactory.CreateDefaultSettings();
             var defaultLanguage = AppLanguageModes.ResolveEffectiveLanguage(defaultSettings.Language);
             var defaultTemplates = DefaultConfigFactory.CreateDefaultTemplates(defaultLanguage);
@@ -465,6 +506,21 @@ public partial class SettingsWindow : Window, ISettingsPageHost
             if (e.Key == Key.Escape)
             {
                 ConfirmModalOverlay.Close();
+                e.Handled = true;
+            }
+            else if (e.Key == Key.S && Keyboard.Modifiers == ModifierKeys.Control)
+            {
+                e.Handled = true;
+            }
+
+            return;
+        }
+
+        if (EnvironmentHealthModalOverlay.IsOpen)
+        {
+            if (e.Key == Key.Escape)
+            {
+                EnvironmentHealthModalOverlay.Close();
                 e.Handled = true;
             }
             else if (e.Key == Key.S && Keyboard.Modifiers == ModifierKeys.Control)
@@ -581,9 +637,29 @@ public partial class SettingsWindow : Window, ISettingsPageHost
     HotkeyRegistrationResult ISettingsPageHost.GetHotkeyStatus() => _onGetHotkeyStatus();
     void ISettingsPageHost.SetHotkeyPaused(bool paused) => _onSetHotkeyPaused(paused);
 
+    private void CopyDiagnosticsReportFromOverlay()
+    {
+        try
+        {
+            var report = _onBuildDiagnosticsReport();
+            System.Windows.Clipboard.SetText(report);
+            ShowSidebarStatus(Loc.Get("Str_Settings_Status_DiagnosticsCopied"), isError: false);
+        }
+        catch (Exception exception)
+        {
+            ShowSidebarStatus(Loc.Format("Str_Settings_Status_DiagnosticsCopyFailed", exception.Message), isError: true);
+        }
+    }
+
+    internal void OpenEnvironmentHealthOverlay() => EnvironmentHealthModalOverlay.Open();
+
+    internal void ReloadFromSnapshot(LauncherConfigSnapshot snapshot) => LoadSnapshotIntoUi(snapshot);
+
     void ISettingsPageHost.OpenConfigDirectory() => _onOpenConfigDirectory();
     void ISettingsPageHost.OpenLogDirectory() => _onOpenLogDirectory();
     string ISettingsPageHost.BuildDiagnosticsReport() => _onBuildDiagnosticsReport();
+    void ISettingsPageHost.OpenEnvironmentHealth() => EnvironmentHealthModalOverlay.Open();
+    void ISettingsPageHost.OpenOnboardingGuide() => _onOpenOnboardingGuide();
     void ISettingsPageHost.RequestShutdownForRepair() => _onRequestShutdownForRepair();
     void ISettingsPageHost.ReloadFromDisk() => ReloadFromDisk();
     void ISettingsPageHost.RestoreAllDefaultSettings() => RestoreAllDefaultSettings();

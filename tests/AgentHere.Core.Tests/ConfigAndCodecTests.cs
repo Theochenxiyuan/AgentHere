@@ -345,7 +345,7 @@ public sealed class ConfigAndCodecTests : IDisposable
         var store = new LauncherConfigStore(_tempDir, new WindowsCommandShimResolver(new FakeEnv()));
 
         var defaults = store.Load();
-        Assert.Equal(LauncherPlacementModes.AnchorCenter, defaults.Settings.ResolvePlacementMode(LauncherEntryKind.ExplorerContextMenu));
+        Assert.Equal(LauncherPlacementModes.CursorAbove, defaults.Settings.ResolvePlacementMode(LauncherEntryKind.ExplorerContextMenu));
         Assert.Equal(LauncherPlacementModes.AnchorCenter, defaults.Settings.ResolvePlacementMode(LauncherEntryKind.QuickLaunch));
 
         var saved = store.SaveAll(
@@ -381,7 +381,7 @@ public sealed class ConfigAndCodecTests : IDisposable
             """);
         var normalized = store.Load();
         Assert.Equal(TerminalWindowBehaviors.NewTab, normalized.Settings.TerminalWindowBehavior);
-        Assert.Equal(LauncherPlacementModes.AnchorCenter, normalized.Settings.ContextMenuPlacementMode);
+        Assert.Equal(LauncherPlacementModes.CursorAbove, normalized.Settings.ContextMenuPlacementMode);
         Assert.Equal(LauncherPlacementModes.CursorBelow, normalized.Settings.QuickLaunchPlacementMode);
     }
 
@@ -392,10 +392,10 @@ public sealed class ConfigAndCodecTests : IDisposable
         var settingsPath = Path.Combine(_tempDir, LauncherConfigStore.SettingsFileName);
         Directory.CreateDirectory(_tempDir);
 
-        File.WriteAllText(settingsPath, """{ "launcherPlacementMode": "cursor-above" }""");
+        File.WriteAllText(settingsPath, """{ "launcherPlacementMode": "anchor-center" }""");
         var legacy = store.Load();
-        Assert.Equal(LauncherPlacementModes.CursorAbove, legacy.Settings.ContextMenuPlacementMode);
-        Assert.Equal(LauncherPlacementModes.CursorAbove, legacy.Settings.QuickLaunchPlacementMode);
+        Assert.Equal(LauncherPlacementModes.AnchorCenter, legacy.Settings.ContextMenuPlacementMode);
+        Assert.Equal(LauncherPlacementModes.AnchorCenter, legacy.Settings.QuickLaunchPlacementMode);
         Assert.Null(legacy.Settings.LauncherPlacementMode);
 
         File.WriteAllText(

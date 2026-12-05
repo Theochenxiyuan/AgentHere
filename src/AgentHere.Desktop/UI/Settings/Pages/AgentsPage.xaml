@@ -20,12 +20,19 @@
                            FontSize="12"
                            Margin="0,3,0,0" />
             </StackPanel>
-            <Button HorizontalAlignment="Right"
-                    VerticalAlignment="Center"
-                    Style="{StaticResource SecondaryButtonStyle}"
-                    Content="{DynamicResource Str_Settings_Agents_Redetect}"
-                    Padding="12,6"
-                    Click="OnRedetectAllPresetsClick" />
+            <StackPanel Orientation="Horizontal"
+                        HorizontalAlignment="Right"
+                        VerticalAlignment="Center">
+                <Button Style="{StaticResource SecondaryButtonStyle}"
+                        Content="{DynamicResource Str_Health_Btn_Open}"
+                        Padding="12,6"
+                        Margin="0,0,8,0"
+                        Click="OnOpenEnvironmentHealthClick" />
+                <Button Style="{StaticResource SecondaryButtonStyle}"
+                        Content="{DynamicResource Str_Settings_Agents_Redetect}"
+                        Padding="12,6"
+                        Click="OnRedetectAllPresetsClick" />
+            </StackPanel>
         </Grid>
 
         <Grid Grid.Row="1">

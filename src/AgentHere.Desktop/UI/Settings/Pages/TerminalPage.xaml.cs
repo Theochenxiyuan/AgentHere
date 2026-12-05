@@ -95,6 +95,60 @@ public partial class TerminalPage : System.Windows.Controls.UserControl
         }
     }
 
+    internal void SelectTerminal(string hostMode, string terminalId, bool persist)
+    {
+        var normalizedMode = TerminalHostModes.Normalize(hostMode);
+        _suppressFormEvents = true;
+        try
+        {
+            _selectedTerminalHostMode = normalizedMode;
+            HostModeClassicRadio.IsChecked = normalizedMode == TerminalHostModes.Classic;
+            HostModeAgentEnvRadio.IsChecked = normalizedMode == TerminalHostModes.AgentEnvironment;
+
+            if (normalizedMode == TerminalHostModes.AgentEnvironment)
+            {
+                _selectedAgentTerminalEnvironment = AgentTerminalEnvironments.Normalize(terminalId);
+                SettingsUiHelpers.SelectComboBoxByTag(AgentTerminalEnvComboBox, _selectedAgentTerminalEnvironment);
+                AgentEnvExeOverrideBox.Text = GetCommittedTerminalOverride(_selectedAgentTerminalEnvironment);
+            }
+            else
+            {
+                _selectedClassicTerminalType = ClassicTerminalTypes.Normalize(terminalId);
+                SettingsUiHelpers.SelectComboBoxByTag(ClassicTerminalTypeComboBox, _selectedClassicTerminalType);
+                ClassicTerminalExeOverrideBox.Text = GetCommittedTerminalOverride(_selectedClassicTerminalType);
+            }
+        }
+        finally
+        {
+            _suppressFormEvents = false;
+        }
+
+        UpdateTerminalSectionState();
+        UpdateTerminalProbeBanners();
+
+        if (persist && _host is not null)
+        {
+            var label = normalizedMode == TerminalHostModes.AgentEnvironment
+                ? GetAgentEnvDisplayName(_selectedAgentTerminalEnvironment)
+                : GetStandardTerminalDisplayName(_selectedClassicTerminalType);
+            _ = _host.PersistSettings(Loc.Format("Str_Health_Status_TerminalSelected", label));
+        }
+        else if (!persist)
+        {
+            if (normalizedMode == TerminalHostModes.AgentEnvironment)
+            {
+                AgentEnvExeOverrideBox.Focus();
+            }
+            else
+            {
+                ClassicTerminalExeOverrideBox.Focus();
+            }
+        }
+    }
+
+    private void OnOpenEnvironmentHealthClick(object sender, RoutedEventArgs e) =>
+        _host?.OpenEnvironmentHealth();
+
     internal void TryHandleSaveShortcut()
     {
         if (_selectedTerminalHostMode == TerminalHostModes.Classic && SaveClassicTerminalPathButton.IsEnabled)

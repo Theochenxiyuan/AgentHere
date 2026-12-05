@@ -18,6 +18,19 @@ public sealed class LaunchArgumentsTests
         Assert.False(parsed.EnableAutoStart);
         Assert.False(parsed.UnregisterExplorer);
         Assert.Null(parsed.ExplorerMode);
+        Assert.False(parsed.Welcome);
+    }
+
+    [Theory]
+    [InlineData("--welcome")]
+    [InlineData("--WELCOME")]
+    public void Parse_WelcomeFlag_IsCaseInsensitiveAndNotTreatedAsDirectory(string flag)
+    {
+        var parsed = LaunchArguments.Parse([flag]);
+
+        Assert.True(parsed.Welcome);
+        Assert.False(parsed.StartInBackground);
+        Assert.Null(parsed.DirectDirectory);
     }
 
     [Fact]
@@ -55,8 +68,8 @@ public sealed class LaunchArgumentsTests
     [InlineData("--open-settings=terminal", 4)]
     [InlineData("--open-settings=appearance", 5)]
     [InlineData("--open-settings=general", 6)]
-    [InlineData("--open-settings=about", 6)]
-    [InlineData("--open-settings=data", 6)]
+    [InlineData("--open-settings=about", 7)]
+    [InlineData("--open-settings=data", 7)]
     [InlineData("--open-settings=explorer", 6)]
     [InlineData("--OPEN-SETTINGS=  Activation  ", 3)]
     [InlineData("--open-settings=EXPLORER", 6)]

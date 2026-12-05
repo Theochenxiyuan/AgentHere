@@ -153,6 +153,65 @@ public partial class AgentsPage : System.Windows.Controls.UserControl
 
     internal void CancelModelSync() => PresetModelsSection.CancelModelSync();
 
+    internal void SelectPresetById(string presetId)
+    {
+        var match = _presets.FirstOrDefault(p => string.Equals(p.Id, presetId, StringComparison.OrdinalIgnoreCase));
+        if (match is null)
+        {
+            return;
+        }
+
+        if (!_visiblePresets.Contains(match))
+        {
+            _presetFilter = PresetFilterMode.All;
+            FilterAllRadio.IsChecked = true;
+            RebuildVisiblePresets(match);
+        }
+        else
+        {
+            PresetsListBox.SelectedItem = match;
+        }
+
+        PresetsListBox.ScrollIntoView(match);
+        UpdatePresetDetail();
+        PresetExeOverrideBox.Focus();
+    }
+
+    internal int EnablePresetsById(IEnumerable<string> presetIds)
+    {
+        if (_host is null)
+        {
+            return 0;
+        }
+
+        var idSet = new HashSet<string>(presetIds, StringComparer.OrdinalIgnoreCase);
+        var enabledItems = new List<EditablePresetItem>();
+
+        foreach (var item in _presets)
+        {
+            if (idSet.Contains(item.Id) && !item.Enabled)
+            {
+                item.Enabled = true;
+                ProbePresetItem(item, useDraftExecutable: false);
+                enabledItems.Add(item);
+            }
+        }
+
+        if (enabledItems.Count == 0)
+        {
+            return 0;
+        }
+
+        _host.NotifyAvailableTargetsChanged();
+        UpdatePresetDetail();
+
+        var message = enabledItems.Count == 1
+            ? Loc.Format("Str_Settings_Agents_Status_Enabled", enabledItems[0].DisplayName)
+            : Loc.Format("Str_Health_Status_EnabledMany", enabledItems.Count);
+        _ = _host.PersistSettings(message);
+        return enabledItems.Count;
+    }
+
     internal void TryHandleSaveShortcut()
     {
         if (SavePresetButton.IsEnabled)
@@ -414,6 +473,9 @@ public partial class AgentsPage : System.Windows.Controls.UserControl
         ProbePresetItem(selected, useDraftExecutable: true);
         RenderProbeBanner(selected);
     }
+
+    private void OnOpenEnvironmentHealthClick(object sender, RoutedEventArgs e) =>
+        _host?.OpenEnvironmentHealth();
 
     private void OnRedetectAllPresetsClick(object sender, RoutedEventArgs e)
     {

@@ -337,9 +337,9 @@ public sealed record AppSettings
     }
 
     public string ResolvePlacementMode(LauncherEntryKind entryKind) =>
-        LauncherPlacementModes.Normalize(entryKind == LauncherEntryKind.QuickLaunch
-            ? QuickLaunchPlacementMode
-            : ContextMenuPlacementMode);
+        entryKind == LauncherEntryKind.QuickLaunch
+            ? LauncherPlacementModes.Normalize(QuickLaunchPlacementMode, LauncherPlacementModes.DefaultQuickLaunch)
+            : LauncherPlacementModes.Normalize(ContextMenuPlacementMode, LauncherPlacementModes.DefaultContextMenu);
 
     public string? GetTerminalPathOverride(string terminalId)
     {
@@ -474,12 +474,20 @@ public static class LauncherPlacementModes
     public const string CursorBelow = "cursor-below";
     public const string PrimaryCenter = "primary-center";
 
+    public const string DefaultContextMenu = CursorAbove;
+    public const string DefaultQuickLaunch = AnchorCenter;
+
     public static bool IsNearCursor(string? value) =>
         string.Equals(value, CursorAbove, StringComparison.OrdinalIgnoreCase)
         || string.Equals(value, CursorBelow, StringComparison.OrdinalIgnoreCase);
 
-    public static string Normalize(string? value)
+    public static string Normalize(string? value, string defaultMode = AnchorCenter)
     {
+        if (string.Equals(value, AnchorCenter, StringComparison.OrdinalIgnoreCase))
+        {
+            return AnchorCenter;
+        }
+
         if (string.Equals(value, CursorAbove, StringComparison.OrdinalIgnoreCase))
         {
             return CursorAbove;
@@ -495,7 +503,7 @@ public static class LauncherPlacementModes
             return PrimaryCenter;
         }
 
-        return AnchorCenter;
+        return defaultMode;
     }
 }
 

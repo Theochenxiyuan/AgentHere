@@ -144,6 +144,36 @@ internal static class DiagnosticsReportService
         sb.AppendLine($"CanRepairFromCurrentDir: {integration.CanRepair}");
         sb.AppendLine($"PackageFullName: {integration.PackageFullName ?? "(none)"}");
         sb.AppendLine($"RegisteredPath: {DiagnosticsSanitizer.SanitizePath(integration.RegisteredPath)}");
+        var cliAlias = EnvironmentHealthService.InspectCliAlias(integration, new WindowsCommandShimResolver());
+        sb.AppendLine($"CliAlias: {cliAlias.Kind} | Ready={cliAlias.IsReady} | Path={DiagnosticsSanitizer.SanitizePath(cliAlias.LocatedPath)}");
+        sb.AppendLine();
+
+        sb.AppendLine("--- Detected Terminals ---");
+        foreach (var classicType in new[]
+                 {
+                     ClassicTerminalTypes.WindowsTerminal,
+                     ClassicTerminalTypes.WezTerm,
+                     ClassicTerminalTypes.Alacritty,
+                     ClassicTerminalTypes.Tabby,
+                     ClassicTerminalTypes.Conhost,
+                 })
+        {
+            var probe = terminalHostProber.LocateStandardTerminal(
+                classicType,
+                config.Settings.GetTerminalPathOverride(classicType));
+            sb.AppendLine(
+                $"- classic/{classicType} | Found={probe.Found} | HasOverride={probe.HasOverride} | Path={DiagnosticsSanitizer.SanitizePath(probe.LocatedPath)}");
+        }
+
+        foreach (var agentEnv in new[] { AgentTerminalEnvironments.Herdr, AgentTerminalEnvironments.Kero })
+        {
+            var probe = terminalHostProber.LocateAgentEnvironment(
+                agentEnv,
+                config.Settings.GetTerminalPathOverride(agentEnv));
+            sb.AppendLine(
+                $"- agent-env/{agentEnv} | Found={probe.Found} | HasOverride={probe.HasOverride} | Path={DiagnosticsSanitizer.SanitizePath(probe.LocatedPath)}");
+        }
+
         sb.AppendLine();
 
         sb.AppendLine("--- Built-in Agents ---");

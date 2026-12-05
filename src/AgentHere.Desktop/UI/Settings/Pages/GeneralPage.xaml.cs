@@ -1,6 +1,5 @@
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Threading;
 using AgentHere.Core.Activation;
 using AgentHere.Core.Config;
 using AgentHere.Desktop.Localization;
@@ -16,6 +15,7 @@ public partial class GeneralPage : System.Windows.Controls.UserControl
     private bool _suppressFormEvents;
     private bool _isRepairingExplorerIntegration;
     private ExplorerIntegrationMode _selectedExplorerMode = ExplorerIntegrationMode.SparsePackage;
+    private ExplorerIntegrationMode? _pendingExplorerMode;
     private ExplorerIntegrationStatus? _explorerIntegrationStatus;
 
     public GeneralPage()
@@ -23,15 +23,10 @@ public partial class GeneralPage : System.Windows.Controls.UserControl
         InitializeComponent();
     }
 
-    internal void Initialize(ISettingsPageHost host, UpdateBindings updates)
+    internal void Initialize(ISettingsPageHost host)
     {
         _host = host;
-        OpenConfigDirButton.ToolTip = host.ConfigDirectory;
-        AboutCard.Initialize(host, updates);
     }
-
-    internal void RevealAboutCard() =>
-        _ = Dispatcher.BeginInvoke(DispatcherPriority.Loaded, () => AboutCard.BringIntoView());
 
     internal void Load(LauncherConfigSnapshot snapshot)
     {
@@ -45,7 +40,6 @@ public partial class GeneralPage : System.Windows.Controls.UserControl
             ContextMenuTitleBox.Text = _committedContextMenuTitle ?? string.Empty;
             ShowTrayToggle.IsChecked = snapshot.Settings.ShowTrayIcon;
             AutoStartToggle.IsChecked = snapshot.Settings.AutoStart;
-            AutoCheckUpdatesToggle.IsChecked = snapshot.Settings.AutoCheckUpdates;
         }
         finally
         {
@@ -61,22 +55,17 @@ public partial class GeneralPage : System.Windows.Controls.UserControl
         Language = _selectedLanguageMode,
         ShowTrayIcon = ShowTrayToggle.IsChecked == true,
         AutoStart = AutoStartToggle.IsChecked == true,
-        AutoCheckUpdates = AutoCheckUpdatesToggle.IsChecked == true,
         ContextMenuTitle = _committedContextMenuTitle,
     };
 
     internal void RefreshLocalizedText()
     {
         RenderExplorerIntegrationStatus();
-        AboutCard.RefreshLocalizedText();
 
         _suppressFormEvents = true;
         try
         {
             SettingsUiHelpers.RefreshSingleComboBox(LanguageComboBox, _selectedLanguageMode);
-            SettingsUiHelpers.RefreshSingleComboBox(
-                ExplorerMenuStyleComboBox,
-                ExplorerIntegrationModeNames.ToCliValue(_selectedExplorerMode));
         }
         finally
         {
@@ -118,8 +107,6 @@ public partial class GeneralPage : System.Windows.Controls.UserControl
                 isError: true);
         }
     }
-
-    internal void OnWindowClosed() => AboutCard.Detach();
 
     private void OnLanguageSelectionChanged(object sender, SelectionChangedEventArgs e)
     {
@@ -206,22 +193,31 @@ public partial class GeneralPage : System.Windows.Controls.UserControl
         ExplorerIntegrationBadgeText.Text = Loc.Get(badgeKey);
         ExplorerIntegrationDescText.Text = Loc.Get(descKey);
 
-        _selectedExplorerMode = status.ActiveMode;
+        _selectedExplorerMode = _pendingExplorerMode ?? status.ActiveMode;
         ExplorerMenuStyleRow.Visibility = status.SupportsSparsePackage
             ? Visibility.Visible
             : Visibility.Collapsed;
-        ExplorerMenuStyleComboBox.IsEnabled = !_isRepairingExplorerIntegration && (status.CanRegisterClassic || status.CanRegisterSparse);
+        var canSwitchMode = !_isRepairingExplorerIntegration && (status.CanRegisterClassic || status.CanRegisterSparse);
+        ExplorerMenuStyleModernRadio.IsEnabled = canSwitchMode;
+        ExplorerMenuStyleClassicRadio.IsEnabled = canSwitchMode;
         _suppressFormEvents = true;
         try
         {
-            SettingsUiHelpers.SelectComboBoxByTag(
-                ExplorerMenuStyleComboBox,
-                ExplorerIntegrationModeNames.ToCliValue(_selectedExplorerMode));
+            ExplorerMenuStyleModernRadio.IsChecked = _selectedExplorerMode == ExplorerIntegrationMode.SparsePackage;
+            ExplorerMenuStyleClassicRadio.IsChecked = _selectedExplorerMode == ExplorerIntegrationMode.ClassicRegistry;
         }
         finally
         {
             _suppressFormEvents = false;
         }
+
+        var emphasizeRepair = status.CanRepair && status.State != ExplorerIntegrationState.Registered;
+        RepairExplorerIntegrationButton.SetResourceReference(
+            StyleProperty,
+            emphasizeRepair ? "PrimaryButtonStyle" : "SecondaryButtonStyle");
+        RepairExplorerIntegrationButton.Padding = emphasizeRepair
+            ? new Thickness(11, 6, 11, 6)
+            : new Thickness(10, 6, 10, 6);
 
         RecheckExplorerIntegrationButton.IsEnabled = !_isRepairingExplorerIntegration;
         RestartExplorerButton.IsEnabled = !_isRepairingExplorerIntegration;
@@ -233,14 +229,14 @@ public partial class GeneralPage : System.Windows.Controls.UserControl
                 : "Str_Settings_General_ExplorerIntegration_Repair");
     }
 
-    private void OnExplorerMenuStyleSelectionChanged(object sender, SelectionChangedEventArgs e)
+    private void OnExplorerMenuStyleRadioChecked(object sender, RoutedEventArgs e)
     {
         if (_suppressFormEvents || _host is null || _isRepairingExplorerIntegration)
         {
             return;
         }
 
-        if (SettingsUiHelpers.GetSelectedComboBoxTag(ExplorerMenuStyleComboBox) is not string tag ||
+        if (sender is not System.Windows.Controls.RadioButton { Tag: string tag } ||
             !ExplorerIntegrationModeNames.TryParse(tag, out var targetMode))
         {
             return;
@@ -277,6 +273,7 @@ public partial class GeneralPage : System.Windows.Controls.UserControl
         }
 
         _isRepairingExplorerIntegration = true;
+        _pendingExplorerMode = targetMode;
         RenderExplorerIntegrationStatus();
         _host.ShowProgress(Loc.Get("Str_Settings_Status_ExplorerIntegrationWorking"));
 
@@ -320,6 +317,7 @@ public partial class GeneralPage : System.Windows.Controls.UserControl
         finally
         {
             _isRepairingExplorerIntegration = false;
+            _pendingExplorerMode = null;
             RenderExplorerIntegrationStatus();
         }
     }
@@ -428,44 +426,5 @@ public partial class GeneralPage : System.Windows.Controls.UserControl
         var isDirty = !string.Equals(draftNormalized, _committedContextMenuTitle, StringComparison.Ordinal);
         DiscardContextMenuTitleButton.IsEnabled = isDirty;
         SaveContextMenuTitleButton.IsEnabled = isDirty;
-    }
-
-    private void OnOpenConfigDirectoryClick(object sender, RoutedEventArgs e) => _host?.OpenConfigDirectory();
-
-    private void OnOpenLogDirectoryClick(object sender, RoutedEventArgs e) => _host?.OpenLogDirectory();
-
-    private void OnCopyDiagnosticsClick(object sender, RoutedEventArgs e)
-    {
-        if (_host is null)
-        {
-            return;
-        }
-
-        try
-        {
-            var report = _host.BuildDiagnosticsReport();
-            System.Windows.Clipboard.SetText(report);
-            _host.ShowStatus(Loc.Get("Str_Settings_Status_DiagnosticsCopied"), isError: false);
-        }
-        catch (Exception exception)
-        {
-            _host.ShowStatus(Loc.Format("Str_Settings_Status_DiagnosticsCopyFailed", exception.Message), isError: true);
-        }
-    }
-
-    private void OnReloadFromDiskClick(object sender, RoutedEventArgs e) => _host?.ReloadFromDisk();
-
-    private void OnResetAllSettingsClick(object sender, RoutedEventArgs e)
-    {
-        if (_host is null)
-        {
-            return;
-        }
-
-        _host.ShowConfirmModal(
-            title: Loc.Get("Str_Settings_General_ResetConfirmTitle"),
-            message: Loc.Get("Str_Settings_General_ResetConfirmMessage"),
-            actionText: Loc.Get("Str_Settings_General_ResetConfirmAction"),
-            onConfirm: _host.RestoreAllDefaultSettings);
     }
 }

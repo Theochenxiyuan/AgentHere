@@ -16,8 +16,8 @@ public partial class ActivationPage : System.Windows.Controls.UserControl
     private string _draftGlobalHotkeyGesture = AppSettings.DefaultGlobalHotkeyGesture;
     private bool _isRecordingGlobalHotkey;
     private string? _committedQuickLaunchDefaultDir;
-    private string _selectedContextMenuPlacementMode = LauncherPlacementModes.AnchorCenter;
-    private string _selectedQuickLaunchPlacementMode = LauncherPlacementModes.AnchorCenter;
+    private string _selectedContextMenuPlacementMode = LauncherPlacementModes.DefaultContextMenu;
+    private string _selectedQuickLaunchPlacementMode = LauncherPlacementModes.DefaultQuickLaunch;
     private string _selectedPastedImageLocation = PastedImageLocations.Workspace;
     private bool _suppressFormEvents;
 
@@ -198,58 +198,26 @@ public partial class ActivationPage : System.Windows.Controls.UserControl
 
     private void OnHotkeyRecorderPreviewKeyDown(object sender, System.Windows.Input.KeyEventArgs e)
     {
-        var key = e.Key == Key.System ? e.SystemKey : e.Key;
-
-        if (key == Key.Escape && Keyboard.Modifiers == ModifierKeys.None)
-        {
-            e.Handled = true;
-            Keyboard.ClearFocus();
-            _host?.FocusWindow();
-            return;
-        }
-
-        if (key is Key.LeftCtrl or Key.RightCtrl or Key.LeftAlt or Key.RightAlt or
-            Key.LeftShift or Key.RightShift or Key.LWin or Key.RWin)
-        {
-            e.Handled = true;
-            return;
-        }
-
-        var modifiers = HotkeyModifiers.None;
-        if (Keyboard.Modifiers.HasFlag(ModifierKeys.Control))
-        {
-            modifiers |= HotkeyModifiers.Control;
-        }
-
-        if (Keyboard.Modifiers.HasFlag(ModifierKeys.Alt))
-        {
-            modifiers |= HotkeyModifiers.Alt;
-        }
-
-        if (Keyboard.Modifiers.HasFlag(ModifierKeys.Shift))
-        {
-            modifiers |= HotkeyModifiers.Shift;
-        }
-
-        if (Keyboard.Modifiers.HasFlag(ModifierKeys.Windows) ||
-            Keyboard.IsKeyDown(Key.LWin) ||
-            Keyboard.IsKeyDown(Key.RWin))
-        {
-            modifiers |= HotkeyModifiers.Win;
-        }
-
-        var virtualKey = (uint)KeyInterop.VirtualKeyFromKey(key);
+        var capture = HotkeyRecorderHelper.TryCapture(e);
         e.Handled = true;
 
-        if (!GlobalHotkeySpec.TryCreate(modifiers, virtualKey, out var spec) || spec is null)
+        switch (capture.Outcome)
         {
-            _host?.ShowStatus(Loc.Get("Str_Settings_General_Hotkey_InvalidCombo"), isError: true);
-            return;
+            case HotkeyCaptureOutcome.Cancel:
+                Keyboard.ClearFocus();
+                _host?.FocusWindow();
+                return;
+            case HotkeyCaptureOutcome.IgnoreModifierOnly:
+                return;
+            case HotkeyCaptureOutcome.InvalidCombo:
+                _host?.ShowStatus(Loc.Get("Str_Settings_General_Hotkey_InvalidCombo"), isError: true);
+                return;
+            case HotkeyCaptureOutcome.Captured when capture.Spec is not null:
+                _draftGlobalHotkeyGesture = capture.Spec.CanonicalString;
+                GlobalHotkeyRecorderBox.Text = capture.Spec.DisplayString;
+                UpdateGlobalHotkeyControls();
+                return;
         }
-
-        _draftGlobalHotkeyGesture = spec.CanonicalString;
-        GlobalHotkeyRecorderBox.Text = spec.DisplayString;
-        UpdateGlobalHotkeyControls();
     }
 
     private void OnDiscardGlobalHotkeyClick(object sender, RoutedEventArgs e)

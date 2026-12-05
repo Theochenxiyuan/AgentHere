@@ -8,11 +8,19 @@
                 <ColumnDefinition Width="*" MaxWidth="820" />
             </Grid.ColumnDefinitions>
             <StackPanel Grid.Column="0">
-            <TextBlock Text="{DynamicResource Str_Settings_Terminal_Title}"
-                       FontSize="15"
-                       FontWeight="SemiBold"
-                       Foreground="{DynamicResource TextPrimary}"
-                       Margin="0,0,0,14" />
+            <Grid Margin="0,0,0,14">
+                <TextBlock Text="{DynamicResource Str_Settings_Terminal_Title}"
+                           FontSize="15"
+                           FontWeight="SemiBold"
+                           Foreground="{DynamicResource TextPrimary}"
+                           VerticalAlignment="Center" />
+                <Button HorizontalAlignment="Right"
+                        VerticalAlignment="Center"
+                        Style="{StaticResource SecondaryButtonStyle}"
+                        Content="{DynamicResource Str_Health_Btn_Open}"
+                        Padding="12,6"
+                        Click="OnOpenEnvironmentHealthClick" />
+            </Grid>
 
             <!-- Terminal Host Mode Card -->
             <Border Background="{DynamicResource BgElevated}"

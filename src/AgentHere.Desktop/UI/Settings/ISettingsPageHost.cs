@@ -43,6 +43,8 @@ internal interface ISettingsPageHost
     void OpenConfigDirectory();
     void OpenLogDirectory();
     string BuildDiagnosticsReport();
+    void OpenEnvironmentHealth();
+    void OpenOnboardingGuide();
     void RequestShutdownForRepair();
     void ReloadFromDisk();
     void RestoreAllDefaultSettings();

@@ -1,0 +1,273 @@
+<UserControl x:Class="AgentHere.Desktop.UI.Settings.Controls.EnvironmentHealthOverlay"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <UserControl.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolToVisibility" />
+
+        <DataTemplate x:Key="HealthRowTemplate">
+            <Border Background="{DynamicResource BgElevated}"
+                    BorderBrush="{DynamicResource BorderSubtle}"
+                    BorderThickness="1"
+                    CornerRadius="7"
+                    Padding="12,9"
+                    Margin="0,0,0,6">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+
+                    <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,0,10,0">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <TextBlock Text="{Binding Title}"
+                                       FontSize="12.5"
+                                       FontWeight="Medium"
+                                       Foreground="{DynamicResource TextPrimary}"
+                                       VerticalAlignment="Center" />
+                            <Border Visibility="{Binding HasCategoryTag, Converter={StaticResource BoolToVisibility}}"
+                                    Background="{DynamicResource BgCodeBadge}"
+                                    BorderBrush="{DynamicResource BorderSubtle}"
+                                    BorderThickness="1"
+                                    CornerRadius="4"
+                                    Padding="5,0.5"
+                                    Margin="7,0,0,0"
+                                    VerticalAlignment="Center">
+                                <TextBlock Text="{Binding CategoryTag}"
+                                           FontSize="10"
+                                           Foreground="{DynamicResource TextSecondary}" />
+                            </Border>
+                            <Border x:Name="StatusBadge"
+                                    Background="{DynamicResource NeutralBadgeBg}"
+                                    BorderBrush="{DynamicResource NeutralBadgeBorder}"
+                                    BorderThickness="1"
+                                    CornerRadius="4"
+                                    Padding="6,0.5"
+                                    Margin="6,0,0,0"
+                                    VerticalAlignment="Center">
+                                <TextBlock x:Name="StatusBadgeText"
+                                           Text="{Binding StatusText}"
+                                           FontSize="10.5"
+                                           FontWeight="Medium"
+                                           Foreground="{DynamicResource NeutralBadgeFg}" />
+                            </Border>
+                        </StackPanel>
+
+                        <TextBlock Text="{Binding Detail}"
+                                   ToolTip="{Binding DetailToolTip}"
+                                   Visibility="{Binding HasDetail, Converter={StaticResource BoolToVisibility}}"
+                                   FontSize="11"
+                                   Foreground="{DynamicResource TextSecondary}"
+                                   TextTrimming="CharacterEllipsis"
+                                   Margin="0,3,0,0" />
+                    </StackPanel>
+
+                    <Button Grid.Column="1"
+                            Visibility="{Binding HasAction, Converter={StaticResource BoolToVisibility}}"
+                            Style="{StaticResource SecondaryButtonStyle}"
+                            Content="{Binding ActionLabel}"
+                            Padding="10,4.5"
+                            FontSize="11.5"
+                            VerticalAlignment="Center"
+                            Tag="{Binding}"
+                            Click="OnRowActionClick" />
+                </Grid>
+            </Border>
+
+            <DataTemplate.Triggers>
+                <DataTrigger Binding="{Binding BadgeTone}" Value="Success">
+                    <Setter TargetName="StatusBadge" Property="Background" Value="{DynamicResource SuccessBg}" />
+                    <Setter TargetName="StatusBadge" Property="BorderBrush" Value="{DynamicResource SuccessBorder}" />
+                    <Setter TargetName="StatusBadgeText" Property="Foreground" Value="{DynamicResource SuccessFg}" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding BadgeTone}" Value="Warning">
+                    <Setter TargetName="StatusBadge" Property="Background" Value="{DynamicResource WarningBg}" />
+                    <Setter TargetName="StatusBadge" Property="BorderBrush" Value="{DynamicResource WarningBorder}" />
+                    <Setter TargetName="StatusBadgeText" Property="Foreground" Value="{DynamicResource WarningFg}" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding BadgeTone}" Value="Danger">
+                    <Setter TargetName="StatusBadge" Property="Background" Value="{DynamicResource DangerBg}" />
+                    <Setter TargetName="StatusBadge" Property="BorderBrush" Value="{DynamicResource DangerBorder}" />
+                    <Setter TargetName="StatusBadgeText" Property="Foreground" Value="{DynamicResource DangerFg}" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding BadgeTone}" Value="Info">
+                    <Setter TargetName="StatusBadge" Property="Background" Value="{DynamicResource DesktopBadgeBg}" />
+                    <Setter TargetName="StatusBadge" Property="BorderBrush" Value="{DynamicResource DesktopBadgeBorder}" />
+                    <Setter TargetName="StatusBadgeText" Property="Foreground" Value="{DynamicResource DesktopBadgeFg}" />
+                </DataTrigger>
+            </DataTemplate.Triggers>
+        </DataTemplate>
+    </UserControl.Resources>
+
+    <Grid>
+        <Border Background="{DynamicResource BgModalBackdrop}"
+                MouseLeftButtonDown="OnBackdropMouseDown" />
+
+        <Grid MaxWidth="650"
+              MaxHeight="580"
+              Margin="40,24"
+              HorizontalAlignment="Stretch"
+              VerticalAlignment="Stretch"
+              UseLayoutRounding="True"
+              SnapsToDevicePixels="True">
+            <!-- Isolated shadow layer so modal text is never rasterized -->
+            <Border Background="{DynamicResource BgPopup}"
+                    CornerRadius="12"
+                    IsHitTestVisible="False">
+                <Border.Effect>
+                    <DropShadowEffect x:Name="HealthModalShadow"
+                                      Color="#000000"
+                                      BlurRadius="28"
+                                      ShadowDepth="10"
+                                      Direction="270"
+                                      Opacity="0.55" />
+                </Border.Effect>
+            </Border>
+
+            <Border Background="{DynamicResource BgPopup}"
+                    BorderBrush="{DynamicResource BorderOuter}"
+                    BorderThickness="1"
+                    CornerRadius="12">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+
+                    <!-- Header -->
+                    <Border Grid.Row="0"
+                            BorderBrush="{DynamicResource DividerBrush}"
+                            BorderThickness="0,0,0,1"
+                            Padding="18,14,14,12">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+
+                            <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,0,12,0">
+                                <TextBlock Text="{DynamicResource Str_Health_Title}"
+                                           Foreground="{DynamicResource TextPrimary}"
+                                           FontSize="14.5"
+                                           FontWeight="SemiBold" />
+                                <TextBlock x:Name="SummaryText"
+                                           Foreground="{DynamicResource TextSecondary}"
+                                           FontSize="11.5"
+                                           Margin="0,3,0,0"
+                                           TextWrapping="Wrap" />
+                            </StackPanel>
+
+                            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Top">
+                                <Button x:Name="RescanButton"
+                                        Style="{StaticResource SecondaryButtonStyle}"
+                                        Content="{DynamicResource Str_Health_Btn_Rescan}"
+                                        Padding="10,5"
+                                        Margin="0,0,6,0"
+                                        Click="OnRescanClick" />
+                                <Button Style="{StaticResource CornerIconButtonStyle}"
+                                        Width="28"
+                                        Height="28"
+                                        ToolTip="{DynamicResource Str_Health_Btn_Close}"
+                                        Click="OnCloseClick">
+                                    <TextBlock Text="&#x2715;"
+                                               FontSize="11.5"
+                                               VerticalAlignment="Center"
+                                               HorizontalAlignment="Center" />
+                                </Button>
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+
+                    <!-- Newly Discovered Agents Callout -->
+                    <Border x:Name="NewlyDiscoveredBanner"
+                            Grid.Row="1"
+                            Visibility="Collapsed"
+                            Background="{DynamicResource SuccessBg}"
+                            BorderBrush="{DynamicResource SuccessBorder}"
+                            BorderThickness="0,0,0,1"
+                            Padding="18,10">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock x:Name="NewlyDiscoveredText"
+                                       Grid.Column="0"
+                                       Foreground="{DynamicResource SuccessFg}"
+                                       FontSize="12"
+                                       FontWeight="Medium"
+                                       TextWrapping="Wrap"
+                                       VerticalAlignment="Center"
+                                       Margin="0,0,12,0" />
+                            <Button x:Name="EnableAllDiscoveredButton"
+                                    Grid.Column="1"
+                                    Style="{StaticResource PrimaryButtonStyle}"
+                                    Padding="12,5.5"
+                                    FontSize="11.5"
+                                    Click="OnEnableAllDiscoveredClick" />
+                        </Grid>
+                    </Border>
+
+                    <!-- Body -->
+                    <ScrollViewer x:Name="HealthScrollViewer"
+                                  Grid.Row="2"
+                                  VerticalScrollBarVisibility="Auto"
+                                  HorizontalScrollBarVisibility="Disabled"
+                                  Padding="18,12,18,12">
+                        <Grid>
+                            <TextBlock x:Name="ScanningText"
+                                       Text="{DynamicResource Str_Health_Scanning}"
+                                       Foreground="{DynamicResource TextSecondary}"
+                                       FontSize="12.5"
+                                       HorizontalAlignment="Center"
+                                       VerticalAlignment="Center"
+                                       Margin="0,48,0,48"
+                                       Visibility="Collapsed" />
+
+                            <StackPanel x:Name="SectionsPanel">
+                                <TextBlock Style="{StaticResource SettingsSectionLabelStyle}"
+                                           Margin="2,0,0,6"
+                                           Text="{DynamicResource Str_Health_Section_Agents}" />
+                                <ItemsControl x:Name="AgentsItems"
+                                              ItemTemplate="{StaticResource HealthRowTemplate}" />
+
+                                <TextBlock Style="{StaticResource SettingsSectionLabelStyle}"
+                                           Margin="2,10,0,6"
+                                           Text="{DynamicResource Str_Health_Section_Terminals}" />
+                                <ItemsControl x:Name="TerminalsItems"
+                                              ItemTemplate="{StaticResource HealthRowTemplate}" />
+
+                                <TextBlock Style="{StaticResource SettingsSectionLabelStyle}"
+                                           Margin="2,10,0,6"
+                                           Text="{DynamicResource Str_Health_Section_Integration}" />
+                                <ItemsControl x:Name="IntegrationsItems"
+                                              ItemTemplate="{StaticResource HealthRowTemplate}" />
+                            </StackPanel>
+                        </Grid>
+                    </ScrollViewer>
+
+                    <!-- Footer -->
+                    <Border Grid.Row="3"
+                            BorderBrush="{DynamicResource DividerBrush}"
+                            BorderThickness="0,1,0,0"
+                            Padding="18,11,18,12">
+                        <Grid>
+                            <Button x:Name="CopyReportButton"
+                                    HorizontalAlignment="Left"
+                                    Style="{StaticResource SecondaryButtonStyle}"
+                                    Content="{DynamicResource Str_Health_Btn_CopyReport}"
+                                    Padding="11,5.5"
+                                    Click="OnCopyReportClick" />
+                            <Button HorizontalAlignment="Right"
+                                    Style="{StaticResource PrimaryButtonStyle}"
+                                    Content="{DynamicResource Str_Health_Btn_Close}"
+                                    Padding="14,5.5"
+                                    Click="OnCloseClick" />
+                        </Grid>
+                    </Border>
+                </Grid>
+            </Border>
+        </Grid>
+    </Grid>
+</UserControl>

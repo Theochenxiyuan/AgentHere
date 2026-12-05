@@ -80,6 +80,10 @@
                             Style="{StaticResource NavButtonStyle}"
                             Content="{DynamicResource Str_Settings_Nav_General}"
                             Click="OnNavGeneralClick" />
+                    <Button x:Name="NavAboutButton"
+                            Style="{StaticResource NavButtonStyle}"
+                            Content="{DynamicResource Str_Settings_Nav_About}"
+                            Click="OnNavAboutClick" />
                 </StackPanel>
 
                 <TextBlock x:Name="SidebarVersionText"
@@ -115,6 +119,9 @@
             <!-- TAB 6: GENERAL -->
             <pages:GeneralPage x:Name="GeneralPanel" Visibility="Collapsed" />
 
+            <!-- TAB 7: ABOUT -->
+            <pages:AboutPage x:Name="AboutPanel" Visibility="Collapsed" />
+
             <!-- Floating Status Toast (Bottom-Center of Right Content Area) -->
             <controls:StatusToast x:Name="StatusToastHost"
                                   Panel.ZIndex="40"
@@ -132,6 +139,12 @@
                                          Grid.ColumnSpan="2"
                                          Panel.ZIndex="100"
                                          Visibility="Collapsed" />
+
+        <!-- In-Window Modal Overlay: Environment Health Check -->
+        <controls:EnvironmentHealthOverlay x:Name="EnvironmentHealthModalOverlay"
+                                           Grid.ColumnSpan="2"
+                                           Panel.ZIndex="105"
+                                           Visibility="Collapsed" />
 
         <!-- In-Window Modal Overlay: Confirmation Dialog -->
         <controls:ConfirmDialogOverlay x:Name="ConfirmModalOverlay"

@@ -70,7 +70,7 @@ Filename: "{sys}\certutil.exe"; Parameters: "-addstore TrustedPeople ""{app}\Age
 #endif
 Filename: "{app}\AgentHere.Desktop.exe"; Parameters: "--register-explorer"; Tasks: not autostart; StatusMsg: "Registering File Explorer context menu..."; Flags: runhidden waituntilterminated runasoriginaluser
 Filename: "{app}\AgentHere.Desktop.exe"; Parameters: "--register-explorer --enable-autostart"; Tasks: autostart; StatusMsg: "Registering File Explorer context menu..."; Flags: runhidden waituntilterminated runasoriginaluser
-Filename: "{app}\AgentHere.Desktop.exe"; Parameters: "--background"; Description: "Launch AgentHere in the background"; Flags: nowait postinstall skipifsilent runasoriginaluser
+Filename: "{app}\AgentHere.Desktop.exe"; Parameters: "--welcome"; Description: "Launch AgentHere"; Flags: nowait postinstall skipifsilent runasoriginaluser
 ; In-app updates run the installer silently with /AGENTHERE_RELAUNCH, where the postinstall entry above is skipped.
 Filename: "{app}\AgentHere.Desktop.exe"; Parameters: "--background --after-update"; Flags: nowait runasoriginaluser; Check: IsRelaunchRequested
 

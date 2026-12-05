@@ -27,9 +27,11 @@ public partial class App : System.Windows.Application
     private ClipboardToastWindow? _clipboardToastWindow;
     private ScreenPixelRect? _activeClipboardToastAnchor;
     private SettingsWindow? _settingsWindow;
+    private OnboardingWindow? _onboardingWindow;
     private AppConfigCoordinator? _configCoordinator;
     private TargetProber? _targetProber;
     private TerminalHostProber? _terminalHostProber;
+    private EnvironmentHealthService? _environmentHealthService;
     private LaunchRouter? _launchRouter;
     private TargetModelDiscoveryService? _modelDiscoveryService;
     private ThemeManager? _themeManager;
@@ -63,7 +65,7 @@ public partial class App : System.Windows.Application
             return;
         }
 
-        var directLaunchDir = initialActivation is null && !startInBackground
+        var directLaunchDir = initialActivation is null && !startInBackground && !launchArgs.Welcome
             ? WorkingDirectoryResolver.ResolveDirectLaunchDirectory(
                 explicitDirectoryArgument: explicitDirectoryArg,
                 processCurrentDirectory: Environment.CurrentDirectory,
@@ -79,7 +81,7 @@ public partial class App : System.Windows.Application
         if (!ownsMutex)
         {
             var activationToForward = initialActivation;
-            if (activationToForward is null && !startInBackground)
+            if (activationToForward is null && !startInBackground && !launchArgs.Welcome)
             {
                 activationToForward = QuickLaunchCoordinator.CreateQuickLaunchRequest(directLaunchDir);
             }
@@ -111,7 +113,14 @@ public partial class App : System.Windows.Application
             _targetProber = new TargetProber(shimResolver, shimResolver.CommandEnvironment, protocolLocator);
             _terminalHostProber = new TerminalHostProber(shimResolver);
             var configStore = new LauncherConfigStore(shimResolver: shimResolver, protocolLocator: protocolLocator);
+            var hadExistingSettings = File.Exists(configStore.SettingsPath);
+            var savedOnboardingCompleted = OnboardingStateStore.LoadCompletedState();
             _configCoordinator = new AppConfigCoordinator(configStore, ApplyConfigSnapshot);
+            _environmentHealthService = new EnvironmentHealthService(
+                _targetProber,
+                _terminalHostProber,
+                shimResolver,
+                GetCurrentHotkeyStatus);
             _launchRouter = new LaunchRouter(
                 terminalLauncher: new TerminalLauncher(shimResolver, _terminalHostProber),
                 herdrTerminalLauncher: new HerdrTerminalLauncher(_terminalHostProber, shimResolver),
@@ -127,6 +136,12 @@ public partial class App : System.Windows.Application
                 () => _languageManager?.EffectiveLanguage,
                 _promptHistory);
             var config = _configCoordinator.LoadInitial();
+            if (savedOnboardingCompleted is null && hadExistingSettings)
+            {
+                OnboardingStateStore.MarkCompleted();
+                savedOnboardingCompleted = true;
+            }
+
             _promptHistory.PruneExpired(config.Settings.PromptHistoryRetention);
 
             _languageManager.ApplyMode(config.Settings.Language);
@@ -186,11 +201,24 @@ public partial class App : System.Windows.Application
                 exception => WriteLocalLog("activation-pipe-error.log", exception.ToString()));
             _activationServer.Start();
 
+            var shouldShowOnboarding = Core.Diagnostics.EnvironmentHealthPlanner.ShouldShowOnboardingOnStartup(
+                savedOnboardingCompleted: savedOnboardingCompleted,
+                hasExistingSettingsBeforeInit: hadExistingSettings,
+                startInBackground: startInBackground,
+                welcomeRequested: launchArgs.Welcome,
+                hasInitialActivation: initialActivation is not null,
+                hasInitialSettingsTab: initialSettingsTabIndex.HasValue || !string.IsNullOrWhiteSpace(repairResultPath),
+                isAfterUpdate: launchArgs.AfterUpdate);
+
             if (initialActivation is not null)
             {
                 ShowExplorerActivation(initialActivation);
             }
-            else if (!startInBackground && !initialSettingsTabIndex.HasValue)
+            else if (shouldShowOnboarding)
+            {
+                OpenOnboardingWindow();
+            }
+            else if (!startInBackground && !launchArgs.Welcome && !initialSettingsTabIndex.HasValue)
             {
                 _quickLaunchCoordinator.TriggerQuickLaunch(capturedDirectory: directLaunchDir);
             }
@@ -223,6 +251,7 @@ public partial class App : System.Windows.Application
         _quickLaunchCoordinator?.Dispose();
         _activationServer?.Dispose();
         _trayIcon?.Dispose();
+        _onboardingWindow?.Close();
         _settingsWindow?.Close();
         if (_clipboardToastWindow is not null)
         {
@@ -334,7 +363,7 @@ public partial class App : System.Windows.Application
 
     private void OpenUpdateSettingsAfterMenuHidden() => UiDeferral.RunAfterHide(Dispatcher, () =>
     {
-        OpenSettingsWindow(SettingsSections.General, null);
+        OpenSettingsWindow(SettingsSections.About, null);
         _settingsWindow?.RevealUpdateSection();
     });
 
@@ -397,24 +426,19 @@ public partial class App : System.Windows.Application
             uiScaleManager: _uiScaleManager!,
             targetProber: _targetProber!,
             terminalHostProber: _terminalHostProber!,
+            environmentHealthService: _environmentHealthService!,
+            onGetCurrentSnapshot: () => _configCoordinator?.Current ?? ReloadConfigurationFromDisk(),
             onSaveSettings: _configCoordinator.HandleSaveSettingsFromWindow,
             onSaveTemplates: _configCoordinator.HandleSaveTemplatesFromWindow,
             onReloadFromDisk: ReloadConfigurationFromDisk,
             onOpenConfigDirectory: _configCoordinator.OpenConfigDirectory,
             onOpenLogDirectory: AppLogStore.OpenLogDirectory,
             onBuildDiagnosticsReport: BuildDiagnosticsReport,
+            onOpenOnboardingGuide: OpenOnboardingWindow,
             onDiscoverModels: (target, exeOverride, ct) =>
                 _modelDiscoveryService!.DiscoverAsync(target, exeOverride, ct),
             onRequestShutdownForRepair: ExitApplication,
-            onGetHotkeyStatus: () =>
-            {
-                var currentSettings = (_configCoordinator?.Current ?? config).Settings;
-                return _quickLaunchCoordinator?.CurrentHotkeyStatus ?? new HotkeyRegistrationResult(
-                    IsEnabled: currentSettings.GlobalHotkeyEnabled,
-                    Status: HotkeyRegistrationStatusKind.Disabled,
-                    Gesture: currentSettings.GlobalHotkeyGesture,
-                    Win32ErrorCode: 0);
-            },
+            onGetHotkeyStatus: GetCurrentHotkeyStatus,
             onSetHotkeyPaused: paused => _quickLaunchCoordinator?.SetHotkeyPaused(paused),
             promptHistory: new PromptHistoryBindings(
                 Store: _promptHistory!,
@@ -468,8 +492,70 @@ public partial class App : System.Windows.Application
             _terminalHostProber!);
     }
 
+    private HotkeyRegistrationResult GetCurrentHotkeyStatus()
+    {
+        var currentSettings = _configCoordinator?.Current?.Settings ?? DefaultConfigFactory.CreateDefaultSettings();
+        return _quickLaunchCoordinator?.CurrentHotkeyStatus ?? new HotkeyRegistrationResult(
+            IsEnabled: currentSettings.GlobalHotkeyEnabled,
+            Status: HotkeyRegistrationStatusKind.Disabled,
+            Gesture: currentSettings.GlobalHotkeyGesture,
+            Win32ErrorCode: 0);
+    }
+
+    private void OpenOnboardingWindow()
+    {
+        if (_configCoordinator is null || _environmentHealthService is null || _themeManager is null || _languageManager is null || _uiScaleManager is null)
+        {
+            return;
+        }
+
+        if (_onboardingWindow is not null)
+        {
+            if (_onboardingWindow.WindowState == WindowState.Minimized)
+            {
+                _onboardingWindow.WindowState = WindowState.Normal;
+            }
+
+            WindowPlacementHelper.ForceForeground(_onboardingWindow);
+            return;
+        }
+
+        var window = new OnboardingWindow(
+            themeManager: _themeManager,
+            languageManager: _languageManager,
+            uiScaleManager: _uiScaleManager,
+            healthService: _environmentHealthService,
+            getSnapshot: () => _configCoordinator.Current ?? ReloadConfigurationFromDisk(),
+            onSaveSettings: settings =>
+            {
+                _configCoordinator.HandleSaveSettingsFromWindow(settings);
+                if (_configCoordinator.Current is { } updated && _settingsWindow is not null)
+                {
+                    _settingsWindow.ReloadFromSnapshot(updated);
+                }
+            },
+            getHotkeyStatus: GetCurrentHotkeyStatus,
+            onSetHotkeyPaused: paused => _quickLaunchCoordinator?.SetHotkeyPaused(paused),
+            onTryLauncher: preferredTargetId =>
+            {
+                if (!string.IsNullOrWhiteSpace(preferredTargetId))
+                {
+                    _configCoordinator.HandleTargetChanged(LauncherEntryKind.QuickLaunch, preferredTargetId);
+                }
+
+                _quickLaunchCoordinator?.TriggerQuickLaunch(capturedDirectory: null);
+            },
+            onOpenSettingsSection: section => OpenSettingsWindow(section, null));
+
+        window.Closed += (_, _) => _onboardingWindow = null;
+        _onboardingWindow = window;
+        window.Show();
+        WindowPlacementHelper.ForceForeground(window);
+    }
+
     private void ExitApplication()
     {
+        _onboardingWindow?.Close();
         _settingsWindow?.Close();
         if (_launcherWindow is not null)
         {

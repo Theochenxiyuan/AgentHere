@@ -10,8 +10,9 @@ public static class SettingsSections
     public const int Terminal = 4;
     public const int Appearance = 5;
     public const int General = 6;
+    public const int About = 7;
 
-    public const int Last = General;
+    public const int Last = About;
 
     public static int Clamp(int index) => Math.Clamp(index, History, Last);
 }

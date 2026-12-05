@@ -1,0 +1,541 @@
+<Window x:Class="AgentHere.Desktop.UI.OnboardingWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="{DynamicResource Str_Onboarding_WindowTitle}"
+        Width="680"
+        Height="640"
+        MinWidth="600"
+        MinHeight="560"
+        ResizeMode="CanResize"
+        WindowStartupLocation="CenterScreen"
+        Background="{DynamicResource BgCanvas}"
+        Foreground="{DynamicResource TextPrimary}"
+        FontFamily="Segoe UI, Microsoft YaHei UI"
+        PreviewKeyDown="OnWindowPreviewKeyDown">
+    <Window.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolToVisibility" />
+    </Window.Resources>
+
+    <Grid x:Name="OnboardingRootGrid">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <!-- Header & Step Indicator -->
+        <Border Grid.Row="0"
+                Background="{DynamicResource BgSidebar}"
+                BorderBrush="{DynamicResource DividerBrush}"
+                BorderThickness="0,0,0,1"
+                Padding="22,16,18,14">
+            <StackPanel>
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+
+                    <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                        <TextBlock x:Name="StepTitleText"
+                                   FontSize="16"
+                                   FontWeight="SemiBold"
+                                   Foreground="{DynamicResource TextPrimary}" />
+                        <TextBlock x:Name="StepSubtitleText"
+                                   FontSize="12"
+                                   Foreground="{DynamicResource TextSecondary}"
+                                   Margin="0,3,0,0"
+                                   TextWrapping="Wrap" />
+                    </StackPanel>
+
+                    <Button Grid.Column="1"
+                            Style="{StaticResource SecondaryButtonStyle}"
+                            Content="{DynamicResource Str_Onboarding_Btn_Skip}"
+                            Padding="10,5"
+                            VerticalAlignment="Top"
+                            Margin="12,0,0,0"
+                            Click="OnSkipClick" />
+                </Grid>
+
+                <!-- 3-step progress bars -->
+                <Grid Margin="0,12,0,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="6" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="6" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <Border x:Name="StepBar0" Grid.Column="0" Height="3" CornerRadius="1.5" Background="{DynamicResource PrimaryButtonBg}" />
+                    <Border x:Name="StepBar1" Grid.Column="2" Height="3" CornerRadius="1.5" Background="{DynamicResource BorderSubtle}" />
+                    <Border x:Name="StepBar2" Grid.Column="4" Height="3" CornerRadius="1.5" Background="{DynamicResource BorderSubtle}" />
+                </Grid>
+            </StackPanel>
+        </Border>
+
+        <!-- Content Area -->
+        <Grid Grid.Row="1" Margin="22,16,22,14">
+            <!-- STEP 0: Environment Check & Selection -->
+            <Grid x:Name="Step0Panel" Visibility="Visible">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+
+                <!-- Scan Summary Row -->
+                <Border Grid.Row="0"
+                        Background="{DynamicResource BgElevated}"
+                        BorderBrush="{DynamicResource BorderSubtle}"
+                        BorderThickness="1"
+                        CornerRadius="8"
+                        Padding="13,10"
+                        Margin="0,0,0,12">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock x:Name="ScanSummaryText"
+                                   Grid.Column="0"
+                                   FontSize="12.5"
+                                   FontWeight="Medium"
+                                   Foreground="{DynamicResource TextPrimary}"
+                                   TextWrapping="Wrap"
+                                   VerticalAlignment="Center"
+                                   Margin="0,0,10,0" />
+                        <Button x:Name="RescanButton"
+                                Grid.Column="1"
+                                Style="{StaticResource SecondaryButtonStyle}"
+                                Content="{DynamicResource Str_Health_Btn_Rescan}"
+                                Padding="10,4.5"
+                                FontSize="11.5"
+                                Click="OnRescanClick" />
+                    </Grid>
+                </Border>
+
+                <!-- Agent Selection List -->
+                <Grid Grid.Row="1">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+
+                    <TextBlock Grid.Row="0"
+                               Style="{StaticResource SettingsSectionLabelStyle}"
+                               Margin="2,0,0,6"
+                               Text="{DynamicResource Str_Onboarding_Step1_AgentsLabel}" />
+
+                    <Border Grid.Row="1"
+                            Background="{DynamicResource BgElevated}"
+                            BorderBrush="{DynamicResource BorderSubtle}"
+                            BorderThickness="1"
+                            CornerRadius="8"
+                            Padding="6">
+                        <Grid>
+                            <TextBlock x:Name="Step1ScanningText"
+                                       Text="{DynamicResource Str_Health_Scanning}"
+                                       Foreground="{DynamicResource TextSecondary}"
+                                       FontSize="12"
+                                       HorizontalAlignment="Center"
+                                       VerticalAlignment="Center" />
+
+                            <ScrollViewer x:Name="AgentsScrollViewer"
+                                          Visibility="Collapsed"
+                                          VerticalScrollBarVisibility="Auto"
+                                          HorizontalScrollBarVisibility="Disabled">
+                                <StackPanel>
+                                    <!-- No agents detected notice -->
+                                    <Border x:Name="NoAgentsNotice"
+                                            Visibility="Collapsed"
+                                            Background="{DynamicResource WarningBg}"
+                                            BorderBrush="{DynamicResource WarningBorder}"
+                                            BorderThickness="1"
+                                            CornerRadius="6"
+                                            Padding="11,9"
+                                            Margin="4,4,4,8">
+                                        <StackPanel>
+                                            <TextBlock Text="{DynamicResource Str_Onboarding_NoAgents_Title}"
+                                                       Foreground="{DynamicResource WarningFg}"
+                                                       FontSize="12"
+                                                       FontWeight="Medium" />
+                                            <TextBlock Text="{DynamicResource Str_Onboarding_NoAgents_Desc}"
+                                                       Foreground="{DynamicResource TextSecondary}"
+                                                       FontSize="11.5"
+                                                       TextWrapping="Wrap"
+                                                       Margin="0,3,0,0" />
+                                        </StackPanel>
+                                    </Border>
+
+                                    <ItemsControl x:Name="AgentChoicesItems">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <CheckBox Style="{StaticResource CompactCheckBoxStyle}"
+                                                          IsChecked="{Binding IsSelected, Mode=TwoWay}"
+                                                          Padding="8,7"
+                                                          Margin="0,0,0,2"
+                                                          Click="OnAgentChoiceToggleClick">
+                                                    <Grid>
+                                                        <Grid.ColumnDefinitions>
+                                                            <ColumnDefinition Width="*" />
+                                                            <ColumnDefinition Width="Auto" />
+                                                        </Grid.ColumnDefinitions>
+
+                                                        <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="2,0,10,0">
+                                                            <StackPanel Orientation="Horizontal">
+                                                                <TextBlock Text="{Binding DisplayName}"
+                                                                           FontSize="12.5"
+                                                                           FontWeight="Medium"
+                                                                           Foreground="{DynamicResource TextPrimary}"
+                                                                           VerticalAlignment="Center" />
+                                                                <TextBlock Text="{Binding KindLabel}"
+                                                                           FontSize="10.5"
+                                                                           Foreground="{DynamicResource TextMuted}"
+                                                                           Margin="7,0,0,0"
+                                                                           VerticalAlignment="Center" />
+                                                            </StackPanel>
+                                                            <TextBlock Text="{Binding Subtitle}"
+                                                                       FontSize="11"
+                                                                       Foreground="{DynamicResource TextSecondary}"
+                                                                       TextTrimming="CharacterEllipsis"
+                                                                       Margin="0,1,0,0" />
+                                                        </StackPanel>
+
+                                                        <Border x:Name="ChoiceBadge"
+                                                                Grid.Column="1"
+                                                                Background="{DynamicResource NeutralBadgeBg}"
+                                                                BorderBrush="{DynamicResource NeutralBadgeBorder}"
+                                                                BorderThickness="1"
+                                                                CornerRadius="4"
+                                                                Padding="6,1"
+                                                                VerticalAlignment="Center">
+                                                            <TextBlock x:Name="ChoiceBadgeText"
+                                                                       Text="{Binding StatusLabel}"
+                                                                       FontSize="10.5"
+                                                                       FontWeight="Medium"
+                                                                       Foreground="{DynamicResource NeutralBadgeFg}" />
+                                                        </Border>
+                                                    </Grid>
+                                                </CheckBox>
+
+                                                <DataTemplate.Triggers>
+                                                    <DataTrigger Binding="{Binding IsDetected}" Value="True">
+                                                        <Setter TargetName="ChoiceBadge" Property="Background" Value="{DynamicResource SuccessBg}" />
+                                                        <Setter TargetName="ChoiceBadge" Property="BorderBrush" Value="{DynamicResource SuccessBorder}" />
+                                                        <Setter TargetName="ChoiceBadgeText" Property="Foreground" Value="{DynamicResource SuccessFg}" />
+                                                    </DataTrigger>
+                                                </DataTemplate.Triggers>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </StackPanel>
+                            </ScrollViewer>
+                        </Grid>
+                    </Border>
+                </Grid>
+
+                <!-- Default Terminal Picker -->
+                <Border Grid.Row="2"
+                        Background="{DynamicResource BgElevated}"
+                        BorderBrush="{DynamicResource BorderSubtle}"
+                        BorderThickness="1"
+                        CornerRadius="8"
+                        Padding="13,10"
+                        Margin="0,10,0,0">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="12" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                            <TextBlock Text="{DynamicResource Str_Onboarding_Step1_TerminalLabel}"
+                                       FontSize="12.5"
+                                       FontWeight="Medium"
+                                       Foreground="{DynamicResource TextPrimary}" />
+                            <TextBlock x:Name="TerminalHintText"
+                                       FontSize="11"
+                                       Foreground="{DynamicResource TextSecondary}"
+                                       TextTrimming="CharacterEllipsis"
+                                       Margin="0,2,0,0" />
+                        </StackPanel>
+                        <ComboBox x:Name="TerminalComboBox"
+                                  Grid.Column="2"
+                                  Style="{StaticResource SettingsComboBoxStyle}"
+                                  MinWidth="170"
+                                  VerticalAlignment="Center"
+                                  SelectionChanged="OnTerminalSelectionChanged" />
+                    </Grid>
+                </Border>
+            </Grid>
+
+            <!-- STEP 1: Triggers & Quick Tips -->
+            <StackPanel x:Name="Step1Panel" Visibility="Collapsed">
+                <!-- File Explorer Context Menu Card -->
+                <Border Background="{DynamicResource BgElevated}"
+                        BorderBrush="{DynamicResource BorderSubtle}"
+                        BorderThickness="1"
+                        CornerRadius="8"
+                        Padding="15,13"
+                        Margin="0,0,0,10">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0" Margin="0,0,12,0">
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <TextBlock Text="{DynamicResource Str_Onboarding_Step2_ExplorerTitle}"
+                                           FontSize="13"
+                                           FontWeight="Medium"
+                                           Foreground="{DynamicResource TextPrimary}"
+                                           VerticalAlignment="Center" />
+                                <Border x:Name="ExplorerStatusBadge"
+                                        Background="{DynamicResource SuccessBg}"
+                                        BorderBrush="{DynamicResource SuccessBorder}"
+                                        BorderThickness="1"
+                                        CornerRadius="4"
+                                        Padding="6,1"
+                                        Margin="8,0,0,0"
+                                        VerticalAlignment="Center">
+                                    <TextBlock x:Name="ExplorerStatusBadgeText"
+                                               FontSize="10.5"
+                                               FontWeight="Medium"
+                                               Foreground="{DynamicResource SuccessFg}" />
+                                </Border>
+                            </StackPanel>
+                            <TextBlock x:Name="ExplorerDescText"
+                                       FontSize="12"
+                                       Foreground="{DynamicResource TextSecondary}"
+                                       TextWrapping="Wrap"
+                                       Margin="0,4,0,0" />
+                        </StackPanel>
+                        <Button x:Name="ExplorerSettingsButton"
+                                Grid.Column="1"
+                                Visibility="Collapsed"
+                                Style="{StaticResource SecondaryButtonStyle}"
+                                Content="{DynamicResource Str_Health_Action_OpenSettings}"
+                                Padding="10,5"
+                                VerticalAlignment="Center"
+                                Click="OnOpenGeneralSettingsClick" />
+                    </Grid>
+                </Border>
+
+                <!-- Global Hotkey Card -->
+                <Border Background="{DynamicResource BgElevated}"
+                        BorderBrush="{DynamicResource BorderSubtle}"
+                        BorderThickness="1"
+                        CornerRadius="8"
+                        Padding="15,13"
+                        Margin="0,0,0,10">
+                    <StackPanel>
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0" Margin="0,0,14,0">
+                                <TextBlock Text="{DynamicResource Str_Onboarding_Step2_HotkeyTitle}"
+                                           FontSize="13"
+                                           FontWeight="Medium"
+                                           Foreground="{DynamicResource TextPrimary}" />
+                                <TextBlock Text="{DynamicResource Str_Onboarding_Step2_HotkeyDesc}"
+                                           FontSize="12"
+                                           Foreground="{DynamicResource TextSecondary}"
+                                           TextWrapping="Wrap"
+                                           Margin="0,4,0,0" />
+                            </StackPanel>
+                            <CheckBox x:Name="HotkeyToggle"
+                                      Grid.Column="1"
+                                      Style="{StaticResource ToggleSwitchStyle}"
+                                      VerticalAlignment="Center"
+                                      Click="OnHotkeyToggleClick" />
+                        </Grid>
+
+                        <Grid Margin="0,10,0,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="8" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <Grid Grid.Column="0">
+                                <TextBox x:Name="HotkeyRecorderBox"
+                                         Style="{StaticResource InputTextBoxStyle}"
+                                         FontFamily="Cascadia Mono, Consolas, Microsoft YaHei UI"
+                                         IsReadOnly="True"
+                                         Cursor="Hand"
+                                         GotKeyboardFocus="OnHotkeyRecorderGotFocus"
+                                         LostKeyboardFocus="OnHotkeyRecorderLostFocus"
+                                         PreviewKeyDown="OnHotkeyRecorderPreviewKeyDown" />
+                                <TextBlock x:Name="HotkeyRecorderHint"
+                                           Text="{DynamicResource Str_Settings_General_Hotkey_RecorderHint}"
+                                           Foreground="{DynamicResource TextMuted}"
+                                           FontSize="11.5"
+                                           HorizontalAlignment="Right"
+                                           Margin="0,0,10,0"
+                                           VerticalAlignment="Center"
+                                           IsHitTestVisible="False" />
+                            </Grid>
+                            <Button x:Name="ResetHotkeyDefaultButton"
+                                    Grid.Column="2"
+                                    Style="{StaticResource SecondaryButtonStyle}"
+                                    Content="{DynamicResource Str_Onboarding_Step2_HotkeyResetDefault}"
+                                    Padding="11,6"
+                                    Click="OnResetHotkeyDefaultClick" />
+                        </Grid>
+
+                        <Border x:Name="HotkeyFeedbackBanner"
+                                Visibility="Collapsed"
+                                Background="{DynamicResource NeutralBadgeBg}"
+                                BorderBrush="{DynamicResource NeutralBadgeBorder}"
+                                BorderThickness="1"
+                                CornerRadius="6"
+                                Padding="10,7"
+                                Margin="0,10,0,0">
+                            <TextBlock x:Name="HotkeyFeedbackText"
+                                       FontSize="11.5"
+                                       TextWrapping="Wrap" />
+                        </Border>
+                    </StackPanel>
+                </Border>
+
+                <!-- Slash Templates Card -->
+                <Border Background="{DynamicResource BgElevated}"
+                        BorderBrush="{DynamicResource BorderSubtle}"
+                        BorderThickness="1"
+                        CornerRadius="8"
+                        Padding="15,13">
+                    <StackPanel>
+                        <TextBlock Text="{DynamicResource Str_Onboarding_Step2_TemplatesTitle}"
+                                   FontSize="13"
+                                   FontWeight="Medium"
+                                   Foreground="{DynamicResource TextPrimary}" />
+                        <TextBlock Text="{DynamicResource Str_Onboarding_Step2_TemplatesDesc}"
+                                   FontSize="12"
+                                   Foreground="{DynamicResource TextSecondary}"
+                                   TextWrapping="Wrap"
+                                   Margin="0,4,0,8" />
+                        <StackPanel Orientation="Horizontal">
+                            <Border Style="{StaticResource KbdCapStyle}" Margin="0,0,6,0" Padding="7,2.5">
+                                <TextBlock Text="/explain" FontFamily="Cascadia Mono, Consolas" FontSize="11" Foreground="{DynamicResource TextCode}" />
+                            </Border>
+                            <Border Style="{StaticResource KbdCapStyle}" Margin="0,0,6,0" Padding="7,2.5">
+                                <TextBlock Text="/summarize" FontFamily="Cascadia Mono, Consolas" FontSize="11" Foreground="{DynamicResource TextCode}" />
+                            </Border>
+                            <Border Style="{StaticResource KbdCapStyle}" Padding="7,2.5">
+                                <TextBlock Text="/rename" FontFamily="Cascadia Mono, Consolas" FontSize="11" Foreground="{DynamicResource TextCode}" />
+                            </Border>
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+
+            <!-- STEP 2: Ready to Try -->
+            <StackPanel x:Name="Step2Panel" Visibility="Collapsed" VerticalAlignment="Center">
+                <Border Background="{DynamicResource BgElevated}"
+                        BorderBrush="{DynamicResource BorderSubtle}"
+                        BorderThickness="1"
+                        CornerRadius="10"
+                        Padding="20,18">
+                    <StackPanel>
+                        <TextBlock Text="{DynamicResource Str_Onboarding_Step3_ReadyTitle}"
+                                   FontSize="15"
+                                   FontWeight="SemiBold"
+                                   Foreground="{DynamicResource TextPrimary}" />
+                        <TextBlock Text="{DynamicResource Str_Onboarding_Step3_ReadyDesc}"
+                                   FontSize="12.5"
+                                   Foreground="{DynamicResource TextSecondary}"
+                                   TextWrapping="Wrap"
+                                   Margin="0,6,0,16" />
+
+                        <Grid Margin="0,0,0,8">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="96" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Grid.Column="0"
+                                       Text="{DynamicResource Str_Onboarding_Step3_Summary_Agents}"
+                                       FontSize="12"
+                                       Foreground="{DynamicResource TextMuted}" />
+                            <TextBlock x:Name="SummaryAgentsText"
+                                       Grid.Column="1"
+                                       FontSize="12"
+                                       FontWeight="Medium"
+                                       Foreground="{DynamicResource TextPrimary}"
+                                       TextWrapping="Wrap" />
+                        </Grid>
+
+                        <Grid Margin="0,0,0,8">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="96" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Grid.Column="0"
+                                       Text="{DynamicResource Str_Onboarding_Step3_Summary_Terminal}"
+                                       FontSize="12"
+                                       Foreground="{DynamicResource TextMuted}" />
+                            <TextBlock x:Name="SummaryTerminalText"
+                                       Grid.Column="1"
+                                       FontSize="12"
+                                       FontWeight="Medium"
+                                       Foreground="{DynamicResource TextPrimary}" />
+                        </Grid>
+
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="96" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Grid.Column="0"
+                                       Text="{DynamicResource Str_Onboarding_Step3_Summary_Hotkey}"
+                                       FontSize="12"
+                                       Foreground="{DynamicResource TextMuted}" />
+                            <TextBlock x:Name="SummaryHotkeyText"
+                                       Grid.Column="1"
+                                       FontSize="12"
+                                       FontWeight="Medium"
+                                       Foreground="{DynamicResource TextPrimary}" />
+                        </Grid>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+        </Grid>
+
+        <!-- Footer Navigation -->
+        <Border Grid.Row="2"
+                BorderBrush="{DynamicResource DividerBrush}"
+                BorderThickness="0,1,0,0"
+                Padding="22,12,22,14">
+            <Grid>
+                <Button x:Name="BackButton"
+                        HorizontalAlignment="Left"
+                        Style="{StaticResource SecondaryButtonStyle}"
+                        Content="{DynamicResource Str_Onboarding_Btn_Back}"
+                        Padding="14,6.5"
+                        Visibility="Collapsed"
+                        Click="OnBackClick" />
+
+                <StackPanel HorizontalAlignment="Right" Orientation="Horizontal">
+                    <Button x:Name="LaterButton"
+                            Style="{StaticResource SecondaryButtonStyle}"
+                            Content="{DynamicResource Str_Onboarding_Btn_Later}"
+                            Padding="14,6.5"
+                            Margin="0,0,8,0"
+                            Visibility="Collapsed"
+                            Click="OnLaterClick" />
+                    <Button x:Name="NextButton"
+                            Style="{StaticResource PrimaryButtonStyle}"
+                            Content="{DynamicResource Str_Onboarding_Btn_Next}"
+                            Padding="16,6.5"
+                            Click="OnNextClick" />
+                    <Button x:Name="TryNowButton"
+                            Style="{StaticResource PrimaryButtonStyle}"
+                            Content="{DynamicResource Str_Onboarding_Btn_TryNow}"
+                            Padding="16,6.5"
+                            Visibility="Collapsed"
+                            Click="OnTryNowClick" />
+                </StackPanel>
+            </Grid>
+        </Border>
+    </Grid>
+</Window>
