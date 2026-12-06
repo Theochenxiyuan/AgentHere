@@ -21,6 +21,7 @@ public sealed class OpenClipboardPolicyTests
     [InlineData("omp")]
     [InlineData("devin")]
     [InlineData("droid")]
+    [InlineData("grok")]
     public void OpenAgent_WithPrompt_CopiesRenderedPrompt(string targetId)
     {
         var target = FindPreset(targetId);
@@ -49,6 +50,7 @@ public sealed class OpenClipboardPolicyTests
     [InlineData("omp")]
     [InlineData("devin")]
     [InlineData("droid")]
+    [InlineData("grok")]
     public void OpenAgent_WithEmptyContent_DoesNotCopyToClipboard(string targetId)
     {
         var target = FindPreset(targetId);

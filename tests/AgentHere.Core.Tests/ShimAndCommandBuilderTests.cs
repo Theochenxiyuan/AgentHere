@@ -547,6 +547,39 @@ public sealed class ShimAndCommandBuilderTests
     }
 
     [Fact]
+    public void TargetCommandBuilder_Grok_BuildsInteractiveAndPrintCommands()
+    {
+        var env = new FakeCommandEnvironment();
+        env.SetEnv("PATH", @"C:\Users\me\.grok\bin");
+        env.AddFile(@"C:\Users\me\.grok\bin\grok.exe");
+
+        var builder = new TargetCommandBuilder(new WindowsCommandShimResolver(env));
+        var grok = DefaultConfigFactory.CreateBuiltInPresets("en-US").Single(t => t.Id == "grok");
+
+        var interactive = builder.Build(
+            grok,
+            new InvocationPayload(@"D:\Work\demo", [], "-fix bug", "grok", LaunchMode.SendTask, ModelId: "grok-4.7", CliLaunchModeId: "interactive"));
+        Assert.Equal(@"C:\Users\me\.grok\bin\grok.exe", interactive.FileName);
+        Assert.Equal(["--model", "grok-4.7", "--", "-fix bug"], interactive.Arguments);
+        Assert.Equal("Grok Build", interactive.TargetDisplayName);
+        Assert.False(interactive.HoldOnExit);
+
+        var openOnly = builder.Build(
+            grok,
+            new InvocationPayload(@"D:\Work\demo", [], "ignored", "grok", LaunchMode.OpenAgent, CliLaunchModeId: "interactive"));
+        Assert.Empty(openOnly.Arguments);
+
+        var print = builder.Build(
+            grok,
+            new InvocationPayload(@"D:\Work\demo", [], "-x explain", "grok", LaunchMode.SendTask, ModelId: "grok-4.7", CliLaunchModeId: "print"));
+        Assert.Equal(["-p", "--no-auto-update", "--always-approve", "--model", "grok-4.7", "--", "-x explain"], print.Arguments);
+        Assert.Equal("Grok Build (Print)", print.TargetDisplayName);
+        Assert.True(print.HoldOnExit);
+
+        Assert.True(grok.SupportsModelSelectionInAllModes);
+        Assert.False(grok.RequiresProviderModelPrefix);
+    }
+    [Fact]
     public void TargetCommandBuilder_AppliesNonInteractiveExitBehaviorSetting()
     {
         var env = new FakeCommandEnvironment();

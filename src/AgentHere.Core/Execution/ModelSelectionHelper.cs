@@ -482,6 +482,63 @@ public static class ModelSelectionHelper
         return SanitizeModelOptions(parsed, requireProviderPrefix: false);
     }
 
+    /// <summary>Reads the list that <c>grok models</c> prints under "Available models:", where <c>*</c> marks the default.</summary>
+    public static IReadOnlyList<ModelOption> ParseGrokModelsOutput(string? stdout)
+    {
+        // Signed out, grok lists a placeholder "default" model that --model does not accept.
+        if (string.IsNullOrWhiteSpace(stdout) ||
+            stdout.Contains("not authenticated", StringComparison.OrdinalIgnoreCase))
+        {
+            return [];
+        }
+
+        var parsed = new List<ModelOption>();
+        var inModelSection = false;
+        foreach (var rawLine in stdout.Split(["\r\n", "\n"], StringSplitOptions.None))
+        {
+            var line = rawLine.TrimEnd();
+            if (line.Length == 0)
+            {
+                continue;
+            }
+
+            if (!char.IsWhiteSpace(line[0]))
+            {
+                inModelSection = line.EndsWith("models:", StringComparison.OrdinalIgnoreCase) &&
+                    !line.StartsWith("Default", StringComparison.OrdinalIgnoreCase);
+                continue;
+            }
+
+            if (!inModelSection)
+            {
+                continue;
+            }
+
+            var entry = line.Trim().TrimStart('*').Trim();
+            var separatorIndex = entry.IndexOfAny([' ', '\t']);
+            var rawId = separatorIndex > 0 ? entry[..separatorIndex] : entry;
+            var rawLabel = separatorIndex > 0 ? entry[separatorIndex..].Trim() : string.Empty;
+            var normalizedId = NormalizeModelId(rawId, requireProviderPrefix: false);
+            if (string.IsNullOrEmpty(normalizedId))
+            {
+                continue;
+            }
+
+            var label = rawLabel.Replace("(default)", string.Empty, StringComparison.OrdinalIgnoreCase).Trim();
+            if (label.Length > 1 && label[0] == '(' && label[^1] == ')')
+            {
+                label = label[1..^1].Trim();
+            }
+
+            parsed.Add(new ModelOption
+            {
+                Id = normalizedId,
+                Label = label.Length == 0 ? null : label,
+            });
+        }
+
+        return SanitizeModelOptions(parsed, requireProviderPrefix: false);
+    }
     /// <summary>
     /// Reads model families from <c>devin models list --format json</c>. Only family slugs are kept:
     /// each family carries dozens of reasoning-level variants, which stay reachable by manual entry.

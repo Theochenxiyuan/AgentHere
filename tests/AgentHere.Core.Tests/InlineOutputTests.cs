@@ -99,6 +99,7 @@ public sealed class InlineOutputTests : IDisposable
     [InlineData("omp", "print")]
     [InlineData("devin", "print")]
     [InlineData("droid", "exec")]
+    [InlineData("grok", "print")]
     public void ShouldRouteInline_OneShotModesWhenEnabled(string targetId, string modeId)
     {
         var target = FindPreset(targetId);
@@ -121,6 +122,7 @@ public sealed class InlineOutputTests : IDisposable
     [InlineData("omp", "interactive")]
     [InlineData("devin", "interactive")]
     [InlineData("droid", "interactive")]
+    [InlineData("grok", "interactive")]
     [InlineData("opencode-desktop", null)]
     [InlineData("openchamber", null)]
     [InlineData("chatgpt-desktop", null)]
@@ -151,6 +153,8 @@ public sealed class InlineOutputTests : IDisposable
     [InlineData("This workspace is not trusted.")]
     [InlineData("Error: Refusing to run in an untrusted workspace: D:\\Work\\demo")]
     [InlineData("Error: Not logged in. Run `devin.exe auth login` to authenticate.")]
+    [InlineData("Error: Not signed in. To authenticate without a browser, run:\n  grok login --device-code")]
+    [InlineData("permission required: Write `D:\\Work\\demo\\a.txt` was not run, as a headless run cannot ask for approval")]
     [InlineData("Approve this command?")]
     [InlineData("Overwrite existing file? [y/N]")]
     [InlineData("Continue (y/n)")]

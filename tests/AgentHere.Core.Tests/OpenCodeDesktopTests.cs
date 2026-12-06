@@ -454,7 +454,7 @@ public sealed class OpenCodeDesktopTests : IDisposable
         Assert.True(presets.Single(p => p.Id == "opencode").SupportsAnyModelSelection);
         Assert.False(presets.Single(p => p.Id == "opencode").SupportsModelSelectionInAllModes);
 
-        foreach (var id in new[] { "pi", "omp", "antigravity", "codex", "claude" })
+        foreach (var id in new[] { "pi", "omp", "antigravity", "codex", "claude", "grok" })
         {
             var target = presets.Single(p => p.Id == id);
             Assert.True(target.LaunchCapabilities.SupportsModelSelection);
@@ -507,6 +507,38 @@ public sealed class OpenCodeDesktopTests : IDisposable
         Assert.Empty(ModelSelectionHelper.ParseDroidExecHelpModels(null));
     }
 
+    [Fact]
+    public void ModelSelectionHelper_ParsesGrokModelsOutput()
+    {
+        var output = """
+        You are logged in with cursor.com.
+
+        Default model: grok-4.7
+
+        Available models:
+          * grok-4.7 (default)
+            claude-opus-5-5 (Claude Opus 5.5)
+            gemini-4-pro
+        """;
+
+        var models = ModelSelectionHelper.ParseGrokModelsOutput(output);
+
+        Assert.Equal(["grok-4.7", "claude-opus-5-5", "gemini-4-pro"], models.Select(m => m.Id));
+        Assert.Null(models.Single(m => m.Id == "grok-4.7").Label);
+        Assert.Equal("Claude Opus 5.5", models.Single(m => m.Id == "claude-opus-5-5").Label);
+
+        var signedOut = """
+        You are not authenticated.
+
+        Default model: default
+
+        Available models:
+          * default (default)
+        """;
+        Assert.Empty(ModelSelectionHelper.ParseGrokModelsOutput(signedOut));
+        Assert.Empty(ModelSelectionHelper.ParseGrokModelsOutput("Default model: grok-4.7"));
+        Assert.Empty(ModelSelectionHelper.ParseGrokModelsOutput(null));
+    }
     [Fact]
     public void ModelSelectionHelper_ParsesDevinModelFamilies()
     {

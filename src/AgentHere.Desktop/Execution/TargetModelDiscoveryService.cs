@@ -54,7 +54,8 @@ internal sealed class TargetModelDiscoveryService : IDisposable
             string.Equals(target.Id, "antigravity", StringComparison.OrdinalIgnoreCase) ||
             string.Equals(target.Id, "codex", StringComparison.OrdinalIgnoreCase) ||
             string.Equals(target.Id, "devin", StringComparison.OrdinalIgnoreCase) ||
-            string.Equals(target.Id, "droid", StringComparison.OrdinalIgnoreCase))
+            string.Equals(target.Id, "droid", StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(target.Id, "grok", StringComparison.OrdinalIgnoreCase))
         {
             return ModelDiscoveryMode.LocalSync;
         }
@@ -155,6 +156,17 @@ internal sealed class TargetModelDiscoveryService : IDisposable
                 cancellationToken: cancellationToken);
         }
 
+        if (string.Equals(target.Id, "grok", StringComparison.OrdinalIgnoreCase))
+        {
+            return RunCliDiscoveryAsync(
+                executable: effectiveExe,
+                arguments: ["--no-auto-update", "models"],
+                sourceLabel: "grok models",
+                targetDisplayName: target.DisplayName,
+                parser: ModelSelectionHelper.ParseGrokModelsOutput,
+                timeout: GeneralCliTimeout,
+                cancellationToken: cancellationToken);
+        }
         if (string.Equals(target.Id, "claude", StringComparison.OrdinalIgnoreCase))
         {
             return Task.FromResult(DiscoverClaudePresets());

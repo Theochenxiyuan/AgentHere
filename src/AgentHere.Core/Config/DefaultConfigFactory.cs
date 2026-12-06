@@ -338,6 +338,42 @@ public static class DefaultConfigFactory
                     },
                 ],
             },
+            new TargetProfile
+            {
+                Id = "grok",
+                DisplayName = "Grok Build",
+                Description = zh ? "Grok Build 终端编程代理（原 Cursor CLI）" : "Grok Build terminal coding agent (formerly Cursor CLI)",
+                Transport = TargetTransports.TerminalCli,
+                Executable = "grok",
+                PromptMode = "positional",
+                EndOfOptionsSeparator = "--",
+                ModelFlag = "--model",
+                ExtraArgs = [],
+                LaunchModes =
+                [
+                    new CliLaunchModeOption
+                    {
+                        Id = "interactive",
+                        Label = zh ? "交互" : "Interactive",
+                        Description = zh ? "交互式终端会话 (grok)" : "Interactive session (grok)",
+                        SupportsOpenAgent = true,
+                        HoldOnExit = false,
+                    },
+                    new CliLaunchModeOption
+                    {
+                        Id = "print",
+                        Label = "Print",
+                        Description = zh
+                            ? "单次输出模式，自动批准工具调用 (grok -p)"
+                            : "One-shot output, auto-approves tool calls (grok -p)",
+                        // A headless run cannot ask for approval: without --always-approve it skips every write and still exits 0.
+                        // -p takes an optional value, so the prompt goes after "--" to survive a leading '-'.
+                        PrefixArgs = ["-p", "--no-auto-update", "--always-approve"],
+                        SupportsOpenAgent = false,
+                        HoldOnExit = true,
+                    },
+                ],
+            },
         ];
     }
 
