@@ -89,7 +89,8 @@ public partial class PromptLauncherWindow
             var showsStdout = !string.IsNullOrWhiteSpace(result.Stdout);
             var truncated = showsStdout ? result.StdoutTruncated : displayText.Length > 0 && result.StderrTruncated;
             var failureMessage = stage == InlineRunStage.Failed ? PromptLaunchService.DescribeFailure(result) : null;
-            InlineOutput.Complete(stage, displayText, truncated, result.Elapsed, failureMessage);
+            var renderAsMarkdown = showsStdout && stage != InlineRunStage.Failed;
+            InlineOutput.Complete(stage, displayText, truncated, result.Elapsed, failureMessage, renderAsMarkdown);
         }
         catch (Exception exception)
         {
@@ -100,7 +101,8 @@ public partial class PromptLauncherWindow
                     string.Empty,
                     truncated: false,
                     elapsed: null,
-                    Loc.Format("Str_Launcher_LaunchFailed", session.Target.DisplayName, exception.Message));
+                    Loc.Format("Str_Launcher_LaunchFailed", session.Target.DisplayName, exception.Message),
+                    renderAsMarkdown: false);
             }
         }
         finally

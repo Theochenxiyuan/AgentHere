@@ -20,6 +20,7 @@ public partial class InlineOutputView : System.Windows.Controls.UserControl
 {
     private const int PromptToolTipMaxLength = 600;
     private static readonly TimeSpan CopiedFeedbackDuration = TimeSpan.FromSeconds(1.4);
+    private static readonly TimeSpan MarkdownStreamThrottle = TimeSpan.FromMilliseconds(80);
 
     private enum CopyFeedbackTarget
     {
@@ -30,6 +31,7 @@ public partial class InlineOutputView : System.Windows.Controls.UserControl
 
     private readonly DispatcherTimer _elapsedTimer;
     private readonly DispatcherTimer _copiedTimer;
+    private readonly DispatcherTimer _markdownRenderTimer;
     private readonly Stopwatch _stopwatch = new();
 
     private InvocationPayload? _payload;
@@ -37,6 +39,8 @@ public partial class InlineOutputView : System.Windows.Controls.UserControl
     private string? _modelLabel;
     private InlineRunStage _stage = InlineRunStage.Waiting;
     private string _outputText = string.Empty;
+    private bool _renderAsMarkdown = true;
+    private bool _markdownDirty;
     private bool _outputTruncated;
     private string? _stderrLine;
     private bool _interactiveHint;
@@ -60,6 +64,16 @@ public partial class InlineOutputView : System.Windows.Controls.UserControl
             _copiedTimer.Stop();
             _copiedFeedback = CopyFeedbackTarget.None;
             UpdateActions();
+        };
+        _markdownRenderTimer = new DispatcherTimer(DispatcherPriority.Background) { Interval = MarkdownStreamThrottle };
+        _markdownRenderTimer.Tick += (_, _) =>
+        {
+            _markdownRenderTimer.Stop();
+            if (_markdownDirty && _renderAsMarkdown)
+            {
+                _markdownDirty = false;
+                RenderMarkdownDocument(scrollToHome: false);
+            }
         };
     }
 
@@ -110,13 +124,19 @@ public partial class InlineOutputView : System.Windows.Controls.UserControl
                 StopPulse();
             }
 
-            SetOutputText(snapshot.Stdout);
+            SetOutputText(snapshot.Stdout, renderAsMarkdown: true, immediateMarkdown: false);
         }
 
         UpdateVisuals();
     }
 
-    internal void Complete(InlineRunStage stage, string displayText, bool truncated, TimeSpan? elapsed, string? failureMessage)
+    internal void Complete(
+        InlineRunStage stage,
+        string displayText,
+        bool truncated,
+        TimeSpan? elapsed,
+        string? failureMessage,
+        bool renderAsMarkdown = true)
     {
         if (_payload is null)
         {
@@ -127,10 +147,11 @@ public partial class InlineOutputView : System.Windows.Controls.UserControl
         _stopwatch.Stop();
         _finalElapsed = elapsed ?? _stopwatch.Elapsed;
         _elapsedTimer.Stop();
+        _markdownRenderTimer.Stop();
         StopPulse();
         _outputTruncated = truncated;
         _failureMessage = failureMessage;
-        SetOutputText(displayText);
+        SetOutputText(displayText, renderAsMarkdown, immediateMarkdown: true);
         UpdateVisuals();
     }
 
@@ -140,13 +161,29 @@ public partial class InlineOutputView : System.Windows.Controls.UserControl
         _payload = null;
     }
 
-    internal void SetOutputMaxHeight(double maxHeight) => OutputTextBox.MaxHeight = maxHeight;
+    internal void SetOutputMaxHeight(double maxHeight)
+    {
+        OutputTextBox.MaxHeight = maxHeight;
+        MarkdownOutputBox.MaxHeight = maxHeight;
+    }
 
-    internal void RefreshLocalizedText() => UpdateVisuals();
+    internal void RefreshLocalizedText()
+    {
+        if (_renderAsMarkdown && _outputText.Length > 0)
+        {
+            RenderMarkdownDocument(scrollToHome: false);
+        }
+
+        UpdateVisuals();
+    }
 
     internal void FocusOutput()
     {
-        if (OutputTextBox.IsVisible)
+        if (MarkdownOutputBox.IsVisible)
+        {
+            _ = Keyboard.Focus(MarkdownOutputBox);
+        }
+        else if (OutputTextBox.IsVisible)
         {
             _ = Keyboard.Focus(OutputTextBox);
         }
@@ -204,11 +241,15 @@ public partial class InlineOutputView : System.Windows.Controls.UserControl
     {
         _elapsedTimer.Stop();
         _copiedTimer.Stop();
+        _markdownRenderTimer.Stop();
         _stopwatch.Reset();
         StopPulse();
         _stage = InlineRunStage.Waiting;
         _outputText = string.Empty;
+        _renderAsMarkdown = true;
+        _markdownDirty = false;
         OutputTextBox.Clear();
+        MarkdownOutputBox.Document = new System.Windows.Documents.FlowDocument { PagePadding = new Thickness(0) };
         _outputTruncated = false;
         _stderrLine = null;
         _interactiveHint = false;
@@ -219,16 +260,52 @@ public partial class InlineOutputView : System.Windows.Controls.UserControl
         _copiedFeedback = CopyFeedbackTarget.None;
     }
 
-    private void SetOutputText(string text)
+    private void SetOutputText(string text, bool renderAsMarkdown, bool immediateMarkdown)
     {
-        if (string.Equals(text, _outputText, StringComparison.Ordinal))
+        var modeChanged = _renderAsMarkdown != renderAsMarkdown;
+        var textChanged = !string.Equals(text, _outputText, StringComparison.Ordinal);
+        if (!modeChanged && !textChanged && !(immediateMarkdown && _markdownDirty))
         {
             return;
         }
 
-        var isFirstOutput = _outputText.Length == 0;
+        var isFirstOutput = _outputText.Length == 0 && text.Length > 0;
+        _renderAsMarkdown = renderAsMarkdown;
+
+        if (renderAsMarkdown)
+        {
+            _outputText = text;
+            if (text.Length == 0)
+            {
+                _markdownDirty = false;
+                _markdownRenderTimer.Stop();
+                MarkdownOutputBox.Document = new System.Windows.Documents.FlowDocument { PagePadding = new Thickness(0) };
+                return;
+            }
+
+            if (isFirstOutput || immediateMarkdown || modeChanged)
+            {
+                _markdownDirty = false;
+                _markdownRenderTimer.Stop();
+                RenderMarkdownDocument(scrollToHome: isFirstOutput);
+            }
+            else
+            {
+                _markdownDirty = true;
+                if (!_markdownRenderTimer.IsEnabled)
+                {
+                    _markdownRenderTimer.Start();
+                }
+            }
+
+            return;
+        }
+
+        _markdownDirty = false;
+        _markdownRenderTimer.Stop();
+
         var wasAtBottom = OutputTextBox.ExtentHeight - (OutputTextBox.VerticalOffset + OutputTextBox.ViewportHeight) < 4;
-        if (!isFirstOutput && text.StartsWith(_outputText, StringComparison.Ordinal))
+        if (!isFirstOutput && !modeChanged && text.StartsWith(_outputText, StringComparison.Ordinal))
         {
             OutputTextBox.AppendText(text[_outputText.Length..]);
         }
@@ -241,13 +318,34 @@ public partial class InlineOutputView : System.Windows.Controls.UserControl
 
         // Most CLIs buffer until the end, so a first output is usually the whole answer and reads from the top;
         // later chunks only follow the tail when the reader has not scrolled up.
-        if (isFirstOutput)
+        if (isFirstOutput || modeChanged)
         {
             OutputTextBox.ScrollToHome();
         }
         else if (wasAtBottom)
         {
             OutputTextBox.ScrollToEnd();
+        }
+    }
+
+    private void RenderMarkdownDocument(bool scrollToHome)
+    {
+        var previousOffset = MarkdownOutputBox.VerticalOffset;
+        var wasAtBottom = MarkdownOutputBox.ExtentHeight - (MarkdownOutputBox.VerticalOffset + MarkdownOutputBox.ViewportHeight) < 4;
+
+        MarkdownOutputBox.Document = MarkdownFlowDocumentRenderer.Render(_outputText, MarkdownOutputBox);
+
+        if (scrollToHome)
+        {
+            MarkdownOutputBox.ScrollToHome();
+        }
+        else if (wasAtBottom && previousOffset > 0)
+        {
+            MarkdownOutputBox.ScrollToEnd();
+        }
+        else if (previousOffset > 0)
+        {
+            MarkdownOutputBox.ScrollToVerticalOffset(previousOffset);
         }
     }
 
@@ -307,7 +405,8 @@ public partial class InlineOutputView : System.Windows.Controls.UserControl
         WaitingPanel.Visibility = waiting ? Visibility.Visible : Visibility.Collapsed;
         StderrSummaryText.Text = _stderrLine ?? string.Empty;
         StderrSummaryText.Visibility = waiting && !string.IsNullOrEmpty(_stderrLine) ? Visibility.Visible : Visibility.Collapsed;
-        OutputTextBox.Visibility = !waiting && hasText ? Visibility.Visible : Visibility.Collapsed;
+        MarkdownOutputBox.Visibility = !waiting && hasText && _renderAsMarkdown ? Visibility.Visible : Visibility.Collapsed;
+        OutputTextBox.Visibility = !waiting && hasText && !_renderAsMarkdown ? Visibility.Visible : Visibility.Collapsed;
         EmptyOutputText.Visibility = !waiting && !hasText ? Visibility.Visible : Visibility.Collapsed;
         OutputCanvas.Visibility = _stage == InlineRunStage.Failed && !hasText ? Visibility.Collapsed : Visibility.Visible;
     }

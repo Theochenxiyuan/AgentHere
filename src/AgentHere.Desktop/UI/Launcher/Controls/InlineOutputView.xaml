@@ -90,6 +90,23 @@
                            FontSize="12.5"
                            Visibility="Collapsed" />
 
+                <RichTextBox x:Name="MarkdownOutputBox"
+                             IsReadOnly="True"
+                             IsReadOnlyCaretVisible="False"
+                             IsDocumentEnabled="True"
+                             Background="Transparent"
+                             BorderThickness="0"
+                             Padding="11,10,7,11"
+                             Foreground="{DynamicResource TextPrimary}"
+                             CaretBrush="{DynamicResource CaretBrush}"
+                             SelectionBrush="{DynamicResource SelectionBrush}"
+                             FontFamily="Segoe UI, Microsoft YaHei UI"
+                             FontSize="13"
+                             VerticalScrollBarVisibility="Auto"
+                             HorizontalScrollBarVisibility="Disabled"
+                             FocusVisualStyle="{x:Null}"
+                             Visibility="Collapsed" />
+
                 <TextBox x:Name="OutputTextBox"
                          IsReadOnly="True"
                          IsReadOnlyCaretVisible="False"

@@ -268,7 +268,7 @@ public sealed record AppSettings
     public bool HideOnDeactivate { get; init; } = true;
     public string PastedImageLocation { get; init; } = PastedImageLocations.Workspace;
     public bool CollapseLongPastedText { get; init; } = true;
-    public bool InlinePrintOutputEnabled { get; init; }
+    public bool InlinePrintOutputEnabled { get; init; } = true;
     public string? DefaultPromptInstructions { get; init; }
     public string? PromptHistoryRetention { get; init; }
 

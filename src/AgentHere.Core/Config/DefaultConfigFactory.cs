@@ -371,7 +371,7 @@ public static class DefaultConfigFactory
         HideOnDeactivate = true,
         PastedImageLocation = PastedImageLocations.Workspace,
         CollapseLongPastedText = true,
-        InlinePrintOutputEnabled = false,
+        InlinePrintOutputEnabled = true,
         DefaultPromptInstructions = null,
         PromptHistoryRetention = PromptHistoryRetentionModes.Default,
         ThemeMode = AppThemeModes.System,

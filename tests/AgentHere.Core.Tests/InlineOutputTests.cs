@@ -218,7 +218,7 @@ public sealed class InlineOutputTests : IDisposable
         Assert.Equal(expected, InlineOutputPolicy.FormatElapsed(TimeSpan.FromMilliseconds(milliseconds)));
 
     [Fact]
-    public void Settings_InlinePrintOutputEnabled_DefaultsToOffAndPersists()
+    public void Settings_InlinePrintOutputEnabled_DefaultsToOnAndPersists()
     {
         var directory = Path.Combine(_root, "config");
         Directory.CreateDirectory(directory);
@@ -226,11 +226,11 @@ public sealed class InlineOutputTests : IDisposable
         var store = new LauncherConfigStore(directory);
 
         var snapshot = store.Load();
-        Assert.False(snapshot.Settings.InlinePrintOutputEnabled);
-        Assert.False(DefaultConfigFactory.CreateDefaultSettings().InlinePrintOutputEnabled);
+        Assert.True(snapshot.Settings.InlinePrintOutputEnabled);
+        Assert.True(DefaultConfigFactory.CreateDefaultSettings().InlinePrintOutputEnabled);
 
-        store.SaveSettings(snapshot.Settings with { InlinePrintOutputEnabled = true });
-        Assert.True(new LauncherConfigStore(directory).Load().Settings.InlinePrintOutputEnabled);
+        store.SaveSettings(snapshot.Settings with { InlinePrintOutputEnabled = false });
+        Assert.False(new LauncherConfigStore(directory).Load().Settings.InlinePrintOutputEnabled);
     }
 
     [Fact]
