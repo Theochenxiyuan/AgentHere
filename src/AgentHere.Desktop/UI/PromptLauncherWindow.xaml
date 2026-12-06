@@ -49,71 +49,83 @@
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="Auto" />
-                    <RowDefinition Height="Auto" />
-                    <RowDefinition Height="Auto" />
-                    <RowDefinition Height="Auto" />
-                    <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
 
                 <!-- Row 0: Header (CWD Switcher + Corner Settings Popup) -->
                 <controls:LauncherHeaderBar x:Name="HeaderBar" Grid.Row="0" />
 
-                <!-- Row 1: Selected Context Capsules -->
-                <controls:ContextCapsulesBar x:Name="CapsulesBar" Grid.Row="1" />
+                <!-- Row 1: Compose area (capsules, prompt, templates, banner, bottom bar), swapped in place for the inline one-shot output view -->
+                <Grid x:Name="ComposePanel" Grid.Row="1">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
 
-                <!-- Row 2: Main Prompt Input Box -->
-                <Grid Grid.Row="2" Margin="14,4,14,10">
-                    <TextBox x:Name="PromptTextBox"
-                             Background="Transparent"
-                             Foreground="{DynamicResource TextPrimary}"
-                             CaretBrush="{DynamicResource CaretBrush}"
-                             SelectionBrush="{DynamicResource SelectionBrush}"
-                             BorderThickness="0"
-                             FontFamily="Segoe UI, Microsoft YaHei UI"
-                             FontSize="14.5"
-                             MinHeight="48"
-                             TextWrapping="Wrap"
-                             AcceptsReturn="False"
-                             AcceptsTab="False"
-                             VerticalScrollBarVisibility="Auto"
-                             HorizontalScrollBarVisibility="Disabled"
-                             TextChanged="OnPromptTextChanged"
-                             PreviewKeyDown="OnPromptPreviewKeyDown" />
+                    <!-- Capsules: Selected Context Capsules -->
+                    <controls:ContextCapsulesBar x:Name="CapsulesBar" Grid.Row="0" />
 
-                    <TextBlock x:Name="PlaceholderText"
-                               Text="{DynamicResource Str_Launcher_PromptPlaceholder}"
-                               Foreground="{DynamicResource TextMuted}"
-                               FontFamily="Segoe UI, Microsoft YaHei UI"
-                               FontSize="14.5"
-                               IsHitTestVisible="False"
-                               Margin="3,1,0,0"
-                               VerticalAlignment="Top" />
+                    <!-- Prompt: Main Prompt Input Box -->
+                    <Grid Grid.Row="1" Margin="14,4,14,10">
+                        <TextBox x:Name="PromptTextBox"
+                                 Background="Transparent"
+                                 Foreground="{DynamicResource TextPrimary}"
+                                 CaretBrush="{DynamicResource CaretBrush}"
+                                 SelectionBrush="{DynamicResource SelectionBrush}"
+                                 BorderThickness="0"
+                                 FontFamily="Segoe UI, Microsoft YaHei UI"
+                                 FontSize="14.5"
+                                 MinHeight="48"
+                                 TextWrapping="Wrap"
+                                 AcceptsReturn="False"
+                                 AcceptsTab="False"
+                                 VerticalScrollBarVisibility="Auto"
+                                 HorizontalScrollBarVisibility="Disabled"
+                                 TextChanged="OnPromptTextChanged"
+                                 PreviewKeyDown="OnPromptPreviewKeyDown" />
+
+                        <TextBlock x:Name="PlaceholderText"
+                                   Text="{DynamicResource Str_Launcher_PromptPlaceholder}"
+                                   Foreground="{DynamicResource TextMuted}"
+                                   FontFamily="Segoe UI, Microsoft YaHei UI"
+                                   FontSize="14.5"
+                                   IsHitTestVisible="False"
+                                   Margin="3,1,0,0"
+                                   VerticalAlignment="Top" />
+                    </Grid>
+
+                    <!-- Templates: Slash Template Suggestions -->
+                    <controls:TemplateSuggestionsPanel x:Name="TemplateSuggestions" Grid.Row="2" />
+
+                    <!-- Banner: Inline Status / Warning Banner -->
+                    <Border x:Name="StatusBanner"
+                            Grid.Row="3"
+                            Margin="14,0,14,8"
+                            Padding="10,6"
+                            CornerRadius="6"
+                            Background="{DynamicResource DangerBg}"
+                            BorderBrush="{DynamicResource DangerBorder}"
+                            BorderThickness="1"
+                            Visibility="Collapsed">
+                        <TextBlock x:Name="StatusBannerText"
+                                   Foreground="{DynamicResource DangerFg}"
+                                   FontFamily="Segoe UI, Microsoft YaHei UI"
+                                   FontSize="12"
+                                   TextWrapping="Wrap" />
+                    </Border>
+
+                    <!-- Bottom Bar (Selectors + Monochrome Launch Buttons) -->
+                    <controls:LauncherBottomBar x:Name="BottomBar" Grid.Row="4" />
                 </Grid>
 
-                <!-- Row 3: Slash Template Suggestions -->
-                <controls:TemplateSuggestionsPanel x:Name="TemplateSuggestions" Grid.Row="3" />
-
-                <!-- Row 4: Inline Status / Warning Banner -->
-                <Border x:Name="StatusBanner"
-                        Grid.Row="4"
-                        Margin="14,0,14,8"
-                        Padding="10,6"
-                        CornerRadius="6"
-                        Background="{DynamicResource DangerBg}"
-                        BorderBrush="{DynamicResource DangerBorder}"
-                        BorderThickness="1"
-                        Visibility="Collapsed">
-                    <TextBlock x:Name="StatusBannerText"
-                               Foreground="{DynamicResource DangerFg}"
-                               FontFamily="Segoe UI, Microsoft YaHei UI"
-                               FontSize="12"
-                               TextWrapping="Wrap" />
-                </Border>
+                <controls:InlineOutputView x:Name="InlineOutput" Grid.Row="1" Visibility="Collapsed" />
 
                 <!-- Drag-and-drop File Overlay -->
                 <Border x:Name="FileDropOverlay"
                         Grid.Row="0"
-                        Grid.RowSpan="6"
+                        Grid.RowSpan="2"
                         Background="{DynamicResource BgSurface}"
                         BorderBrush="{DynamicResource BorderFocus}"
                         BorderThickness="1.5"
@@ -150,9 +162,6 @@
                         </StackPanel>
                     </Border>
                 </Border>
-
-                <!-- Row 5: Bottom Bar (Selectors + Monochrome Launch Buttons) -->
-                <controls:LauncherBottomBar x:Name="BottomBar" Grid.Row="5" />
             </Grid>
         </Border>
     </Grid>

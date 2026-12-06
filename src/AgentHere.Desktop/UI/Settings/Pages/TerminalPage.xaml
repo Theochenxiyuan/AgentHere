@@ -221,47 +221,6 @@
                     </Grid>
                 </Border>
 
-                <!-- Non-Interactive Terminal Exit Behavior Card -->
-                <Border Background="{DynamicResource BgElevated}"
-                        BorderBrush="{DynamicResource BorderSubtle}"
-                        BorderThickness="1"
-                        CornerRadius="8"
-                        Padding="16,13">
-                    <Grid>
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="16" />
-                            <ColumnDefinition Width="Auto" />
-                        </Grid.ColumnDefinitions>
-                        <StackPanel Grid.Column="0" VerticalAlignment="Center">
-                            <TextBlock Text="{DynamicResource Str_Settings_General_Exit_Title}"
-                                       FontSize="13"
-                                       FontWeight="Medium"
-                                       Foreground="{DynamicResource TextPrimary}" />
-                            <TextBlock Text="{DynamicResource Str_Settings_General_Exit_Desc}"
-                                       Foreground="{DynamicResource TextSecondary}"
-                                       FontSize="12"
-                                       TextWrapping="Wrap"
-                                       Margin="0,3,0,0" />
-                        </StackPanel>
-                        <ComboBox x:Name="NonInteractiveExitComboBox"
-                                  Grid.Column="2"
-                                  Style="{StaticResource SettingsComboBoxStyle}"
-                                  HorizontalAlignment="Right"
-                                  VerticalAlignment="Center"
-                                  SelectionChanged="OnNonInteractiveExitSelectionChanged">
-                            <ComboBoxItem Tag="always-hold"
-                                          Content="{DynamicResource Str_Settings_General_Exit_AlwaysHold}"
-                                          ToolTip="{DynamicResource Str_Settings_General_Exit_AlwaysHoldToolTip}" />
-                            <ComboBoxItem Tag="hold-on-error"
-                                          Content="{DynamicResource Str_Settings_General_Exit_HoldOnError}"
-                                          ToolTip="{DynamicResource Str_Settings_General_Exit_HoldOnErrorToolTip}" />
-                            <ComboBoxItem Tag="auto-close"
-                                          Content="{DynamicResource Str_Settings_General_Exit_AutoClose}"
-                                          ToolTip="{DynamicResource Str_Settings_General_Exit_AutoCloseToolTip}" />
-                        </ComboBox>
-                    </Grid>
-                </Border>
             </StackPanel>
 
             <!-- Agent Terminal Environment Section -->
@@ -372,7 +331,8 @@
                         BorderBrush="{DynamicResource BorderSubtle}"
                         BorderThickness="1"
                         CornerRadius="8"
-                        Padding="16,13">
+                        Padding="16,13"
+                        Margin="0,0,0,10">
                     <Grid>
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*" />
@@ -401,6 +361,73 @@
                     </Grid>
                 </Border>
             </StackPanel>
+
+            <!-- Shared One-Shot Mode Card (Inline Output + Classic Terminal Exit Behavior) -->
+            <Border Background="{DynamicResource BgElevated}"
+                    BorderBrush="{DynamicResource BorderSubtle}"
+                    BorderThickness="1"
+                    CornerRadius="8"
+                    Padding="16,13">
+                <StackPanel>
+                    <Grid>
+                        <StackPanel Margin="0,0,60,0">
+                            <TextBlock Text="{DynamicResource Str_Settings_Terminal_InlineOutput_Title}"
+                                       FontSize="13"
+                                       FontWeight="Medium"
+                                       Foreground="{DynamicResource TextPrimary}" />
+                            <TextBlock Text="{DynamicResource Str_Settings_Terminal_InlineOutput_Desc}"
+                                       Foreground="{DynamicResource TextSecondary}"
+                                       FontSize="12"
+                                       TextWrapping="Wrap"
+                                       Margin="0,3,0,0" />
+                        </StackPanel>
+                        <CheckBox x:Name="InlinePrintOutputToggle"
+                                  HorizontalAlignment="Right"
+                                  VerticalAlignment="Center"
+                                  Style="{StaticResource ToggleSwitchStyle}"
+                                  Click="OnInlinePrintOutputToggleClick" />
+                    </Grid>
+
+                    <Border Height="1"
+                            Background="{DynamicResource DividerBrush}"
+                            Margin="0,12,0,11" />
+
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="16" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                            <TextBlock Text="{DynamicResource Str_Settings_General_Exit_Title}"
+                                       FontSize="13"
+                                       FontWeight="Medium"
+                                       Foreground="{DynamicResource TextPrimary}" />
+                            <TextBlock Text="{DynamicResource Str_Settings_General_Exit_Desc}"
+                                       Foreground="{DynamicResource TextSecondary}"
+                                       FontSize="12"
+                                       TextWrapping="Wrap"
+                                       Margin="0,3,0,0" />
+                        </StackPanel>
+                        <ComboBox x:Name="NonInteractiveExitComboBox"
+                                  Grid.Column="2"
+                                  Style="{StaticResource SettingsComboBoxStyle}"
+                                  HorizontalAlignment="Right"
+                                  VerticalAlignment="Center"
+                                  SelectionChanged="OnNonInteractiveExitSelectionChanged">
+                            <ComboBoxItem Tag="always-hold"
+                                          Content="{DynamicResource Str_Settings_General_Exit_AlwaysHold}"
+                                          ToolTip="{DynamicResource Str_Settings_General_Exit_AlwaysHoldToolTip}" />
+                            <ComboBoxItem Tag="hold-on-error"
+                                          Content="{DynamicResource Str_Settings_General_Exit_HoldOnError}"
+                                          ToolTip="{DynamicResource Str_Settings_General_Exit_HoldOnErrorToolTip}" />
+                            <ComboBoxItem Tag="auto-close"
+                                          Content="{DynamicResource Str_Settings_General_Exit_AutoClose}"
+                                          ToolTip="{DynamicResource Str_Settings_General_Exit_AutoCloseToolTip}" />
+                        </ComboBox>
+                    </Grid>
+                </StackPanel>
+            </Border>
             </StackPanel>
         </Grid>
     </ScrollViewer>

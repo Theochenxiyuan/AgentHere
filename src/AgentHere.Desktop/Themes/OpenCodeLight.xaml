@@ -56,6 +56,7 @@
     <SolidColorBrush x:Key="SuccessBg" Color="#1816A34A" />
     <SolidColorBrush x:Key="SuccessBorder" Color="#4416A34A" />
     <SolidColorBrush x:Key="SuccessFg" Color="#FF15803D" />
+    <SolidColorBrush x:Key="InfoFg" Color="#FF0284C7" />
     <SolidColorBrush x:Key="NeutralBadgeBg" Color="#FFF0EDEB" />
     <SolidColorBrush x:Key="NeutralBadgeBorder" Color="#FFDFDAD6" />
     <SolidColorBrush x:Key="NeutralBadgeFg" Color="#FF6A6562" />

@@ -1,5 +1,4 @@
 using System.IO;
-using System.Runtime.InteropServices;
 using AgentHere.Core.Config;
 using AgentHere.Core.Execution;
 using AgentHere.Desktop.Shell;
@@ -14,6 +13,8 @@ internal sealed class LaunchRouter : IDisposable
     private readonly OpenCodeDesktopLauncher _openCodeDesktopLauncher;
     private readonly OpenChamberDesktopLauncher _openChamberDesktopLauncher;
     private readonly DesktopDeepLinkLauncher _desktopDeepLinkLauncher;
+    private readonly TargetCommandBuilder _commandBuilder;
+    private readonly InlinePrintRunner _inlinePrintRunner;
 
     public LaunchRouter(
         TerminalLauncher terminalLauncher,
@@ -21,7 +22,9 @@ internal sealed class LaunchRouter : IDisposable
         KeroTerminalLauncher keroTerminalLauncher,
         OpenCodeDesktopLauncher openCodeDesktopLauncher,
         OpenChamberDesktopLauncher openChamberDesktopLauncher,
-        DesktopDeepLinkLauncher desktopDeepLinkLauncher)
+        DesktopDeepLinkLauncher desktopDeepLinkLauncher,
+        WindowsCommandShimResolver? shimResolver = null,
+        InlinePrintRunner? inlinePrintRunner = null)
     {
         _terminalLauncher = terminalLauncher;
         _herdrTerminalLauncher = herdrTerminalLauncher;
@@ -29,6 +32,8 @@ internal sealed class LaunchRouter : IDisposable
         _openCodeDesktopLauncher = openCodeDesktopLauncher;
         _openChamberDesktopLauncher = openChamberDesktopLauncher;
         _desktopDeepLinkLauncher = desktopDeepLinkLauncher;
+        _commandBuilder = new TargetCommandBuilder(shimResolver ?? new WindowsCommandShimResolver());
+        _inlinePrintRunner = inlinePrintRunner ?? new InlinePrintRunner();
     }
 
     public event Action<bool>? ClipboardCopyCompleted;
@@ -44,7 +49,7 @@ internal sealed class LaunchRouter : IDisposable
 
         if (clipboardPlan.ShouldCopyToClipboard)
         {
-            var copied = TryCopyTextToClipboard(clipboardPlan.ClipboardText!);
+            var copied = ClipboardTextWriter.TrySetText(clipboardPlan.ClipboardText!);
             ClipboardCopyCompleted?.Invoke(copied);
         }
 
@@ -113,31 +118,40 @@ internal sealed class LaunchRouter : IDisposable
         }
     }
 
+    /// <summary>Runs a one-shot terminal CLI mode without a terminal window and returns its captured output.</summary>
+    public async Task<InlinePrintResult> RunInlineAsync(
+        TargetProfile target,
+        InvocationPayload payload,
+        LauncherConfigSnapshot config,
+        string? effectiveLanguage,
+        IProgress<InlinePrintSnapshot>? progress,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            if (!string.IsNullOrWhiteSpace(payload.Cwd) && Directory.Exists(payload.Cwd))
+            {
+                RecentDirectoryStore.Record(payload.Cwd);
+            }
+
+            var executionPayload = _commandBuilder.Build(
+                target,
+                payload,
+                config.Templates,
+                config.Settings.NonInteractiveExitBehavior,
+                effectiveLanguage);
+            return await _inlinePrintRunner.RunAsync(executionPayload, progress, cancellationToken);
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            AppLogStore.AppendTimestampedError("launch-errors.log", target.Id, exception);
+            throw;
+        }
+    }
+
     public void Dispose()
     {
         _openCodeDesktopLauncher.Dispose();
         _openChamberDesktopLauncher.Dispose();
-    }
-
-    private static bool TryCopyTextToClipboard(string text)
-    {
-        for (var attempt = 0; attempt < 3; attempt++)
-        {
-            try
-            {
-                System.Windows.Clipboard.SetText(text);
-                return true;
-            }
-            catch (ExternalException) when (attempt < 2)
-            {
-                Thread.Sleep(20);
-            }
-            catch (ExternalException)
-            {
-                return false;
-            }
-        }
-
-        return false;
     }
 }

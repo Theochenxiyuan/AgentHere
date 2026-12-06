@@ -199,6 +199,7 @@ public partial class PromptLauncherWindow
 
     private void ApplyRecentPrompt(PromptHistoryEntry entry)
     {
+        EndInlineSession();
         HeaderBar.CloseRecentPrompts();
         _historyNavigator.Reset();
         SetPromptText(entry.Prompt, isRecalled: true);

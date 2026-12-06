@@ -106,6 +106,12 @@ public partial class PromptLauncherWindow
 
     private void OnWindowPreviewKeyDown(object sender, System.Windows.Input.KeyEventArgs e)
     {
+        if (TryHandleInlineKey(e))
+        {
+            e.Handled = true;
+            return;
+        }
+
         if (e.Key == Key.Escape)
         {
             e.Handled = true;
@@ -132,7 +138,7 @@ public partial class PromptLauncherWindow
             return;
         }
 
-        if (!_hideOnDeactivate)
+        if (!_hideOnDeactivate || IsInlineViewActive)
         {
             CloseAllPopups();
             return;
@@ -158,6 +164,14 @@ public partial class PromptLauncherWindow
 
     private void OnWindowPreviewDragOver(object sender, System.Windows.DragEventArgs e)
     {
+        if (IsInlineViewActive)
+        {
+            e.Effects = System.Windows.DragDropEffects.None;
+            FileDropOverlay.Visibility = Visibility.Collapsed;
+            e.Handled = true;
+            return;
+        }
+
         if (e.Data.GetDataPresent(System.Windows.DataFormats.FileDrop))
         {
             e.Effects = System.Windows.DragDropEffects.Copy;
@@ -185,7 +199,7 @@ public partial class PromptLauncherWindow
     private void OnWindowPreviewDrop(object sender, System.Windows.DragEventArgs e)
     {
         FileDropOverlay.Visibility = Visibility.Collapsed;
-        if (!e.Data.GetDataPresent(System.Windows.DataFormats.FileDrop))
+        if (IsInlineViewActive || !e.Data.GetDataPresent(System.Windows.DataFormats.FileDrop))
         {
             return;
         }

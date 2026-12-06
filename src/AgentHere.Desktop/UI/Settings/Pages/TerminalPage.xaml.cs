@@ -45,6 +45,7 @@ public partial class TerminalPage : System.Windows.Controls.UserControl
 
             HostModeClassicRadio.IsChecked = _selectedTerminalHostMode == TerminalHostModes.Classic;
             HostModeAgentEnvRadio.IsChecked = _selectedTerminalHostMode == TerminalHostModes.AgentEnvironment;
+            InlinePrintOutputToggle.IsChecked = snapshot.Settings.InlinePrintOutputEnabled;
 
             SettingsUiHelpers.SelectComboBoxByTag(ClassicTerminalTypeComboBox, _selectedClassicTerminalType);
             ClassicTerminalExeOverrideBox.Text = GetCommittedTerminalOverride(_selectedClassicTerminalType);
@@ -74,6 +75,7 @@ public partial class TerminalPage : System.Windows.Controls.UserControl
         HerdrOpenBehavior = _selectedHerdrOpenBehavior,
         TerminalWindowBehavior = _selectedTerminalWindowBehavior,
         NonInteractiveExitBehavior = _selectedNonInteractiveExitBehavior,
+        InlinePrintOutputEnabled = InlinePrintOutputToggle.IsChecked == true,
     };
 
     internal void RefreshLocalizedText()
@@ -175,6 +177,16 @@ public partial class TerminalPage : System.Windows.Controls.UserControl
             ? Loc.Get("Str_Settings_Terminal_HostMode_AgentEnv")
             : Loc.Get("Str_Settings_Terminal_HostMode_Classic");
         _ = _host.PersistSettings(Loc.Format("Str_Settings_Status_TerminalHostModeChanged", label));
+    }
+
+    private void OnInlinePrintOutputToggleClick(object sender, RoutedEventArgs e)
+    {
+        if (_suppressFormEvents || _host is null)
+        {
+            return;
+        }
+
+        _ = _host.PersistSettings(Loc.Get("Str_Settings_Status_Saved"));
     }
 
     private void OnClassicTerminalTypeSelectionChanged(object sender, SelectionChangedEventArgs e)

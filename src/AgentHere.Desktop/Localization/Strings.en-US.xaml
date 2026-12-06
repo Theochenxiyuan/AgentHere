@@ -322,7 +322,7 @@
     <sys:String x:Key="Str_Settings_Terminal_WtWindow_SplitPane">Split pane</sys:String>
     <sys:String x:Key="Str_Settings_Terminal_WtWindow_SplitPaneToolTip">Split the active pane in the most recently used Windows Terminal window</sys:String>
     <sys:String x:Key="Str_Settings_General_Exit_Title">After non-interactive runs</sys:String>
-    <sys:String x:Key="Str_Settings_General_Exit_Desc">Controls whether the terminal stays open after one-shot modes like Run, Print, or Exec.</sys:String>
+    <sys:String x:Key="Str_Settings_General_Exit_Desc">Controls whether the terminal stays open after one-shot modes (Run / Print / Exec) when using a standard terminal.</sys:String>
     <sys:String x:Key="Str_Settings_General_Exit_AlwaysHold">Always keep</sys:String>
     <sys:String x:Key="Str_Settings_General_Exit_AlwaysHoldToolTip">Pause in the terminal after completion and wait for a key press</sys:String>
     <sys:String x:Key="Str_Settings_General_Exit_HoldOnError">Keep on error</sys:String>
@@ -699,4 +699,43 @@
     <sys:String x:Key="Str_Onboarding_Step3_Summary_Terminal">Default Terminal</sys:String>
     <sys:String x:Key="Str_Onboarding_Step3_Summary_Hotkey">Global Hotkey</sys:String>
     <sys:String x:Key="Str_Onboarding_Step3_Summary_NoAgent">None selected</sys:String>
+
+    <!-- Inline One-shot Output -->
+    <sys:String x:Key="Str_Launcher_Btn_RunInTerminal">Run in Terminal</sys:String>
+    <sys:String x:Key="Str_Launcher_RunInTerminalToolTip_Ready">Run in a terminal window in one-shot mode, {0} (Ctrl+Enter)</sys:String>
+    <sys:String x:Key="Str_Launcher_RunTaskToolTip_Inline">Run in one-shot mode and show the result here (Enter)</sys:String>
+    <sys:String x:Key="Str_Inline_Waiting">Waiting for output…</sys:String>
+    <sys:String x:Key="Str_Inline_EmptyOutput">No output</sys:String>
+    <sys:String x:Key="Str_Inline_Stage_Stopped">Stopped</sys:String>
+    <sys:String x:Key="Str_Inline_Stage_Completed">Done</sys:String>
+    <sys:String x:Key="Str_Inline_Stage_Failed">Failed</sys:String>
+    <sys:String x:Key="Str_Inline_Btn_Stop">Stop</sys:String>
+    <sys:String x:Key="Str_Inline_ToolTip_Stop">End this run</sys:String>
+    <sys:String x:Key="Str_Inline_Btn_SwitchToTerminal">Use Terminal</sys:String>
+    <sys:String x:Key="Str_Inline_ToolTip_SwitchToTerminal">Stop this run and run it in a terminal window instead</sys:String>
+    <sys:String x:Key="Str_Inline_Btn_Copy">Copy</sys:String>
+    <sys:String x:Key="Str_Inline_ToolTip_Copy">Copy the output so far (Ctrl+Shift+C)</sys:String>
+    <sys:String x:Key="Str_Inline_Btn_CopyPartial">Copy Output</sys:String>
+    <sys:String x:Key="Str_Inline_Btn_CopyResult">Copy Result</sys:String>
+    <sys:String x:Key="Str_Inline_ToolTip_CopyResult">Copy the full result (Enter / Ctrl+Shift+C)</sys:String>
+    <sys:String x:Key="Str_Inline_Btn_Copied">Copied</sys:String>
+    <sys:String x:Key="Str_Inline_Btn_NewPrompt">New Prompt</sys:String>
+    <sys:String x:Key="Str_Inline_ToolTip_NewPrompt">Clear this result and start a new prompt</sys:String>
+    <sys:String x:Key="Str_Inline_Btn_FollowUp">Follow Up</sys:String>
+    <sys:String x:Key="Str_Inline_ToolTip_FollowUp">Attach this output as a text capsule in the launcher for a follow-up or another Agent</sys:String>
+    <sys:String x:Key="Str_Inline_Btn_RestoreInput">Restore Input</sys:String>
+    <sys:String x:Key="Str_Inline_ToolTip_RestoreInput">Bring back the prompt and files to edit and send again</sys:String>
+    <sys:String x:Key="Str_Inline_Btn_RunInTerminal">Run in Terminal</sys:String>
+    <sys:String x:Key="Str_Inline_ToolTip_RunInTerminal">Run this task again in a terminal window (Enter)</sys:String>
+    <sys:String x:Key="Str_Inline_Notice_InteractiveHint">The command seems to be waiting for sign-in, authorization, or confirmation. Use a terminal to finish it.</sys:String>
+    <sys:String x:Key="Str_Inline_Notice_Timeout">No output after {0} seconds. If the command needs input, use a terminal.</sys:String>
+    <sys:String x:Key="Str_Inline_Notice_Truncated">Output exceeded 1 MB; the rest is not shown.</sys:String>
+    <sys:String x:Key="Str_Inline_Notice_CopyFailed">Couldn't write to the clipboard. Try again.</sys:String>
+    <sys:String x:Key="Str_Inline_Context_SelectedText">Selected text · {0} lines</sys:String>
+    <sys:String x:Key="Str_Inline_Context_Files">{0} files</sys:String>
+    <sys:String x:Key="Str_Inline_Context_PastedTexts">{0} pasted texts</sys:String>
+    <sys:String x:Key="Str_Inline_Error_ExitCode">The command exited with code {0}.</sys:String>
+    <sys:String x:Key="Str_Inline_Error_ExitCodeWithDetail">The command exited with code {0}: {1}</sys:String>
+    <sys:String x:Key="Str_Settings_Terminal_InlineOutput_Title">Show one-shot results inline</sys:String>
+    <sys:String x:Key="Str_Settings_Terminal_InlineOutput_Desc">Show the result of one-shot modes (Print / Run / Exec) right in the launcher. Ctrl+Enter still runs in a terminal.</sys:String>
 </ResourceDictionary>

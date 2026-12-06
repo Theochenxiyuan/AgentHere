@@ -21,6 +21,7 @@ public partial class LauncherBottomBar : System.Windows.Controls.UserControl
     private IReadOnlyList<TargetProfile> _targets = [];
     private string _selectedTargetId = "pi";
     private string _nonInteractiveExitBehavior = NonInteractiveExitBehaviors.AlwaysHold;
+    private bool _inlineOutputEnabled;
     private double _launcherBaseWidth = LauncherWidthModes.StandardWindowWidth;
 
     private LauncherOptionSelector<TargetOptionItem>? _targetSelector;
@@ -108,6 +109,7 @@ public partial class LauncherBottomBar : System.Windows.Controls.UserControl
         IReadOnlyList<TargetProfile> targets,
         string preferredTargetId,
         string nonInteractiveExitBehavior,
+        bool inlineOutputEnabled,
         double launcherBaseWidth)
     {
         _targets = targets;
@@ -128,6 +130,7 @@ public partial class LauncherBottomBar : System.Windows.Controls.UserControl
 
         _selectedTargetId = preferredTargetId;
         _nonInteractiveExitBehavior = nonInteractiveExitBehavior;
+        _inlineOutputEnabled = inlineOutputEnabled;
         _launcherBaseWidth = launcherBaseWidth;
         RebuildAll();
     }
@@ -233,6 +236,7 @@ public partial class LauncherBottomBar : System.Windows.Controls.UserControl
         var capabilities = target?.GetLaunchCapabilities(activeMode?.Id)
             ?? new TargetLaunchCapabilities(SupportsAutoSend: true, SupportsPrefillOnOpen: false);
         var hasContent = _hasPromptContent?.Invoke() ?? false;
+        OpenAgentButton.IsEnabled = true;
 
         if (capabilities.SupportsAutoSend)
         {
@@ -254,7 +258,6 @@ public partial class LauncherBottomBar : System.Windows.Controls.UserControl
             }
             else
             {
-                OpenAgentButton.Visibility = Visibility.Collapsed;
                 SendTaskButton.IsEnabled = hasContent;
                 SendTaskButtonText.Text = Loc.Get("Str_Launcher_Btn_RunTask");
                 var exitHint = _nonInteractiveExitBehavior switch
@@ -263,9 +266,28 @@ public partial class LauncherBottomBar : System.Windows.Controls.UserControl
                     NonInteractiveExitBehaviors.AutoClose => Loc.Get("Str_Launcher_ExitHint_AutoClose"),
                     _ => Loc.Get("Str_Launcher_ExitHint_AlwaysHold"),
                 };
-                SendTaskButton.ToolTip = hasContent
-                    ? Loc.Format("Str_Launcher_RunTaskToolTip_Ready", exitHint)
-                    : Loc.Get("Str_Launcher_RunTaskToolTip_Empty");
+
+                // With inline output on, Enter shows the result in the launcher and the hidden secondary slot
+                // (Ctrl+Enter) keeps the terminal path one keystroke away.
+                if (InlineOutputPolicy.UsesTerminalRunSlot(_inlineOutputEnabled, target, activeMode?.Id))
+                {
+                    OpenAgentButton.Visibility = Visibility.Visible;
+                    OpenAgentButton.IsEnabled = hasContent;
+                    OpenAgentButtonText.Text = Loc.Get("Str_Launcher_Btn_RunInTerminal");
+                    OpenAgentButton.ToolTip = hasContent
+                        ? Loc.Format("Str_Launcher_RunInTerminalToolTip_Ready", exitHint)
+                        : Loc.Get("Str_Launcher_RunTaskToolTip_Empty");
+                    SendTaskButton.ToolTip = hasContent
+                        ? Loc.Get("Str_Launcher_RunTaskToolTip_Inline")
+                        : Loc.Get("Str_Launcher_RunTaskToolTip_Empty");
+                }
+                else
+                {
+                    OpenAgentButton.Visibility = Visibility.Collapsed;
+                    SendTaskButton.ToolTip = hasContent
+                        ? Loc.Format("Str_Launcher_RunTaskToolTip_Ready", exitHint)
+                        : Loc.Get("Str_Launcher_RunTaskToolTip_Empty");
+                }
             }
         }
         else

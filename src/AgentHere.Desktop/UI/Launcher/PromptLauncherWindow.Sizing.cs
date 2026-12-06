@@ -16,6 +16,7 @@ public partial class PromptLauncherWindow
         var workHeight = WindowPlacementHelper.GetMonitorWorkAreaHeightDips(this);
         var maxHeight = workHeight * PromptMaxHeightWorkAreaRatio / _uiScale;
         PromptTextBox.MaxHeight = Math.Max(PromptMinMaxHeight, Math.Floor(maxHeight));
+        UpdateInlineOutputMaxHeight(workHeight);
     }
 
     private void OnLauncherSizeChanged(object sender, SizeChangedEventArgs e)

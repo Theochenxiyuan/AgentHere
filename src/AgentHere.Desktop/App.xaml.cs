@@ -127,7 +127,8 @@ public partial class App : System.Windows.Application
                 keroTerminalLauncher: new KeroTerminalLauncher(_terminalHostProber, shimResolver),
                 openCodeDesktopLauncher: new OpenCodeDesktopLauncher(_targetProber),
                 openChamberDesktopLauncher: new OpenChamberDesktopLauncher(_targetProber),
-                desktopDeepLinkLauncher: new DesktopDeepLinkLauncher(_targetProber));
+                desktopDeepLinkLauncher: new DesktopDeepLinkLauncher(_targetProber),
+                shimResolver: shimResolver);
             _modelDiscoveryService = new TargetModelDiscoveryService(shimResolver);
             _promptHistory = new PromptHistoryStore();
             _promptLaunchService = new PromptLaunchService(
@@ -169,7 +170,8 @@ public partial class App : System.Windows.Application
                 onWorkingDirectoryChanged: dir => RecentDirectoryStore.Record(dir),
                 onOpenSettings: OpenSettingsAfterMenuHidden,
                 onOpenHistory: OpenHistoryAfterMenuHidden,
-                onExitApp: ExitApplication);
+                onExitApp: ExitApplication,
+                onRunInline: HandleInlineRunAsync);
             _launcherWindow.LauncherAppearing += () => _clipboardToastWindow?.HideImmediate();
             _launcherWindow.ApplyConfig(config);
             _launcherWindow.PrewarmHidden();
@@ -261,6 +263,7 @@ public partial class App : System.Windows.Application
 
         if (_launcherWindow is not null)
         {
+            _launcherWindow.CancelInlineRun();
             _launcherWindow.AllowClose = true;
             _launcherWindow.Close();
         }
@@ -326,6 +329,15 @@ public partial class App : System.Windows.Application
 
     private Task HandleLaunchAsync(TargetProfile target, InvocationPayload payload, bool isUnboundWorkspace) =>
         _promptLaunchService?.LaunchAsync(target, payload, isUnboundWorkspace) ?? Task.CompletedTask;
+
+    private Task<InlinePrintResult> HandleInlineRunAsync(
+        TargetProfile target,
+        InvocationPayload payload,
+        bool isUnboundWorkspace,
+        IProgress<InlinePrintSnapshot> progress,
+        InlineRunControl control) =>
+        _promptLaunchService?.RunInlineAsync(target, payload, isUnboundWorkspace, progress, control)
+        ?? Task.FromException<InlinePrintResult>(new InvalidOperationException("Launch service is not ready."));
 
     private void ShowExplorerActivation(ExplorerActivationRequest request)
     {

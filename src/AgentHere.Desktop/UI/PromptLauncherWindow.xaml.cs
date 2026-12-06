@@ -7,6 +7,7 @@ using System.Windows.Threading;
 using AgentHere.Core.Activation;
 using AgentHere.Core.Config;
 using AgentHere.Core.Execution;
+using AgentHere.Desktop.Execution;
 using AgentHere.Desktop.Localization;
 using AgentHere.Desktop.Shell;
 using AgentHere.Desktop.UI.Launcher;
@@ -33,6 +34,7 @@ public partial class PromptLauncherWindow : Window
     private readonly Action _onOpenSettings;
     private readonly Action _onOpenHistory;
     private readonly Action _onExitApp;
+    private readonly Func<TargetProfile, InvocationPayload, bool, IProgress<InlinePrintSnapshot>, InlineRunControl, Task<InlinePrintResult>>? _onRunInline;
     private readonly LauncherPopupCoordinator _popupCoordinator = new();
 
     private AppSettings _settings = DefaultConfigFactory.CreateDefaultSettings();
@@ -67,7 +69,8 @@ public partial class PromptLauncherWindow : Window
         Action<string>? onWorkingDirectoryChanged,
         Action onOpenSettings,
         Action onOpenHistory,
-        Action onExitApp)
+        Action onExitApp,
+        Func<TargetProfile, InvocationPayload, bool, IProgress<InlinePrintSnapshot>, InlineRunControl, Task<InlinePrintResult>>? onRunInline = null)
     {
         _themeManager = themeManager;
         _languageManager = languageManager;
@@ -80,6 +83,7 @@ public partial class PromptLauncherWindow : Window
         _onOpenSettings = onOpenSettings;
         _onOpenHistory = onOpenHistory;
         _onExitApp = onExitApp;
+        _onRunInline = onRunInline;
 
         InitializeComponent();
         Icon = AppIconFactory.CreateWpfIcon(32);
@@ -105,6 +109,7 @@ public partial class PromptLauncherWindow : Window
         InitializeSizing();
 
         TemplateSuggestions.TemplateSelected += ApplyTemplate;
+        InitializeInlineOutput();
 
         BottomBar.Initialize(
             popupCoordinator: _popupCoordinator,
@@ -145,6 +150,7 @@ public partial class PromptLauncherWindow : Window
     {
         UpdateFolderHeaderDisplay();
         BottomBar.RebuildAll();
+        InlineOutput.RefreshLocalizedText();
     }
 
     private void ApplyAppearanceSettings(AppSettings settings)
@@ -241,6 +247,7 @@ public partial class PromptLauncherWindow : Window
             config.Targets,
             preferredId,
             NonInteractiveExitBehaviors.Normalize(config.Settings.NonInteractiveExitBehavior),
+            config.Settings.InlinePrintOutputEnabled && _onRunInline is not null,
             _launcherBaseWidth);
 
         if (config.Warnings.Count > 0)
@@ -325,7 +332,7 @@ public partial class PromptLauncherWindow : Window
 
     public bool TryAttachCapturedSelection(long sessionId, CapturedSelectionText captured)
     {
-        if (!IsVisible || _activeSessionId != sessionId)
+        if (!IsVisible || _activeSessionId != sessionId || IsInlineViewActive)
         {
             return false;
         }
@@ -354,6 +361,7 @@ public partial class PromptLauncherWindow : Window
 
     private void PrepareContext(string cwd, IReadOnlyList<string> selectedPaths, bool isUnbound)
     {
+        EndInlineSession();
         _workingDirectory = cwd;
         _isUnboundWorkspace = isUnbound;
         UpdateFolderHeaderDisplay();
@@ -489,6 +497,12 @@ public partial class PromptLauncherWindow : Window
 
     private void FocusPromptInput()
     {
+        if (IsInlineViewActive)
+        {
+            InlineOutput.FocusOutput();
+            return;
+        }
+
         _ = Keyboard.Focus(PromptTextBox);
         PromptTextBox.Focus();
         PromptTextBox.CaretIndex = PromptTextBox.Text.Length;
@@ -496,6 +510,7 @@ public partial class PromptLauncherWindow : Window
 
     private void HideLauncher()
     {
+        EndInlineSession();
         _activeSessionId++;
         _showRevision++;
         _suppressDeactivateHide = false;
@@ -573,6 +588,12 @@ public partial class PromptLauncherWindow : Window
             PastedTexts: CapsulesBar.GetPastedTexts());
 
         var isUnboundWorkspace = _isUnboundWorkspace;
+        if (InlineOutputPolicy.ShouldRouteInline(_settings.InlinePrintOutputEnabled, target, activeLaunchMode?.Id, requestedMode) &&
+            TryStartInlineRun(target, activeLaunchMode, payload, isUnboundWorkspace))
+        {
+            return;
+        }
+
         _lastSubmitCardBounds = WindowPlacementHelper.TryGetElementScreenBounds(LauncherCardBorder, out var cardBounds)
             ? cardBounds
             : null;

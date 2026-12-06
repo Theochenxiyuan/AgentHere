@@ -48,6 +48,8 @@ public partial class PromptLauncherWindow
             return;
         }
 
+        var wasInlineViewActive = IsInlineViewActive;
+        EndInlineSession();
         var normalized = WorkingDirectoryResolver.NormalizeDirectoryPath(newDirectory);
         _workingDirectory = normalized;
         _isUnboundWorkspace = false;
@@ -60,6 +62,11 @@ public partial class PromptLauncherWindow
         CapsulesBar.RefreshFileDisplayPaths(_workingDirectory, _isUnboundWorkspace);
         BottomBar.UpdateActionButtons();
         _onWorkingDirectoryChanged?.Invoke(normalized);
+        if (wasInlineViewActive)
+        {
+            UpdateLayout();
+            FocusPromptInput();
+        }
     }
 
     private void OnBeforeFolderDropdownOpen()
