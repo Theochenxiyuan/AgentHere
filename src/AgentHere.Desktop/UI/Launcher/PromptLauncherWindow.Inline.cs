@@ -1,3 +1,4 @@
+using System.IO;
 using System.Windows;
 using System.Windows.Input;
 using AgentHere.Core.Config;
@@ -167,11 +168,24 @@ public partial class PromptLauncherWindow
             session.Payload,
             session.Templates,
             outputText,
-            isPartial);
+            isPartial,
+            TryReadPastedTextFile);
         _ = CapsulesBar.TryAddPastedText(capsuleText);
         BottomBar.UpdateActionButtons();
         UpdateLayout();
         FocusPromptInput();
+    }
+
+    private static string? TryReadPastedTextFile(string path)
+    {
+        try
+        {
+            return File.ReadAllText(path);
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
+        {
+            return null;
+        }
     }
 
     private void RestoreInputFromInline()

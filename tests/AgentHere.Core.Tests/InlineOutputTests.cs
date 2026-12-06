@@ -330,4 +330,273 @@ public sealed class InlineOutputTests : IDisposable
         Assert.DoesNotContain("/explain", text);
         Assert.DoesNotContain("Never touch git files.", text);
     }
+
+    [Fact]
+    public void FormatFollowUpCapsuleText_FlattensConsecutiveInlineFollowUpsIntoNumberedTurns()
+    {
+        var turn1Payload = new InvocationPayload(
+            Cwd: @"D:\repo",
+            SelectedPaths: [@"D:\repo\src\App.cs"],
+            Prompt: "What does App.cs do?",
+            TargetId: "pi",
+            Mode: LaunchMode.SendTask,
+            ModelId: "sonnet",
+            CliLaunchModeId: "print");
+
+        var capsule1 = InlineOutputPolicy.FormatFollowUpCapsuleText(
+            sourceLabel: "Pi · Print",
+            modelLabel: "sonnet",
+            payload: turn1Payload,
+            templates: null,
+            outputText: "It starts the WPF app.\n\n```csharp\n// sample\n```");
+
+        var turn2Payload = new InvocationPayload(
+            Cwd: @"D:\repo",
+            SelectedPaths: [],
+            Prompt: "How does single-instance work?",
+            TargetId: "codex",
+            Mode: LaunchMode.SendTask,
+            ModelId: "gpt-5.4",
+            CliLaunchModeId: "exec",
+            PastedTexts: [new PastedTextSnippet(1, capsule1)]);
+
+        var capsule2 = InlineOutputPolicy.FormatFollowUpCapsuleText(
+            sourceLabel: "Codex CLI · Exec",
+            modelLabel: "gpt-5.4",
+            payload: turn2Payload,
+            templates: null,
+            outputText: "It uses a mutex and named pipe.\n---\nOutput:\nkept verbatim");
+
+        Assert.Equal(
+            "[Previous conversation attached for follow-up (2 turns)]\n\n" +
+            "--- Turn 1 (Pi · Print, sonnet) ---\n" +
+            "Prompt:\n" +
+            "Selected paths (relative to current directory):\n" +
+            $"- {Path.Combine("src", "App.cs")}\n\n" +
+            "What does App.cs do?\n\n" +
+            "Output:\n" +
+            "It starts the WPF app.\n\n" +
+            "```csharp\n" +
+            "// sample\n" +
+            "```\n\n" +
+            "--- Turn 2 (Codex CLI · Exec, gpt-5.4) ---\n" +
+            "Prompt:\n" +
+            "How does single-instance work?\n\n" +
+            "Output:\n" +
+            "It uses a mutex and named pipe.\n" +
+            "---\n" +
+            "Output:\n" +
+            "kept verbatim",
+            capsule2);
+        Assert.DoesNotContain("Pasted text 1:", capsule2);
+
+        var turn3Payload = new InvocationPayload(
+            Cwd: @"D:\repo",
+            SelectedPaths: [],
+            Prompt: "List edge cases",
+            TargetId: "claude",
+            Mode: LaunchMode.SendTask,
+            ModelId: "opus",
+            CliLaunchModeId: "print",
+            PastedTexts: [new PastedTextSnippet(1, capsule2)]);
+
+        var capsule3 = InlineOutputPolicy.FormatFollowUpCapsuleText(
+            sourceLabel: "Claude Code · Print",
+            modelLabel: "opus",
+            payload: turn3Payload,
+            templates: null,
+            outputText: "1. Pipe timeout",
+            isPartial: true);
+
+        Assert.StartsWith("[Previous conversation attached for follow-up (3 turns)]\n\n--- Turn 1 (Pi · Print, sonnet) ---", capsule3);
+        Assert.Contains("--- Turn 2 (Codex CLI · Exec, gpt-5.4) ---\nPrompt:\nHow does single-instance work?\n\nOutput:\nIt uses a mutex and named pipe.\n---\nOutput:\nkept verbatim", capsule3);
+        Assert.EndsWith(
+            "--- Turn 3 (Claude Code · Print, opus; partial, stopped early) ---\n" +
+            "Prompt:\n" +
+            "List edge cases\n\n" +
+            "Output:\n" +
+            "1. Pipe timeout",
+            capsule3);
+        Assert.DoesNotContain("Pasted text 1:", capsule3);
+    }
+
+    [Fact]
+    public void FormatFollowUpCapsuleText_PreservesOtherAttachmentsAlongsideFlattenedPriorTurn()
+    {
+        var capsule1 = InlineOutputPolicy.FormatFollowUpCapsuleText(
+            sourceLabel: "Pi · Print",
+            modelLabel: null,
+            previousPrompt: "Summarize the error",
+            outputText: "NullReferenceException in Main.");
+
+        var turn2Payload = new InvocationPayload(
+            Cwd: @"D:\repo",
+            SelectedPaths: [@"D:\repo\src\Main.cs"],
+            Prompt: "Compare with this stack trace",
+            TargetId: "codex",
+            Mode: LaunchMode.SendTask,
+            CliLaunchModeId: "exec",
+            PastedTexts:
+            [
+                new PastedTextSnippet(1, capsule1),
+                new PastedTextSnippet(2, "at App.Main() line 42"),
+            ]);
+
+        var capsule2 = InlineOutputPolicy.FormatFollowUpCapsuleText(
+            sourceLabel: "Codex CLI · Exec",
+            modelLabel: null,
+            payload: turn2Payload,
+            templates: null,
+            outputText: "Line 42 dereferences config.");
+
+        Assert.StartsWith("[Previous conversation attached for follow-up (2 turns)]", capsule2);
+        Assert.DoesNotContain("Pasted text 1:", capsule2);
+        Assert.Contains("--- Turn 2 (Codex CLI · Exec) ---", capsule2);
+        Assert.Contains($"- {Path.Combine("src", "Main.cs")}", capsule2);
+        Assert.Contains("Pasted text 2:\n```\nat App.Main() line 42\n```", capsule2);
+        Assert.Contains("Compare with this stack trace", capsule2);
+    }
+
+    [Fact]
+    public void FormatFollowUpCapsuleText_HandlesEmptyPromptsWhenFlattening()
+    {
+        var capsule1 = InlineOutputPolicy.FormatFollowUpCapsuleText(
+            sourceLabel: "Pi · Print",
+            modelLabel: null,
+            previousPrompt: "",
+            outputText: "First summary");
+
+        var turn2Payload = new InvocationPayload(
+            Cwd: @"D:\repo",
+            SelectedPaths: [],
+            Prompt: "   ",
+            TargetId: "codex",
+            Mode: LaunchMode.SendTask,
+            CliLaunchModeId: "exec",
+            PastedTexts: [new PastedTextSnippet(1, capsule1)]);
+
+        var capsule2 = InlineOutputPolicy.FormatFollowUpCapsuleText(
+            sourceLabel: "Codex CLI · Exec",
+            modelLabel: "gpt-5.4",
+            payload: turn2Payload,
+            templates: null,
+            outputText: "Refined summary");
+
+        Assert.Equal(
+            "[Previous conversation attached for follow-up (2 turns)]\n\n" +
+            "--- Turn 1 (Pi · Print) ---\n" +
+            "Output:\n" +
+            "First summary\n\n" +
+            "--- Turn 2 (Codex CLI · Exec, gpt-5.4) ---\n" +
+            "Output:\n" +
+            "Refined summary",
+            capsule2);
+    }
+
+    [Fact]
+    public void FormatFollowUpCapsuleText_FlattensFileBackedPriorFollowUpAndOmitsItsTempPath()
+    {
+        var capsule1 = InlineOutputPolicy.FormatFollowUpCapsuleText(
+            sourceLabel: "Pi · Print",
+            modelLabel: "sonnet",
+            previousPrompt: "Draft a plan",
+            outputText: "Step 1\nStep 2");
+
+        var tempDir = Path.Combine(_root, "texts");
+        var savedPriorPath = PastedTextStore.Save(new PastedTextSaveRequest(
+            Text: capsule1,
+            Sequence: 1,
+            WorkspaceDirectory: null,
+            PreferWorkspace: false,
+            TempDirectory: tempDir,
+            Now: new DateTimeOffset(2026, 12, 6, 20, 0, 0, TimeSpan.Zero)));
+        var savedNormalPath = PastedTextStore.Save(new PastedTextSaveRequest(
+            Text: "unrelated long log content",
+            Sequence: 2,
+            WorkspaceDirectory: null,
+            PreferWorkspace: false,
+            TempDirectory: tempDir,
+            Now: new DateTimeOffset(2026, 12, 6, 20, 0, 1, TimeSpan.Zero)));
+
+        var turn2Payload = new InvocationPayload(
+            Cwd: _root,
+            SelectedPaths: [savedPriorPath, savedNormalPath],
+            Prompt: "Incorporate this log",
+            TargetId: "claude",
+            Mode: LaunchMode.SendTask,
+            CliLaunchModeId: "print");
+
+        var capsule2 = InlineOutputPolicy.FormatFollowUpCapsuleText(
+            sourceLabel: "Claude Code · Print",
+            modelLabel: "opus",
+            payload: turn2Payload,
+            templates: null,
+            outputText: "Updated plan with log details.",
+            tryReadText: File.ReadAllText);
+
+        Assert.StartsWith("[Previous conversation attached for follow-up (2 turns)]", capsule2);
+        Assert.Contains("--- Turn 1 (Pi · Print, sonnet) ---\nPrompt:\nDraft a plan\n\nOutput:\nStep 1\nStep 2", capsule2);
+        Assert.DoesNotContain(savedPriorPath, capsule2);
+        Assert.Contains(savedNormalPath, capsule2);
+        Assert.Contains("Incorporate this log", capsule2);
+        Assert.EndsWith("Output:\nUpdated plan with log details.", capsule2);
+    }
+
+    [Fact]
+    public void FormatFollowUpCapsuleText_DoesNotMergeMultipleParallelFollowUpCapsules()
+    {
+        var capsuleA = InlineOutputPolicy.FormatFollowUpCapsuleText("Pi · Print", null, "Question", "Answer A");
+        var capsuleB = InlineOutputPolicy.FormatFollowUpCapsuleText("Codex CLI · Exec", null, "Question", "Answer B");
+
+        var payload = new InvocationPayload(
+            Cwd: @"D:\repo",
+            SelectedPaths: [],
+            Prompt: "Compare both answers",
+            TargetId: "claude",
+            Mode: LaunchMode.SendTask,
+            CliLaunchModeId: "print",
+            PastedTexts:
+            [
+                new PastedTextSnippet(1, capsuleA),
+                new PastedTextSnippet(2, capsuleB),
+            ]);
+
+        var result = InlineOutputPolicy.FormatFollowUpCapsuleText(
+            sourceLabel: "Claude Code · Print",
+            modelLabel: "opus",
+            payload: payload,
+            templates: null,
+            outputText: "Answer A is shorter.");
+
+        Assert.StartsWith("[Previous turn attached for follow-up — Source: Claude Code · Print, opus]", result);
+        Assert.Contains("Pasted text 1:", result);
+        Assert.Contains("Pasted text 2:", result);
+        Assert.Contains("Answer A", result);
+        Assert.Contains("Answer B", result);
+    }
+
+    [Fact]
+    public void FormatFollowUpCapsuleText_IgnoresMalformedFollowUpLikeText()
+    {
+        var editedText = "[Previous turn attached for follow-up — Source: Pi · Print]\nUser deleted the output section";
+        var payload = new InvocationPayload(
+            Cwd: @"D:\repo",
+            SelectedPaths: [],
+            Prompt: "Continue",
+            TargetId: "pi",
+            Mode: LaunchMode.SendTask,
+            CliLaunchModeId: "print",
+            PastedTexts: [new PastedTextSnippet(1, editedText)]);
+
+        var result = InlineOutputPolicy.FormatFollowUpCapsuleText(
+            sourceLabel: "Pi · Print",
+            modelLabel: null,
+            payload: payload,
+            templates: null,
+            outputText: "Done");
+
+        Assert.StartsWith("[Previous turn attached for follow-up — Source: Pi · Print]", result);
+        Assert.Contains("Pasted text 1:", result);
+        Assert.Contains("User deleted the output section", result);
+    }
 }

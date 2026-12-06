@@ -20,6 +20,13 @@ public static class InlineOutputPolicy
     public static readonly TimeSpan FirstOutputTimeout = TimeSpan.FromSeconds(15);
 
     private const int HintScanLength = 4096;
+    private const string SingleTurnHeaderPrefix = "[Previous turn attached for follow-up — Source: ";
+    private const string SingleTurnPromptHeading = "Previous prompt:\n";
+    private const string SingleTurnOutputSeparator = "\n\nPrevious output:\n";
+    private const string SingleTurnOutputOnlyPrefix = "\nPrevious output:\n";
+    private const string MultiTurnHeaderPrefix = "[Previous conversation attached for follow-up (";
+    private const string MultiTurnHeaderSuffix = " turns)]";
+    private const string FirstTurnHeadingPrefix = "--- Turn 1 (";
 
     private static readonly string[] InteractiveHintKeywords =
     [
@@ -174,7 +181,9 @@ public static class InlineOutputPolicy
     /// <summary>
     /// Composes the prior one-shot prompt (expanding slash templates and preserving attachments,
     /// without duplicating default instructions) together with its output into a self-contained
-    /// follow-up text capsule.
+    /// follow-up text capsule. When the payload carries a single prior follow-up capsule
+    /// (inline or saved via <see cref="PastedTextStore"/>), flattens it into a numbered
+    /// multi-turn transcript instead of nesting fenced blocks.
     /// </summary>
     public static string FormatFollowUpCapsuleText(
         string sourceLabel,
@@ -182,9 +191,39 @@ public static class InlineOutputPolicy
         InvocationPayload payload,
         IReadOnlyList<PromptTemplate>? templates,
         string outputText,
-        bool isPartial = false)
+        bool isPartial = false,
+        Func<string, string?>? tryReadText = null)
     {
         ArgumentNullException.ThrowIfNull(payload);
+
+        if (TryExtractSinglePriorConversation(
+                payload,
+                tryReadText,
+                out var prior,
+                out var remainingSelectedPaths,
+                out var remainingPastedTexts))
+        {
+            var currentPrompt = PromptComposer.Compose(
+                payload.Cwd,
+                remainingSelectedPaths,
+                payload.Prompt ?? string.Empty,
+                templates,
+                payload.SelectedText,
+                remainingPastedTexts,
+                additionalInstructions: null);
+
+            var nextTurnNumber = prior.TurnCount + 1;
+            var currentTurnBlock = FormatTurnBlock(
+                nextTurnNumber,
+                FormatFollowUpSource(sourceLabel, modelLabel, isPartial),
+                currentPrompt,
+                outputText);
+
+            return string.Create(
+                CultureInfo.InvariantCulture,
+                $"{MultiTurnHeaderPrefix}{nextTurnNumber}{MultiTurnHeaderSuffix}\n\n{prior.TurnsBody}\n\n{currentTurnBlock}");
+        }
+
         var composedPrompt = PromptComposer.Compose(
             payload.Cwd,
             payload.SelectedPaths ?? [],
@@ -207,30 +246,15 @@ public static class InlineOutputPolicy
         string outputText,
         bool isPartial = false)
     {
-        var normalizedOutput = (outputText ?? string.Empty)
-            .Replace("\r\n", "\n", StringComparison.Ordinal)
-            .Replace('\r', '\n')
-            .TrimEnd();
-
-        var sourceParts = new List<string>(2);
-        var cleanSource = string.IsNullOrWhiteSpace(sourceLabel) ? "CLI" : sourceLabel.Trim();
-        sourceParts.Add(string.IsNullOrWhiteSpace(modelLabel)
-            ? cleanSource
-            : $"{cleanSource}, {modelLabel.Trim()}");
-        if (isPartial)
-        {
-            sourceParts.Add("partial, stopped early");
-        }
+        var normalizedOutput = NormalizeLineEndings(outputText).TrimEnd();
+        var sourceSummary = FormatFollowUpSource(sourceLabel, modelLabel, isPartial);
 
         var lines = new List<string>(6)
         {
-            $"[Previous turn attached for follow-up — Source: {string.Join("; ", sourceParts)}]",
+            $"{SingleTurnHeaderPrefix}{sourceSummary}]",
         };
 
-        var trimmedPrompt = (previousPrompt ?? string.Empty)
-            .Replace("\r\n", "\n", StringComparison.Ordinal)
-            .Replace('\r', '\n')
-            .Trim();
+        var trimmedPrompt = NormalizeLineEndings(previousPrompt).Trim();
         if (trimmedPrompt.Length > 0)
         {
             lines.Add("Previous prompt:");
@@ -241,6 +265,209 @@ public static class InlineOutputPolicy
         lines.Add("Previous output:");
         lines.Add(normalizedOutput);
         return string.Join("\n", lines);
+    }
+
+    private readonly record struct PriorFollowUpConversation(int TurnCount, string TurnsBody);
+
+    private static string FormatFollowUpSource(string sourceLabel, string? modelLabel, bool isPartial)
+    {
+        var cleanSource = string.IsNullOrWhiteSpace(sourceLabel) ? "CLI" : sourceLabel.Trim();
+        var baseSource = string.IsNullOrWhiteSpace(modelLabel)
+            ? cleanSource
+            : $"{cleanSource}, {modelLabel.Trim()}";
+        return isPartial
+            ? $"{baseSource}; partial, stopped early"
+            : baseSource;
+    }
+
+    private static string FormatTurnBlock(int turnNumber, string sourceSummary, string? prompt, string output)
+    {
+        var lines = new List<string>(6)
+        {
+            string.Create(CultureInfo.InvariantCulture, $"--- Turn {turnNumber} ({sourceSummary}) ---"),
+        };
+
+        var trimmedPrompt = NormalizeLineEndings(prompt).Trim();
+        if (trimmedPrompt.Length > 0)
+        {
+            lines.Add("Prompt:");
+            lines.Add(trimmedPrompt);
+            lines.Add(string.Empty);
+        }
+
+        lines.Add("Output:");
+        lines.Add(NormalizeLineEndings(output).TrimEnd());
+        return string.Join("\n", lines);
+    }
+
+    private static bool TryExtractSinglePriorConversation(
+        InvocationPayload payload,
+        Func<string, string?>? tryReadText,
+        out PriorFollowUpConversation prior,
+        out IReadOnlyList<string> remainingSelectedPaths,
+        out IReadOnlyList<PastedTextSnippet>? remainingPastedTexts)
+    {
+        var selectedPaths = payload.SelectedPaths ?? [];
+        var pastedTexts = payload.PastedTexts;
+        prior = default;
+        remainingSelectedPaths = selectedPaths;
+        remainingPastedTexts = pastedTexts;
+
+        var matchedPastedIndex = -1;
+        var matchedPathIndex = -1;
+        var matchCount = 0;
+        var matchedPrior = default(PriorFollowUpConversation);
+
+        if (pastedTexts is { Count: > 0 })
+        {
+            for (var i = 0; i < pastedTexts.Count; i++)
+            {
+                var snippet = pastedTexts[i];
+                if (!string.IsNullOrWhiteSpace(snippet.Text) &&
+                    TryParsePriorFollowUp(snippet.Text, out var parsed))
+                {
+                    matchCount++;
+                    if (matchCount > 1)
+                    {
+                        return false;
+                    }
+
+                    matchedPastedIndex = i;
+                    matchedPrior = parsed;
+                }
+            }
+        }
+
+        if (tryReadText is not null && selectedPaths.Count > 0)
+        {
+            for (var i = 0; i < selectedPaths.Count; i++)
+            {
+                var path = selectedPaths[i];
+                if (PastedTextStore.IsPastedTextFile(path) &&
+                    tryReadText(path) is { } fileText &&
+                    TryParsePriorFollowUp(fileText, out var parsed))
+                {
+                    matchCount++;
+                    if (matchCount > 1)
+                    {
+                        return false;
+                    }
+
+                    matchedPathIndex = i;
+                    matchedPrior = parsed;
+                }
+            }
+        }
+
+        if (matchCount != 1)
+        {
+            return false;
+        }
+
+        prior = matchedPrior;
+        if (matchedPathIndex >= 0)
+        {
+            remainingSelectedPaths = RemoveAt(selectedPaths, matchedPathIndex);
+        }
+
+        if (matchedPastedIndex >= 0 && pastedTexts is not null)
+        {
+            remainingPastedTexts = RemoveAt(pastedTexts, matchedPastedIndex);
+        }
+
+        return true;
+    }
+
+    private static bool TryParsePriorFollowUp(string text, out PriorFollowUpConversation prior)
+    {
+        prior = default;
+        var normalized = NormalizeLineEndings(text);
+        var firstNewline = normalized.IndexOf('\n');
+        if (firstNewline <= 0)
+        {
+            return false;
+        }
+
+        var firstLine = normalized[..firstNewline];
+        var body = normalized[(firstNewline + 1)..];
+
+        if (firstLine.StartsWith(SingleTurnHeaderPrefix, StringComparison.Ordinal) &&
+            firstLine.EndsWith(']'))
+        {
+            var source = firstLine[SingleTurnHeaderPrefix.Length..^1].Trim();
+            if (source.Length == 0)
+            {
+                return false;
+            }
+
+            if (body.StartsWith(SingleTurnPromptHeading, StringComparison.Ordinal))
+            {
+                var afterPromptHeading = body[SingleTurnPromptHeading.Length..];
+                var separatorIndex = afterPromptHeading.IndexOf(SingleTurnOutputSeparator, StringComparison.Ordinal);
+                if (separatorIndex < 0)
+                {
+                    return false;
+                }
+
+                var turnPrompt = afterPromptHeading[..separatorIndex];
+                var turnOutput = afterPromptHeading[(separatorIndex + SingleTurnOutputSeparator.Length)..];
+                prior = new PriorFollowUpConversation(1, FormatTurnBlock(1, source, turnPrompt, turnOutput));
+                return true;
+            }
+
+            if (body.StartsWith(SingleTurnOutputOnlyPrefix, StringComparison.Ordinal))
+            {
+                var turnOutput = body[SingleTurnOutputOnlyPrefix.Length..];
+                prior = new PriorFollowUpConversation(1, FormatTurnBlock(1, source, prompt: null, turnOutput));
+                return true;
+            }
+
+            return false;
+        }
+
+        if (firstLine.StartsWith(MultiTurnHeaderPrefix, StringComparison.Ordinal) &&
+            firstLine.EndsWith(MultiTurnHeaderSuffix, StringComparison.Ordinal))
+        {
+            var countSpan = firstLine.AsSpan(
+                MultiTurnHeaderPrefix.Length,
+                firstLine.Length - MultiTurnHeaderPrefix.Length - MultiTurnHeaderSuffix.Length);
+            if (!int.TryParse(countSpan, NumberStyles.None, CultureInfo.InvariantCulture, out var turnCount) ||
+                turnCount < 2)
+            {
+                return false;
+            }
+
+            if (!body.StartsWith("\n" + FirstTurnHeadingPrefix, StringComparison.Ordinal))
+            {
+                return false;
+            }
+
+            prior = new PriorFollowUpConversation(turnCount, body[1..].TrimEnd());
+            return true;
+        }
+
+        return false;
+    }
+
+    private static string NormalizeLineEndings(string? text) =>
+        (text ?? string.Empty)
+            .Replace("\r\n", "\n", StringComparison.Ordinal)
+            .Replace('\r', '\n');
+
+    private static T[] RemoveAt<T>(IReadOnlyList<T> source, int indexToRemove)
+    {
+        var result = new T[source.Count - 1];
+        for (var i = 0; i < indexToRemove; i++)
+        {
+            result[i] = source[i];
+        }
+
+        for (var i = indexToRemove + 1; i < source.Count; i++)
+        {
+            result[i - 1] = source[i];
+        }
+
+        return result;
     }
 
     private static bool ContainsInteractiveWord(string text)
