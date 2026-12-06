@@ -27,7 +27,6 @@ public partial class PromptLauncherWindow
         var resolved = WorkingDirectoryResolver.Resolve(
             capturedDirectory: null,
             configuredDefaultDirectory: _settings.QuickLaunchDefaultDirectory,
-            recentDirectories: _recentDirectoriesSnapshot,
             userProfileDirectory: Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
             requiresWorkingDirectory: requiresWorkingDir);
 
@@ -54,7 +53,6 @@ public partial class PromptLauncherWindow
         _workingDirectory = normalized;
         _isUnboundWorkspace = false;
         _hasManualDirectoryOverride = true;
-        _recentDirectoriesSnapshot = WorkingDirectoryResolver.UpdateRecentDirectories(_recentDirectoriesSnapshot, normalized);
 
         // Remove any file capsule that equals the new working directory itself
         CapsulesBar.RemoveMatchingDirectory(normalized);
@@ -72,7 +70,6 @@ public partial class PromptLauncherWindow
     private void OnBeforeFolderDropdownOpen()
     {
         var recentList = RecentDirectoryStore.LoadExisting();
-        _recentDirectoriesSnapshot = recentList;
         HeaderBar.RebuildFolderOptions(
             _settings.QuickLaunchDefaultDirectory,
             _workingDirectory,

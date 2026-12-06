@@ -98,11 +98,9 @@ internal sealed class QuickLaunchCoordinator : IDisposable
             return;
         }
 
-        var recentDirs = RecentDirectoryStore.LoadExisting();
         _launcherWindow.ShowQuickLaunch(new QuickLaunchContext(
             CapturedDirectory: capturedDirectory,
             ConfiguredDefaultDirectory: config.Settings.QuickLaunchDefaultDirectory,
-            RecentDirectories: recentDirs,
             CapturedSelection: capturedSelection,
             SessionId: sessionId));
     }

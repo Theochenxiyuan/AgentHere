@@ -17,7 +17,6 @@ namespace AgentHere.Desktop.UI;
 internal sealed record QuickLaunchContext(
     string? CapturedDirectory,
     string? ConfiguredDefaultDirectory,
-    IReadOnlyList<string> RecentDirectories,
     CapturedSelectionText? CapturedSelection,
     long SessionId);
 
@@ -44,7 +43,6 @@ public partial class PromptLauncherWindow : Window
     private bool _isUnboundWorkspace;
     private bool _hasCapturedDirectory;
     private bool _hasManualDirectoryOverride;
-    private IReadOnlyList<string> _recentDirectoriesSnapshot = [];
     private long _activeSessionId;
     private bool _hideOnDeactivate = true;
     private double _launcherBaseWidth = LauncherWidthModes.StandardWindowWidth;
@@ -277,7 +275,6 @@ public partial class PromptLauncherWindow : Window
         _hasCapturedDirectory = true;
         _hasManualDirectoryOverride = false;
         _isUnboundWorkspace = false;
-        _recentDirectoriesSnapshot = RecentDirectoryStore.LoadExisting();
 
         SelectInitialTargetForEntry(_currentEntryKind);
         PrepareContext(normalized.WorkingDirectory, normalized.SelectedPaths, isUnbound: false);
@@ -301,7 +298,6 @@ public partial class PromptLauncherWindow : Window
         _hasCapturedDirectory = !string.IsNullOrWhiteSpace(context.CapturedDirectory) &&
                                 Directory.Exists(context.CapturedDirectory);
         _hasManualDirectoryOverride = false;
-        _recentDirectoriesSnapshot = context.RecentDirectories;
 
         SelectInitialTargetForEntry(LauncherEntryKind.QuickLaunch);
 
@@ -312,7 +308,6 @@ public partial class PromptLauncherWindow : Window
         var resolvedDir = WorkingDirectoryResolver.Resolve(
             capturedDirectory: context.CapturedDirectory,
             configuredDefaultDirectory: context.ConfiguredDefaultDirectory,
-            recentDirectories: context.RecentDirectories,
             userProfileDirectory: Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
             requiresWorkingDirectory: requiresWorkingDir);
 

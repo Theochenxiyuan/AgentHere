@@ -42,7 +42,6 @@ public sealed class QuickLaunchAndHotkeyTests
         {
             @"D:\Work\captured",
             @"D:\Work\default",
-            @"D:\Work\recent1",
             @"C:\Users\alice",
         };
         bool Exists(string p) => existing.Contains(p);
@@ -51,7 +50,6 @@ public sealed class QuickLaunchAndHotkeyTests
         var captured = WorkingDirectoryResolver.Resolve(
             capturedDirectory: @"D:\Work\captured\",
             configuredDefaultDirectory: @"D:\Work\default",
-            recentDirectories: [@"D:\Work\recent1"],
             userProfileDirectory: @"C:\Users\alice",
             requiresWorkingDirectory: false,
             directoryExists: Exists);
@@ -63,7 +61,6 @@ public sealed class QuickLaunchAndHotkeyTests
         var unbound = WorkingDirectoryResolver.Resolve(
             capturedDirectory: null,
             configuredDefaultDirectory: @"D:\Work\default",
-            recentDirectories: [@"D:\Work\recent1"],
             userProfileDirectory: @"C:\Users\alice",
             requiresWorkingDirectory: false,
             directoryExists: Exists);
@@ -75,34 +72,30 @@ public sealed class QuickLaunchAndHotkeyTests
         var configured = WorkingDirectoryResolver.Resolve(
             capturedDirectory: @"D:\Missing",
             configuredDefaultDirectory: @"D:\Work\default",
-            recentDirectories: [@"D:\Work\recent1"],
             userProfileDirectory: @"C:\Users\alice",
             requiresWorkingDirectory: true,
             directoryExists: Exists);
         Assert.Equal(WorkingDirectorySource.ConfiguredDefault, configured.Source);
         Assert.Equal(@"D:\Work\default", configured.Directory);
 
-        // 4. Stale default falls back to first existing recent directory
-        var recent = WorkingDirectoryResolver.Resolve(
+        // 4. Empty or stale default falls back directly to user profile
+        var emptyDefault = WorkingDirectoryResolver.Resolve(
             capturedDirectory: null,
-            configuredDefaultDirectory: @"D:\DeletedDefault",
-            recentDirectories: [@"D:\DeletedRecent", @"D:\Work\recent1"],
+            configuredDefaultDirectory: null,
             userProfileDirectory: @"C:\Users\alice",
             requiresWorkingDirectory: true,
             directoryExists: Exists);
-        Assert.Equal(WorkingDirectorySource.RecentDirectory, recent.Source);
-        Assert.Equal(@"D:\Work\recent1", recent.Directory);
+        Assert.Equal(WorkingDirectorySource.UserProfile, emptyDefault.Source);
+        Assert.Equal(@"C:\Users\alice", emptyDefault.Directory);
 
-        // 5. No recent directories -> user profile fallback
-        var profile = WorkingDirectoryResolver.Resolve(
+        var staleDefault = WorkingDirectoryResolver.Resolve(
             capturedDirectory: null,
             configuredDefaultDirectory: @"D:\DeletedDefault",
-            recentDirectories: [@"D:\DeletedRecent"],
             userProfileDirectory: @"C:\Users\alice",
             requiresWorkingDirectory: true,
             directoryExists: Exists);
-        Assert.Equal(WorkingDirectorySource.UserProfile, profile.Source);
-        Assert.Equal(@"C:\Users\alice", profile.Directory);
+        Assert.Equal(WorkingDirectorySource.UserProfile, staleDefault.Source);
+        Assert.Equal(@"C:\Users\alice", staleDefault.Directory);
     }
 
     [Fact]

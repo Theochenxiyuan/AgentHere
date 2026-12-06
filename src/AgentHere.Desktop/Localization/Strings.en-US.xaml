@@ -343,8 +343,8 @@
     <sys:String x:Key="Str_Settings_General_ClipboardFallback_Title">Allow clipboard fallback when needed</sys:String>
     <sys:String x:Key="Str_Settings_General_ClipboardFallback_Desc">Temporarily reads selection via clipboard in regular apps and restores it; always skipped in terminals.</sys:String>
     <sys:String x:Key="Str_Settings_General_QuickLaunchDir_Title">Quick launch default folder</sys:String>
-    <sys:String x:Key="Str_Settings_General_QuickLaunchDir_Desc">Used when invoked outside File Explorer; leave blank to fall back to recent folders and user home.</sys:String>
-    <sys:String x:Key="Str_Settings_General_QuickLaunchDir_Placeholder">Leave blank for automatic fallback</sys:String>
+    <sys:String x:Key="Str_Settings_General_QuickLaunchDir_Desc">Used when invoked outside File Explorer; leave blank to use your home folder.</sys:String>
+    <sys:String x:Key="Str_Settings_General_QuickLaunchDir_Placeholder">Leave blank to use home folder</sys:String>
     <sys:String x:Key="Str_Settings_General_QuickLaunchDir_BrowseTitle">Select default quick launch folder</sys:String>
     <sys:String x:Key="Str_Settings_General_QuickLaunchDir_NotFound">The specified folder was not found. Please check and try again.</sys:String>
     <sys:String x:Key="Str_Settings_General_ExplorerDefaultAgent_Title">Context menu default Agent</sys:String>
@@ -662,7 +662,7 @@
 
     <!-- Onboarding Guide -->
     <sys:String x:Key="Str_Settings_General_Onboarding_Title">Getting Started</sys:String>
-    <sys:String x:Key="Str_Settings_General_Onboarding_Desc">Reopen the welcome guide to review available Agents, default terminal, and shortcut.</sys:String>
+    <sys:String x:Key="Str_Settings_General_Onboarding_Desc">Reopen the welcome guide to review available Agents, default terminal, shortcut, and default folder.</sys:String>
     <sys:String x:Key="Str_Settings_General_Onboarding_Open">Open Guide</sys:String>
     <sys:String x:Key="Str_Onboarding_WindowTitle">Welcome to AgentHere</sys:String>
     <sys:String x:Key="Str_Onboarding_ListSeparator">, </sys:String>
@@ -689,6 +689,7 @@
     <sys:String x:Key="Str_Onboarding_Step2_HotkeyFeedback_Failed">Could not register {0}. Click the field above to record another shortcut.</sys:String>
     <sys:String x:Key="Str_Onboarding_Step2_HotkeyResetDefault">Reset Default</sys:String>
     <sys:String x:Key="Str_Onboarding_Step2_HotkeySavedDisabled">Shortcut set to {0}. Turn on the switch above to activate it.</sys:String>
+    <sys:String x:Key="Str_Onboarding_Step2_DefaultDirPlaceholder">Default: {0}</sys:String>
     <sys:String x:Key="Str_Onboarding_Step2_TemplatesTitle">Prompt Templates</sys:String>
     <sys:String x:Key="Str_Onboarding_Step2_TemplatesDesc">Type / in the prompt box to insert a reusable template.</sys:String>
     <sys:String x:Key="Str_Onboarding_Step3_Title">You're Ready</sys:String>
@@ -698,6 +699,8 @@
     <sys:String x:Key="Str_Onboarding_Step3_Summary_Agents">Enabled Agents</sys:String>
     <sys:String x:Key="Str_Onboarding_Step3_Summary_Terminal">Default Terminal</sys:String>
     <sys:String x:Key="Str_Onboarding_Step3_Summary_Hotkey">Global Hotkey</sys:String>
+    <sys:String x:Key="Str_Onboarding_Step3_Summary_DefaultDir">Default Folder</sys:String>
+    <sys:String x:Key="Str_Onboarding_Step3_Summary_UserHome">Home folder ({0})</sys:String>
     <sys:String x:Key="Str_Onboarding_Step3_Summary_NoAgent">None selected</sys:String>
 
     <!-- Inline One-shot Output -->

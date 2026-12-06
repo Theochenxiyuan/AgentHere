@@ -229,7 +229,6 @@ public partial class PromptLauncherWindow
         _activeSessionId++;
         _hasManualDirectoryOverride = false;
         _retainedDraft = null;
-        _recentDirectoriesSnapshot = RecentDirectoryStore.LoadExisting();
 
         if (!BottomBar.ApplySelection(entry.TargetId, entry.CliLaunchModeId, entry.ModelId))
         {

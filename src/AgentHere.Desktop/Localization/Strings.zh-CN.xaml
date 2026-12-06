@@ -343,8 +343,8 @@
     <sys:String x:Key="Str_Settings_General_ClipboardFallback_Title">无法直接读取时允许剪贴板兜底</sys:String>
     <sys:String x:Key="Str_Settings_General_ClipboardFallback_Desc">在常规应用中暂借剪贴板读取选区并自动还原；终端窗口始终跳过。</sys:String>
     <sys:String x:Key="Str_Settings_General_QuickLaunchDir_Title">快速启动默认目录</sys:String>
-    <sys:String x:Key="Str_Settings_General_QuickLaunchDir_Desc">未处于资源管理器窗口时默认使用的目录；留空按最近目录与主目录自动回退。</sys:String>
-    <sys:String x:Key="Str_Settings_General_QuickLaunchDir_Placeholder">留空使用自动回退</sys:String>
+    <sys:String x:Key="Str_Settings_General_QuickLaunchDir_Desc">未处于资源管理器窗口时默认使用的目录；留空则使用用户主目录。</sys:String>
+    <sys:String x:Key="Str_Settings_General_QuickLaunchDir_Placeholder">留空使用用户主目录</sys:String>
     <sys:String x:Key="Str_Settings_General_QuickLaunchDir_BrowseTitle">选择快速启动默认目录</sys:String>
     <sys:String x:Key="Str_Settings_General_QuickLaunchDir_NotFound">找不到指定的文件夹路径，请检查后重试。</sys:String>
     <sys:String x:Key="Str_Settings_General_ExplorerDefaultAgent_Title">右键默认 Agent</sys:String>
@@ -662,7 +662,7 @@
 
     <!-- Onboarding Guide -->
     <sys:String x:Key="Str_Settings_General_Onboarding_Title">入门引导</sys:String>
-    <sys:String x:Key="Str_Settings_General_Onboarding_Desc">重新打开首次启动向导，快速核对可用 Agent、默认终端和快捷键。</sys:String>
+    <sys:String x:Key="Str_Settings_General_Onboarding_Desc">重新打开首次启动向导，快速核对可用 Agent、默认终端、快捷键和默认目录。</sys:String>
     <sys:String x:Key="Str_Settings_General_Onboarding_Open">重新打开</sys:String>
     <sys:String x:Key="Str_Onboarding_WindowTitle">欢迎使用 AgentHere</sys:String>
     <sys:String x:Key="Str_Onboarding_ListSeparator">、</sys:String>
@@ -689,6 +689,7 @@
     <sys:String x:Key="Str_Onboarding_Step2_HotkeyFeedback_Failed">快捷键 {0} 注册失败，请点击上方输入框重新录制其他组合键。</sys:String>
     <sys:String x:Key="Str_Onboarding_Step2_HotkeyResetDefault">恢复默认</sys:String>
     <sys:String x:Key="Str_Onboarding_Step2_HotkeySavedDisabled">快捷键已改为 {0}，开启右侧开关即可生效。</sys:String>
+    <sys:String x:Key="Str_Onboarding_Step2_DefaultDirPlaceholder">默认：{0}</sys:String>
     <sys:String x:Key="Str_Onboarding_Step2_TemplatesTitle">快捷模板</sys:String>
     <sys:String x:Key="Str_Onboarding_Step2_TemplatesDesc">在输入框中输入 / 即可快速套用常用指令模板。</sys:String>
     <sys:String x:Key="Str_Onboarding_Step3_Title">准备就绪</sys:String>
@@ -698,6 +699,8 @@
     <sys:String x:Key="Str_Onboarding_Step3_Summary_Agents">已启用 Agent</sys:String>
     <sys:String x:Key="Str_Onboarding_Step3_Summary_Terminal">默认终端</sys:String>
     <sys:String x:Key="Str_Onboarding_Step3_Summary_Hotkey">全局快捷键</sys:String>
+    <sys:String x:Key="Str_Onboarding_Step3_Summary_DefaultDir">默认目录</sys:String>
+    <sys:String x:Key="Str_Onboarding_Step3_Summary_UserHome">用户主目录（{0}）</sys:String>
     <sys:String x:Key="Str_Onboarding_Step3_Summary_NoAgent">暂未选择</sys:String>
 
     <!-- Inline One-shot Output -->

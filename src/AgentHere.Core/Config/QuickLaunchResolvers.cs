@@ -5,8 +5,7 @@ public enum WorkingDirectorySource
     Captured = 0,
     Unbound = 1,
     ConfiguredDefault = 2,
-    RecentDirectory = 3,
-    UserProfile = 4,
+    UserProfile = 3,
 }
 
 public sealed record ResolvedWorkingDirectory(
@@ -21,7 +20,6 @@ public static class WorkingDirectoryResolver
     public static ResolvedWorkingDirectory Resolve(
         string? capturedDirectory,
         string? configuredDefaultDirectory,
-        IReadOnlyList<string>? recentDirectories,
         string userProfileDirectory,
         bool requiresWorkingDirectory = true,
         Func<string, bool>? directoryExists = null)
@@ -41,17 +39,6 @@ public static class WorkingDirectoryResolver
         if (TryNormalizeExistingDirectory(configuredDefaultDirectory, exists, out var normalizedDefault))
         {
             return new ResolvedWorkingDirectory(normalizedDefault, WorkingDirectorySource.ConfiguredDefault, IsUnbound: false);
-        }
-
-        if (recentDirectories is not null)
-        {
-            foreach (var candidate in recentDirectories)
-            {
-                if (TryNormalizeExistingDirectory(candidate, exists, out var normalizedRecent))
-                {
-                    return new ResolvedWorkingDirectory(normalizedRecent, WorkingDirectorySource.RecentDirectory, IsUnbound: false);
-                }
-            }
         }
 
         var normalizedProfile = NormalizeDirectoryPath(userProfileDirectory);
