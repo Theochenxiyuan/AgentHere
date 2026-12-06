@@ -10,7 +10,8 @@ public static class PromptComposer
         string rawPrompt,
         IReadOnlyList<PromptTemplate>? templates = null,
         string? selectedText = null,
-        IReadOnlyList<PastedTextSnippet>? pastedTexts = null)
+        IReadOnlyList<PastedTextSnippet>? pastedTexts = null,
+        string? additionalInstructions = null)
     {
         var templateResult = templates is { Count: > 0 }
             ? TemplateRenderer.TryRender(rawPrompt, cwd, selectedPaths, templates)
@@ -63,6 +64,11 @@ public static class PromptComposer
         if (!string.IsNullOrEmpty(body))
         {
             segments.Add(body);
+        }
+
+        if (segments.Count > 0 && !string.IsNullOrWhiteSpace(additionalInstructions))
+        {
+            segments.Add($"Additional instructions:\n{additionalInstructions.Trim()}");
         }
 
         return segments.Count == 0

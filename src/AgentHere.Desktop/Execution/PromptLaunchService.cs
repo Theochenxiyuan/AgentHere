@@ -33,9 +33,19 @@ internal sealed class PromptLaunchService
             return;
         }
 
+        var effectivePayload = payload;
+        if (payload.AdditionalInstructions is null)
+        {
+            var instructions = AppSettings.NormalizeDefaultPromptInstructions(config.Settings.DefaultPromptInstructions);
+            if (!string.IsNullOrWhiteSpace(instructions))
+            {
+                effectivePayload = payload with { AdditionalInstructions = instructions };
+            }
+        }
+
         try
         {
-            await _router.LaunchAsync(target, payload, config, _getEffectiveLanguage());
+            await _router.LaunchAsync(target, effectivePayload, config, _getEffectiveLanguage());
         }
         catch (Exception exception)
         {

@@ -48,6 +48,14 @@
 
 ---
 
+## 推荐搭配
+
+- **快速命令行**：`Windows Terminal` + `Pi`（`Print` 模式），或 `OpenCode`（`Run`）、`Claude Code`（`Print`），适合即开即用的单次文件任务。
+- **桌面客户端**：**OpenCode Desktop**，会话按标签页平铺组织，适合处理临时文件夹任务，对一键发送支持最好，且有免费模型可用，免去配置麻烦。
+- **语音输入**：搭配 [Hex](https://github.com/anomalyco/hex) 或 `Win + H` 等全局听写工具，唤起发射框后直接口述需求并回车发送。
+
+---
+
 ## 快捷键
 
 ### 发射框

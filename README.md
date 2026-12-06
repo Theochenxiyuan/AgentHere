@@ -48,6 +48,14 @@ It is built for handing quick file chores to an agent that works through the com
 
 ---
 
+## Recommended Setup
+
+- **Fast CLI**: `Windows Terminal` + `Pi` (`Print` mode), `OpenCode` (`Run`), or `Claude Code` (`Print`) for quick one-shot file tasks.
+- **Desktop app**: **OpenCode Desktop**, which arranges sessions like browser tabs for ad-hoc folders, offers the best support for one-click send, and includes free models out of the box with no extra setup.
+- **Voice input**: Pair with a global dictation tool such as [Hex](https://github.com/anomalyco/hex) or `Win + H` to speak your prompt directly into the launcher and press `Enter`.
+
+---
+
 ## Keyboard Shortcuts
 
 ### Launcher

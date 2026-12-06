@@ -238,6 +238,10 @@
     <sys:String x:Key="Str_Settings_Launcher_PastedImageLocation_Desc">图片和超长文本会保存为文件。工作目录下的 .agenthere 文件夹会被 git 自动忽略。</sys:String>
     <sys:String x:Key="Str_Settings_Launcher_PastedImageLocation_Workspace">工作目录</sys:String>
     <sys:String x:Key="Str_Settings_Launcher_PastedImageLocation_Temp">临时文件夹</sys:String>
+    <sys:String x:Key="Str_Settings_Launcher_Section_DefaultPrompt">默认提示词</sys:String>
+    <sys:String x:Key="Str_Settings_Launcher_DefaultPrompt_Title">自定义默认提示词</sys:String>
+    <sys:String x:Key="Str_Settings_Launcher_DefaultPrompt_Desc">发送非空任务时自动附带在提示词末尾；留空则不附带，也不会写入历史记录。</sys:String>
+    <sys:String x:Key="Str_Settings_Launcher_DefaultPrompt_Placeholder">例如：如果当前目录不是 Git 仓库，请保留原文件，结果输出到新文件或子目录。</sys:String>
     <sys:String x:Key="Str_Settings_Terminal_Title">终端</sys:String>
     <sys:String x:Key="Str_Settings_Appearance_Title">外观</sys:String>
     <sys:String x:Key="Str_Settings_Appearance_Section_General">通用</sys:String>
@@ -356,6 +360,8 @@
     <sys:String x:Key="Str_Settings_Status_HotkeyFailed">无法注册快捷键 {0}，请更换其他组合。</sys:String>
     <sys:String x:Key="Str_Settings_Status_QuickLaunchDirSaved">✓ 已保存快速启动默认目录</sys:String>
     <sys:String x:Key="Str_Settings_Status_QuickLaunchDirDiscarded">已还原默认目录修改</sys:String>
+    <sys:String x:Key="Str_Settings_Status_DefaultPromptSaved">✓ 已保存默认提示词</sys:String>
+    <sys:String x:Key="Str_Settings_Status_DefaultPromptDiscarded">已还原默认提示词修改</sys:String>
     <sys:String x:Key="Str_Settings_General_ExplorerIntegration_Title">右键菜单集成</sys:String>
     <sys:String x:Key="Str_Settings_General_ExplorerIntegration_Badge_Ready">已就绪</sys:String>
     <sys:String x:Key="Str_Settings_General_ExplorerIntegration_Badge_Mismatch">路径不一致</sys:String>

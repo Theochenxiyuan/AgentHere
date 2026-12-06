@@ -51,7 +51,8 @@ public static class OpenChamberLaunchHelper
             invocation.Prompt,
             templates,
             invocation.SelectedText,
-            invocation.PastedTexts);
+            invocation.PastedTexts,
+            invocation.AdditionalInstructions);
 
         return new OpenChamberSessionRequest(
             NormalizedDirectory: normalizedDir,

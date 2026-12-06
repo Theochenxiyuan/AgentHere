@@ -251,6 +251,7 @@ public sealed record AppSettings
     public const string DefaultContextMenuTitle = "Ask Agent Here";
     public const int MaxContextMenuTitleLength = 64;
     public const string DefaultGlobalHotkeyGesture = "Alt+Space";
+    public const int MaxDefaultPromptInstructionsLength = 2000;
 
     public string? LastTargetId { get; init; }
     public string? LastQuickLaunchTargetId { get; init; }
@@ -267,6 +268,7 @@ public sealed record AppSettings
     public bool HideOnDeactivate { get; init; } = true;
     public string PastedImageLocation { get; init; } = PastedImageLocations.Workspace;
     public bool CollapseLongPastedText { get; init; } = true;
+    public string? DefaultPromptInstructions { get; init; }
     public string? PromptHistoryRetention { get; init; }
 
     /// <summary>Legacy boolean toggle from v1.0.x; only read to seed <see cref="PromptHistoryRetention"/> and dropped on save.</summary>
@@ -334,6 +336,25 @@ public sealed record AppSettings
         }
 
         return string.IsNullOrWhiteSpace(trimmed) ? null : trimmed;
+    }
+
+    public static string? NormalizeDefaultPromptInstructions(string? value)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+        {
+            return null;
+        }
+
+        var normalized = value
+            .Replace("\r\n", "\n", StringComparison.Ordinal)
+            .Replace('\r', '\n')
+            .Trim();
+        if (normalized.Length > MaxDefaultPromptInstructionsLength)
+        {
+            normalized = normalized[..MaxDefaultPromptInstructionsLength].TrimEnd();
+        }
+
+        return string.IsNullOrWhiteSpace(normalized) ? null : normalized;
     }
 
     public string ResolvePlacementMode(LauncherEntryKind entryKind) =>

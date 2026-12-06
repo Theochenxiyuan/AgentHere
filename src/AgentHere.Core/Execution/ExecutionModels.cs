@@ -15,7 +15,8 @@ public sealed record InvocationPayload(
     string? ModelId = null,
     string? CliLaunchModeId = null,
     string? SelectedText = null,
-    IReadOnlyList<PastedTextSnippet>? PastedTexts = null);
+    IReadOnlyList<PastedTextSnippet>? PastedTexts = null,
+    string? AdditionalInstructions = null);
 
 public sealed record ExecutionPayload(
     string Cwd,

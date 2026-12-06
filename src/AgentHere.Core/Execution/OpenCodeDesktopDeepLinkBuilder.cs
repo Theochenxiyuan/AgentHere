@@ -36,7 +36,8 @@ public static class OpenCodeDesktopDeepLinkBuilder
             invocation.Prompt,
             templates,
             invocation.SelectedText,
-            invocation.PastedTexts);
+            invocation.PastedTexts,
+            invocation.AdditionalInstructions);
 
         var scheme = string.IsNullOrWhiteSpace(target.ProtocolScheme)
             ? "opencode"

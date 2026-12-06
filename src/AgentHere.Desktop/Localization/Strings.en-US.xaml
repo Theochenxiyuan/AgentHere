@@ -238,6 +238,10 @@
     <sys:String x:Key="Str_Settings_Launcher_PastedImageLocation_Desc">Images and very long text are saved as files. The .agenthere folder in the working folder is ignored by git automatically.</sys:String>
     <sys:String x:Key="Str_Settings_Launcher_PastedImageLocation_Workspace">Working folder</sys:String>
     <sys:String x:Key="Str_Settings_Launcher_PastedImageLocation_Temp">Temp folder</sys:String>
+    <sys:String x:Key="Str_Settings_Launcher_Section_DefaultPrompt">Default Prompt</sys:String>
+    <sys:String x:Key="Str_Settings_Launcher_DefaultPrompt_Title">Custom default instructions</sys:String>
+    <sys:String x:Key="Str_Settings_Launcher_DefaultPrompt_Desc">Automatically appended to the end of non-empty tasks. Leave blank to disable; never saved to prompt history.</sys:String>
+    <sys:String x:Key="Str_Settings_Launcher_DefaultPrompt_Placeholder">e.g., If this folder is not a Git repository, keep original files untouched and write outputs to new files or a subfolder.</sys:String>
     <sys:String x:Key="Str_Settings_Terminal_Title">Terminal</sys:String>
     <sys:String x:Key="Str_Settings_Appearance_Title">Appearance</sys:String>
     <sys:String x:Key="Str_Settings_Appearance_Section_General">General</sys:String>
@@ -356,6 +360,8 @@
     <sys:String x:Key="Str_Settings_Status_HotkeyFailed">Unable to register shortcut {0}. Please choose another.</sys:String>
     <sys:String x:Key="Str_Settings_Status_QuickLaunchDirSaved">✓ Saved quick launch default folder</sys:String>
     <sys:String x:Key="Str_Settings_Status_QuickLaunchDirDiscarded">Discarded default folder edits</sys:String>
+    <sys:String x:Key="Str_Settings_Status_DefaultPromptSaved">✓ Saved default instructions</sys:String>
+    <sys:String x:Key="Str_Settings_Status_DefaultPromptDiscarded">Discarded default instruction edits</sys:String>
     <sys:String x:Key="Str_Settings_General_ExplorerIntegration_Title">Context menu integration</sys:String>
     <sys:String x:Key="Str_Settings_General_ExplorerIntegration_Badge_Ready">Ready</sys:String>
     <sys:String x:Key="Str_Settings_General_ExplorerIntegration_Badge_Mismatch">Path mismatch</sys:String>

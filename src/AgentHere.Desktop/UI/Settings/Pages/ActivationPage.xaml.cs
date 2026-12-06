@@ -19,6 +19,7 @@ public partial class ActivationPage : System.Windows.Controls.UserControl
     private string _selectedContextMenuPlacementMode = LauncherPlacementModes.DefaultContextMenu;
     private string _selectedQuickLaunchPlacementMode = LauncherPlacementModes.DefaultQuickLaunch;
     private string _selectedPastedImageLocation = PastedImageLocations.Workspace;
+    private string? _committedDefaultPromptInstructions;
     private bool _suppressFormEvents;
 
     public ActivationPage()
@@ -59,6 +60,8 @@ public partial class ActivationPage : System.Windows.Controls.UserControl
             _selectedPastedImageLocation = PastedImageLocations.Normalize(snapshot.Settings.PastedImageLocation);
             PastedImageWorkspaceRadio.IsChecked = _selectedPastedImageLocation == PastedImageLocations.Workspace;
             PastedImageTempRadio.IsChecked = _selectedPastedImageLocation == PastedImageLocations.Temp;
+            _committedDefaultPromptInstructions = AppSettings.NormalizeDefaultPromptInstructions(snapshot.Settings.DefaultPromptInstructions);
+            DefaultPromptInstructionsBox.Text = _committedDefaultPromptInstructions ?? string.Empty;
 
             RefreshEntryDefaultAgentComboBoxes();
         }
@@ -69,6 +72,7 @@ public partial class ActivationPage : System.Windows.Controls.UserControl
 
         UpdateGlobalHotkeyControls();
         UpdateQuickLaunchDefaultDirControls();
+        UpdateDefaultPromptInstructionsControls();
     }
 
     internal AppSettings ApplyToSettings(AppSettings settings) => settings with
@@ -85,6 +89,7 @@ public partial class ActivationPage : System.Windows.Controls.UserControl
         HideOnDeactivate = HideOnDeactivateToggle.IsChecked == true,
         PastedImageLocation = _selectedPastedImageLocation,
         CollapseLongPastedText = CollapseLongPastedTextToggle.IsChecked == true,
+        DefaultPromptInstructions = _committedDefaultPromptInstructions,
     };
 
     internal void RefreshLocalizedText()
@@ -115,6 +120,11 @@ public partial class ActivationPage : System.Windows.Controls.UserControl
         if (SaveQuickLaunchDefaultDirButton.IsEnabled)
         {
             OnSaveQuickLaunchDefaultDirClick(this, new RoutedEventArgs());
+        }
+
+        if (SaveDefaultPromptInstructionsButton.IsEnabled)
+        {
+            OnSaveDefaultPromptInstructionsClick(this, new RoutedEventArgs());
         }
     }
 
@@ -531,5 +541,65 @@ public partial class ActivationPage : System.Windows.Controls.UserControl
         }
 
         _ = _host.PersistSettings(Loc.Get("Str_Settings_Status_Saved"));
+    }
+
+    private void OnDefaultPromptInstructionsDraftChanged(object sender, TextChangedEventArgs e)
+    {
+        if (_suppressFormEvents)
+        {
+            return;
+        }
+
+        UpdateDefaultPromptInstructionsControls();
+    }
+
+    private void OnDiscardDefaultPromptInstructionsClick(object sender, RoutedEventArgs e)
+    {
+        _suppressFormEvents = true;
+        try
+        {
+            DefaultPromptInstructionsBox.Text = _committedDefaultPromptInstructions ?? string.Empty;
+        }
+        finally
+        {
+            _suppressFormEvents = false;
+        }
+
+        UpdateDefaultPromptInstructionsControls();
+        _host?.ShowStatus(Loc.Get("Str_Settings_Status_DefaultPromptDiscarded"), isError: false);
+    }
+
+    private void OnSaveDefaultPromptInstructionsClick(object sender, RoutedEventArgs e)
+    {
+        if (_host is null)
+        {
+            return;
+        }
+
+        _committedDefaultPromptInstructions = AppSettings.NormalizeDefaultPromptInstructions(DefaultPromptInstructionsBox.Text);
+        _suppressFormEvents = true;
+        try
+        {
+            DefaultPromptInstructionsBox.Text = _committedDefaultPromptInstructions ?? string.Empty;
+        }
+        finally
+        {
+            _suppressFormEvents = false;
+        }
+
+        UpdateDefaultPromptInstructionsControls();
+        _ = _host.PersistSettings(Loc.Get("Str_Settings_Status_DefaultPromptSaved"));
+    }
+
+    private void UpdateDefaultPromptInstructionsControls()
+    {
+        DefaultPromptInstructionsPlaceholder.Visibility = string.IsNullOrEmpty(DefaultPromptInstructionsBox.Text)
+            ? Visibility.Visible
+            : Visibility.Collapsed;
+
+        var draftNormalized = AppSettings.NormalizeDefaultPromptInstructions(DefaultPromptInstructionsBox.Text);
+        var isDirty = !string.Equals(draftNormalized, _committedDefaultPromptInstructions, StringComparison.Ordinal);
+        DiscardDefaultPromptInstructionsButton.IsEnabled = isDirty;
+        SaveDefaultPromptInstructionsButton.IsEnabled = isDirty;
     }
 }

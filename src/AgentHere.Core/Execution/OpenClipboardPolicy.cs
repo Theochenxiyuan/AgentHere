@@ -35,7 +35,8 @@ public static class OpenClipboardPolicy
             effectivePayload.Prompt,
             templates,
             effectivePayload.SelectedText,
-            effectivePayload.PastedTexts);
+            effectivePayload.PastedTexts,
+            effectivePayload.AdditionalInstructions);
 
         return new OpenClipboardPlan(
             effectivePayload,

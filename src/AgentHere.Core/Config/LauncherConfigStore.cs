@@ -330,6 +330,7 @@ public sealed class LauncherConfigStore
                 QuickLaunchDefaultTargetId = AppSettings.NormalizeOptionalId(parsed.QuickLaunchDefaultTargetId),
                 GlobalHotkeyGesture = GlobalHotkeySpec.NormalizeGesture(parsed.GlobalHotkeyGesture),
                 QuickLaunchDefaultDirectory = AppSettings.NormalizeOptionalDirectory(parsed.QuickLaunchDefaultDirectory),
+                DefaultPromptInstructions = AppSettings.NormalizeDefaultPromptInstructions(parsed.DefaultPromptInstructions),
                 PromptHistoryRetention = PromptHistoryRetentionModes.Normalize(
                     parsed.PromptHistoryRetention
                     ?? (parsed.PromptHistoryEnabled == false
