@@ -44,7 +44,8 @@
                 Background="Transparent"
                 BorderBrush="{DynamicResource BorderOuter}"
                 BorderThickness="1"
-                CornerRadius="12">
+                CornerRadius="12"
+                MouseLeftButtonDown="OnCardMouseLeftButtonDown">
             <Grid>
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto" />

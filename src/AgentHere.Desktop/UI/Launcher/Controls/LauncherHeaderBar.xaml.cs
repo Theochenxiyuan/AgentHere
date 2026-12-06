@@ -2,7 +2,6 @@ using System.Collections.ObjectModel;
 using System.IO;
 using System.Windows;
 using System.Windows.Controls.Primitives;
-using System.Windows.Input;
 using System.Windows.Media;
 using AgentHere.Core.Config;
 using AgentHere.Desktop.Localization;
@@ -33,7 +32,6 @@ public partial class LauncherHeaderBar : System.Windows.Controls.UserControl
         RecentPromptsContent.ViewAllRequested += OnViewAllHistoryRequested;
     }
 
-    internal event Action? HeaderDragRequested;
     internal event Action? BeforeFolderDropdownOpen;
     internal event Action<string>? FolderSelected;
     internal event Action? BrowseFolderRequested;
@@ -173,14 +171,6 @@ public partial class LauncherHeaderBar : System.Windows.Controls.UserControl
             new CustomPopupPlacement(new System.Windows.Point(x, belowY), PopupPrimaryAxis.Vertical),
             new CustomPopupPlacement(new System.Windows.Point(x, aboveY), PopupPrimaryAxis.Vertical),
         ];
-    }
-
-    private void OnHeaderMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
-    {
-        if (e.LeftButton == MouseButtonState.Pressed)
-        {
-            HeaderDragRequested?.Invoke();
-        }
     }
 
     private void OnFolderHeaderButtonClick(object sender, RoutedEventArgs e)

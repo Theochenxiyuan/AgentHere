@@ -156,8 +156,13 @@ public partial class PromptLauncherWindow
         }
     }
 
-    private void OnHeaderDragRequested()
+    private void OnCardMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
     {
+        if (e.ChangedButton != MouseButton.Left || e.LeftButton != MouseButtonState.Pressed)
+        {
+            return;
+        }
+
         CloseAllPopups();
         DragMove();
     }

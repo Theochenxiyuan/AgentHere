@@ -394,6 +394,15 @@ public partial class ContextCapsulesBar : System.Windows.Controls.UserControl
         FocusPromptRequested?.Invoke();
     }
 
+    private void OnCapsuleMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+    {
+        // Claim the press so clickable pasted-text capsules do not bubble to the window drag handler.
+        if (sender is FrameworkElement { DataContext: ContextCapsuleItem { IsPastedText: true } })
+        {
+            e.Handled = true;
+        }
+    }
+
     private void OnCapsuleMouseLeftButtonUp(object sender, MouseButtonEventArgs e)
     {
         if (_pastedTextPopup is null ||

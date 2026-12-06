@@ -21,6 +21,7 @@
                                 BorderThickness="1"
                                 Padding="8,3,5,3"
                                 Margin="0,0,6,6"
+                                MouseLeftButtonDown="OnCapsuleMouseLeftButtonDown"
                                 MouseLeftButtonUp="OnCapsuleMouseLeftButtonUp">
                             <Border.Style>
                                 <Style TargetType="Border">

@@ -89,7 +89,6 @@ public partial class PromptLauncherWindow : Window
         Icon = AppIconFactory.CreateWpfIcon(32);
 
         HeaderBar.RegisterPopups(_popupCoordinator);
-        HeaderBar.HeaderDragRequested += OnHeaderDragRequested;
         HeaderBar.BeforeFolderDropdownOpen += OnBeforeFolderDropdownOpen;
         HeaderBar.FolderSelected += SwitchWorkingDirectory;
         HeaderBar.BrowseFolderRequested += OnBrowseFolderRequested;
