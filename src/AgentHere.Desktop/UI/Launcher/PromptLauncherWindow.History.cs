@@ -62,6 +62,9 @@ public partial class PromptLauncherWindow
         _promptTextIsRecalled = false;
     }
 
+    private void RetainUnsentDraft() =>
+        _retainedDraft = HasUnsentManualText() ? PromptTextBox.Text : null;
+
     private void RestoreRetainedDraft()
     {
         var draft = _retainedDraft;
@@ -208,7 +211,7 @@ public partial class PromptLauncherWindow
 
     private void OnOpenHistoryRequested()
     {
-        _retainedDraft = HasUnsentManualText() ? PromptTextBox.Text : null;
+        RetainUnsentDraft();
         HideLauncher();
         _onOpenHistory();
     }

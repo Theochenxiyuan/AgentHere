@@ -394,6 +394,7 @@ public partial class PromptLauncherWindow : Window
 
     private void OnOpenSettingsRequested()
     {
+        RetainUnsentDraft();
         HideLauncher();
         _onOpenSettings();
     }
