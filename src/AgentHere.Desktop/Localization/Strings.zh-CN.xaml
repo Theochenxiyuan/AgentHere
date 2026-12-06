@@ -731,9 +731,6 @@
     <sys:String x:Key="Str_Inline_Notice_Timeout">已等待 {0} 秒仍无输出，如果命令需要交互，请改用终端。</sys:String>
     <sys:String x:Key="Str_Inline_Notice_Truncated">输出超过 1 MB，超出部分未显示。</sys:String>
     <sys:String x:Key="Str_Inline_Notice_CopyFailed">无法写入剪贴板，请稍后重试。</sys:String>
-    <sys:String x:Key="Str_Inline_Context_SelectedText">选中文本 · {0} 行</sys:String>
-    <sys:String x:Key="Str_Inline_Context_Files">{0} 个文件</sys:String>
-    <sys:String x:Key="Str_Inline_Context_PastedTexts">{0} 段粘贴文本</sys:String>
     <sys:String x:Key="Str_Inline_Error_ExitCode">命令以退出码 {0} 结束。</sys:String>
     <sys:String x:Key="Str_Inline_Error_ExitCodeWithDetail">命令以退出码 {0} 结束：{1}</sys:String>
     <sys:String x:Key="Str_Settings_Terminal_InlineOutput_Title">单次模式结果回显</sys:String>

@@ -1,5 +1,6 @@
 using System.Windows;
 using AgentHere.Core.Config;
+using AgentHere.Core.Execution;
 
 namespace AgentHere.Desktop.UI;
 
@@ -24,6 +25,49 @@ public partial class PromptLauncherWindow
         PrepareContext(workingDirectory, selectedPaths, isUnbound: false);
         SetPromptText(prompt, isRecalled: false);
         BottomBar.UpdateActionButtons();
+    }
+
+    /// <summary>
+    /// Shows a completed inline Markdown output inside the launcher for offscreen preview screenshots.
+    /// </summary>
+    internal void PrepareInlineOutputPreview(
+        string workingDirectory,
+        IReadOnlyList<string> selectedPaths,
+        string prompt,
+        string targetId,
+        string? launchModeId,
+        string? modelId,
+        string markdownOutput,
+        TimeSpan elapsed)
+    {
+        PrepareStaticPreview(workingDirectory, selectedPaths, prompt, targetId, launchModeId, modelId);
+
+        var target = BottomBar.GetSelectedTarget();
+        var activeLaunchMode = target is null ? null : BottomBar.GetEffectiveLaunchMode(target);
+        var agentModeLabel = target is null ? targetId : FormatAgentModeLabel(target, activeLaunchMode);
+        var modelLabel = target is null ? modelId : FormatModelLabel(target, modelId);
+        var payload = new InvocationPayload(
+            Cwd: workingDirectory,
+            SelectedPaths: selectedPaths.ToArray(),
+            Prompt: prompt,
+            TargetId: targetId,
+            Mode: LaunchMode.SendTask,
+            ModelId: modelId,
+            CliLaunchModeId: activeLaunchMode?.Id);
+
+        CloseAllPopups();
+        TemplateSuggestions.Close();
+        ComposePanel.Visibility = Visibility.Collapsed;
+        InlineOutput.Visibility = Visibility.Visible;
+        InlineOutput.SetOutputMaxHeight(520);
+        InlineOutput.Begin(payload, agentModeLabel, modelLabel);
+        InlineOutput.Complete(
+            InlineRunStage.Completed,
+            markdownOutput,
+            truncated: false,
+            elapsed,
+            failureMessage: null,
+            renderAsMarkdown: true);
     }
 
     /// <summary>

@@ -9,13 +9,13 @@ namespace AgentHere.ReadmeImages.Scenes;
 /// <summary>
 /// Animated hero scene showing the real AgentHere flow: right-clicking selected photos in a centered
 /// File Explorer window, clicking "Ask Agent Here", typing a prompt in the launcher that appears directly above
-/// the cursor, sending it to Pi as a one-shot Print task, watching the exports folder appear while the agent works
-/// and the terminal print its reply, then opening the new folder to find the converted files.
+/// the cursor, sending it to Pi in interactive mode, and watching the exports folder appear while the agent
+/// finishes and replies inside Windows Terminal.
 /// </summary>
 internal sealed class HeroAnimationScene
 {
     public const int Fps = 24;
-    public const double DurationSeconds = 13.2;
+    public const double DurationSeconds = 9.6;
     public static int TotalFrames => (int)Math.Round(DurationSeconds * Fps);
 
     private const double SceneWidth = 1080;
@@ -24,7 +24,6 @@ internal sealed class HeroAnimationScene
     private const double SceneEdge = 40;
     private const double LauncherShadowMargin = 18;
     private const double CursorOffsetAbove = 14;
-    private const int ExportsRowIndex = 0;
 
     private const double CursorMoveToFileEnd = 0.48;
     private const double RightClickTime = 0.52;
@@ -52,24 +51,13 @@ internal sealed class HeroAnimationScene
     private const double TerminalOpenEnd = 6.08;
     private const double ExportsFolderAppearStart = 6.90;
     private const double ExportsFolderAppearEnd = 7.14;
-    private const double TerminalReplyTime = 7.90;
-    private const double TerminalCompletionTime = 8.14;
-    private const double TerminalCloseStart = 9.90;
-    private const double TerminalCloseEnd = 10.10;
-
-    private const double CursorToExportsStart = 9.98;
-    private const double CursorToExportsEnd = 10.50;
-    private const double ExportsFirstClickTime = 10.62;
-    private const double ExportsSecondClickTime = 10.80;
-    private const double NavigateStart = 10.86;
-    private const double NavigateEnd = 10.98;
-    private const double ExportsRevealStart = 10.94;
-    private const double ExportsRevealEnd = 11.42;
-
-    private const double CursorReturnStart = 12.30;
-    private const double CursorReturnEnd = 13.00;
-    private const double LoopResetStart = 12.56;
-    private const double LoopResetEnd = 12.86;
+    private const double TerminalReplyTime = 7.65;
+    private const double CursorReturnStart = 9.00;
+    private const double TerminalCloseStart = 9.10;
+    private const double ExportsFolderResetStart = 9.15;
+    private const double TerminalCloseEnd = 9.38;
+    private const double ExportsFolderResetEnd = 9.38;
+    private const double CursorReturnEnd = 9.52;
     private static readonly Brush CaretBrush = MockIcons.SolidBrush(0xF0, 0xF0, 0xF0);
     private static readonly Brush RippleStrokeBrush = MockIcons.SolidBrush(0xE8, 0xF0, 0xFF);
     private static readonly Brush RippleFillBrush = MockIcons.SolidBrush(0x9E, 0xC4, 0xFF, 0x38);
@@ -96,7 +84,6 @@ internal sealed class HeroAnimationScene
     private readonly Point _menuItemPoint;
     private readonly Point _sendButtonPoint;
     private readonly Point _cursorWatchPoint;
-    private readonly Point _exportsRowPoint;
     private readonly Rect _launcherBounds;
     private readonly Rect _terminalBounds;
     private readonly (double Time, Point Origin)[] _clicks;
@@ -120,14 +107,10 @@ internal sealed class HeroAnimationScene
         _rightClickPoint = new Point(row.X + 120, row.Y + (row.Height / 2));
         _cursorRestPoint = new Point(_rightClickPoint.X + 210, _rightClickPoint.Y + 120);
 
-        // The exports row has no height until the agent creates the folder; it then opens in place.
-        var exportsRow = RowBounds(ExportsRowIndex);
-        _exportsRowPoint = new Point(exportsRow.X + 70, exportsRow.Y + (ExplorerMock.RowHeight / 2));
-
         // The terminal opens over the lower right of Explorer, leaving the exports row in view.
         _terminal = new TerminalMock(text);
         var terminalLeft = Math.Round(((SceneWidth - TerminalMock.WindowWidth) / 2) + 70);
-        var terminalTop = Math.Round(ExplorerTop + ExplorerMock.WindowHeight - TerminalMock.WindowHeight - 40);
+        var terminalTop = Math.Round(ExplorerTop + ExplorerMock.WindowHeight - TerminalMock.WindowHeight - 20);
         _terminalBounds = new Rect(terminalLeft, terminalTop, TerminalMock.WindowWidth, TerminalMock.WindowHeight);
         _terminalScale = new ScaleTransform(1, 1);
         _terminal.RenderTransformOrigin = new Point(0.5, 0.5);
@@ -155,7 +138,7 @@ internal sealed class HeroAnimationScene
             SceneText.HeroSelectedPaths,
             text.HeroPrompt,
             TargetId: "pi",
-            LaunchModeId: "print",
+            LaunchModeId: "interactive",
             ModelId: LauncherPreviewFactory.HeroModelId,
             text.Templates));
         PngRenderer.Layout(_launcherHandle.Root);
@@ -218,8 +201,6 @@ internal sealed class HeroAnimationScene
             (RightClickTime, _rightClickPoint),
             (MenuClickTime, _menuItemPoint),
             (SendClickTime, _sendButtonPoint),
-            (ExportsFirstClickTime, _exportsRowPoint),
-            (ExportsSecondClickTime, _exportsRowPoint),
         ];
 
         _ripple = new Ellipse
@@ -437,12 +418,13 @@ internal sealed class HeroAnimationScene
         _terminalScale.ScaleX = scale;
         _terminalScale.ScaleY = scale;
 
-        // pi --print stays silent while the agent works and writes its whole reply once the task finishes.
-        // Windows Terminal blinks its cursor every 530 ms while focused.
+        // Pi interactive mode shows a subtle working spinner until the reply arrives,
+        // while keeping the bottom input box cursor blinking every 530 ms.
         var cursorVisible = (int)((time - TerminalOpenEnd) / 0.53) % 2 == 0 || time < TerminalOpenEnd;
-        _terminal.SetOutput(
+        var spinnerIndex = (int)Math.Max(0, (time - TerminalOpenStart) * 10);
+        _terminal.SetSessionState(
             replyVisible: time >= TerminalReplyTime,
-            completionVisible: time >= TerminalCompletionTime,
+            spinnerIndex,
             cursorVisible);
     }
 
@@ -478,21 +460,13 @@ internal sealed class HeroAnimationScene
         {
             pos = Lerp(_sendButtonPoint, _cursorWatchPoint, Progress(time, CursorToWatchStart, CursorToWatchEnd));
         }
-        else if (time < CursorToExportsStart)
+        else if (time < CursorReturnStart)
         {
             pos = _cursorWatchPoint;
         }
-        else if (time < CursorToExportsEnd)
-        {
-            pos = Lerp(_cursorWatchPoint, _exportsRowPoint, Progress(time, CursorToExportsStart, CursorToExportsEnd));
-        }
-        else if (time < CursorReturnStart)
-        {
-            pos = _exportsRowPoint;
-        }
         else if (time < CursorReturnEnd)
         {
-            pos = Lerp(_exportsRowPoint, _cursorRestPoint, Progress(time, CursorReturnStart, CursorReturnEnd));
+            pos = Lerp(_cursorWatchPoint, _cursorRestPoint, Progress(time, CursorReturnStart, CursorReturnEnd));
         }
         else
         {
@@ -506,36 +480,31 @@ internal sealed class HeroAnimationScene
 
     private void UpdateExplorer(double time, Point cursor)
     {
-        double exportsAmount;
-        if (time < NavigateStart)
+        double createdReveal;
+        if (time < ExportsFolderAppearStart || time >= ExportsFolderResetEnd)
         {
-            exportsAmount = 0;
+            createdReveal = 0;
         }
-        else if (time < LoopResetStart)
+        else if (time < ExportsFolderAppearEnd)
         {
-            exportsAmount = Progress(time, NavigateStart, NavigateEnd);
+            createdReveal = (time - ExportsFolderAppearStart) / (ExportsFolderAppearEnd - ExportsFolderAppearStart);
+        }
+        else if (time >= ExportsFolderResetStart)
+        {
+            createdReveal = 1 - ((time - ExportsFolderResetStart) / (ExportsFolderResetEnd - ExportsFolderResetStart));
         }
         else
         {
-            exportsAmount = 1 - Progress(time, LoopResetStart, LoopResetEnd);
+            createdReveal = 1;
         }
 
-        _explorer.SetFolderBlend(exportsAmount);
-        _explorer.SetExportsRowsReveal(Math.Clamp((time - ExportsRevealStart) / (ExportsRevealEnd - ExportsRevealStart), 0, 1));
-
-        // The loop reset starts while the exports folder is showing, so removing the created row there is unseen.
-        var folderCreated = time >= ExportsFolderAppearStart && time < LoopResetStart;
-        _explorer.SetCreatedRowsReveal(folderCreated
-            ? Math.Clamp((time - ExportsFolderAppearStart) / (ExportsFolderAppearEnd - ExportsFolderAppearStart), 0, 1)
-            : 0);
-
-        int? selectedRow = time >= ExportsFirstClickTime && time < LoopResetStart ? ExportsRowIndex : null;
+        _explorer.SetCreatedRowsReveal(Math.Clamp(createdReveal, 0, 1));
         _explorer.SetWorkspaceStatus(
-            folderCreated ? _text.StatusItemsWithExports : _text.StatusItems,
-            selectedRow is null ? _text.StatusSelection : _text.StatusSingleSelection);
+            createdReveal > 0.2 ? _text.StatusItemsWithExports : _text.StatusItems,
+            _text.StatusSelection);
 
         _root.UpdateLayout();
-        _explorer.SetRowState(selectedRow, HoveredRow(time, cursor));
+        _explorer.SetRowState(null, HoveredRow(time, cursor));
     }
 
     private Rect RowBounds(int index)

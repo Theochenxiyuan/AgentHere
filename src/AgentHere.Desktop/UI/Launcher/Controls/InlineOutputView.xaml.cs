@@ -102,6 +102,7 @@ public partial class InlineOutputView : System.Windows.Controls.UserControl
         _stopwatch.Restart();
         _elapsedTimer.Start();
         StartPulse();
+        UpdateQuote(payload);
         UpdateVisuals();
     }
 
@@ -174,6 +175,7 @@ public partial class InlineOutputView : System.Windows.Controls.UserControl
             RenderMarkdownDocument(scrollToHome: false);
         }
 
+        ContextChips.RefreshLocalizedText();
         UpdateVisuals();
     }
 
@@ -356,16 +358,6 @@ public partial class InlineOutputView : System.Windows.Controls.UserControl
             return;
         }
 
-        var prompt = _payload.Prompt ?? string.Empty;
-        PromptQuoteRun.Text = PromptHistoryOperations.GetFirstLine(prompt);
-        PromptQuoteText.ToolTip = string.IsNullOrWhiteSpace(prompt)
-            ? null
-            : prompt.Length > PromptToolTipMaxLength ? prompt[..PromptToolTipMaxLength] + "…" : prompt;
-        var badge = BuildContextBadge(_payload);
-        ContextBadgeText.Text = badge ?? string.Empty;
-        ContextBadge.Visibility = badge is null ? Visibility.Collapsed : Visibility.Visible;
-        QuoteRow.Visibility = PromptQuoteRun.Text.Length == 0 && badge is null ? Visibility.Collapsed : Visibility.Visible;
-
         AgentModeText.Text = _agentModeLabel;
         UpdateMeta();
         UpdateCanvas();
@@ -524,33 +516,32 @@ public partial class InlineOutputView : System.Windows.Controls.UserControl
         PrimaryActionButton.ToolTip = Loc.Get(toolTipKey);
     }
 
-    private static string? BuildContextBadge(InvocationPayload payload)
+    /// <summary>Fills the attachment chips and the prompt quote; they stay fixed for the whole run.</summary>
+    private void UpdateQuote(InvocationPayload payload)
     {
-        var parts = new List<string>(3);
-        if (!string.IsNullOrEmpty(payload.SelectedText))
-        {
-            var lineCount = payload.SelectedText.TrimEnd('\r', '\n').Split('\n').Length;
-            parts.Add(Loc.Format("Str_Inline_Context_SelectedText", lineCount));
-        }
+        var prompt = payload.Prompt ?? string.Empty;
+        PromptQuoteRun.Text = PromptHistoryOperations.GetFirstLine(prompt);
+        PromptQuoteText.ToolTip = string.IsNullOrWhiteSpace(prompt)
+            ? null
+            : prompt.Length > PromptToolTipMaxLength ? prompt[..PromptToolTipMaxLength] + "…" : prompt;
+        var hasPrompt = PromptQuoteRun.Text.Length > 0;
+        PromptQuoteText.Visibility = hasPrompt ? Visibility.Visible : Visibility.Collapsed;
 
-        var paths = payload.SelectedPaths ?? [];
-        if (paths.Count == 1)
-        {
-            var name = Path.GetFileName(Path.TrimEndingDirectorySeparator(paths[0]));
-            parts.Add(string.IsNullOrEmpty(name) ? paths[0] : name);
-        }
-        else if (paths.Count > 1)
-        {
-            parts.Add(Loc.Format("Str_Inline_Context_Files", paths.Count));
-        }
+        ContextChips.SetItems(InlineContextEcho.FromPayload(payload, Directory.Exists, TryReadText));
+        ContextChips.Margin = new Thickness(0, 0, 0, ContextChips.HasItems && hasPrompt ? 6 : 0);
+        QuoteRow.Visibility = hasPrompt || ContextChips.HasItems ? Visibility.Visible : Visibility.Collapsed;
+    }
 
-        var pastedCount = payload.PastedTexts?.Count ?? 0;
-        if (pastedCount > 0)
+    private static string? TryReadText(string path)
+    {
+        try
         {
-            parts.Add(Loc.Format("Str_Inline_Context_PastedTexts", pastedCount));
+            return File.ReadAllText(path);
         }
-
-        return parts.Count == 0 ? null : string.Join(" + ", parts);
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
+        {
+            return null;
+        }
     }
 
     private void StartPulse()

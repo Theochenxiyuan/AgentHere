@@ -6,7 +6,7 @@
 
 它适合把手边的文件杂活交给能用命令行干活的 agent：把一张原图导出成几个不同尺寸、给一批图片调整颜色、按规则重命名文件、压缩或转码一批视频。
 
-![在资源管理器中右键三张产品照片，点击 Ask Agent Here，让 agent 把它们缩放并转成 WebP，再到 exports 文件夹查看新文件](assets/readme/hero-zh.webp)
+![在资源管理器中右键三张产品照片，点击 Ask Agent Here，通过 Pi 交互模式把它们缩放并转成 WebP，在终端查看回复的同时实时生成 exports 文件夹](assets/readme/hero-zh.webp)
 
 ---
 
@@ -16,6 +16,7 @@
 - **多 Agent 支持**：内置多种终端 CLI 与桌面客户端预设，支持在设置中启用/禁用、调整排序、覆盖路径、追加参数及配置常用模型，也可通过 `custom-targets.json` 扩展自定义目标。
 - **拖放上下文与 `/` 快捷模板**：支持将文件或文件夹直接拖放到发射框追加上下文；输入 `/` 自动弹出命令联想，支持 `{{files}}`、`{{cwd}}`、`{{input}}` 占位符，内置 6 个模板：`/resize`、`/convert`、`/rename`、`/compress` 处理日常文件杂活，`/script` 写一个可反复使用的脚本，`/explain` 解释脚本或配置文件的用途并支持增删改排与恢复默认。
 - **多模式与模型切换**：支持针对 CLI 切换交互 / 单次执行模式（如 `Interactive`、`Print`、`TUI`、`Mini`、`Run`、`Exec`），支持从本地服务或 CLI 同步可用模型列表（OpenCode、Pi、OMP、Antigravity、Codex），并为 Claude Code 提供官方常用模型别名预设选择。
+- **单次模式内联回显**：`Print`、`Run`、`Exec` 等单次 CLI 模式默认在发射框内直接运行并实时回显结果，自动按 Markdown 渲染（支持标题、列表、表格与可一键复制的代码块卡片），无需额外弹出终端窗口；完成后可一键复制结果、附带上下文继续追问，或随时改在终端中运行（可在设置中关闭）。
 - **多终端支持**：支持 **常规终端**（Windows Terminal、WezTerm、Alacritty、Tabby、系统控制台 `conhost`，均支持自定义程序路径）与 **智能体终端**（Herdr 支持同目录新标签 / 新建 Space 策略，以及 Kero）；支持 Windows Terminal 窗口策略（`new-tab`、`new-window`、`split-pane`）及非交互任务结束后的终端保留策略（始终保留 / 仅出错时保留 / 自动关闭）。
 - **外观、语言与弹出位置**：内置深色 / 浅色双套视觉主题（支持跟随 Windows 深浅色切换）、90%–150% 全局界面缩放、简体中文与英文界面（默认跟随系统），右键与快速启动可分别设置 4 种发射框弹出位置（当前屏幕居中、鼠标上方、鼠标下方、主屏幕居中）以及关闭失焦自动隐藏。
 - **诊断与更新**：支持查看日志目录、一键复制脱敏诊断信息、一键恢复默认设置；可自动检查 GitHub Release 新版本，在应用内下载、校验并安装，安装完成后自动重新启动。
@@ -50,9 +51,11 @@
 
 ## 推荐搭配
 
-- **快速命令行**：`Windows Terminal` + `Pi`（`Print` 模式），或 `OpenCode`（`Run`）、`Claude Code`（`Print`），适合即开即用的单次文件任务。
+- **快速命令行**：单次文件任务推荐使用 `Pi`（`Print` 模式）、`OpenCode`（`Run`）或 `Claude Code`（`Print`）直接内联回显 Markdown 结果；多轮交互推荐使用 `Windows Terminal` + `Interactive` 模式。
 - **桌面客户端**：**OpenCode Desktop**，会话按标签页平铺组织，适合处理临时文件夹任务，对一键发送支持最好，且有免费模型可用，免去配置麻烦。
 - **语音输入**：搭配 [Hex](https://github.com/anomalyco/hex) 或 `Win + H` 等全局听写工具，唤起发射框后直接口述需求并回车发送。
+
+![单次 Print 模式直接在发射框内渲染 Markdown 结果，支持附带再问与一键复制](assets/readme/inline-output-zh.png)
 
 ---
 
@@ -69,6 +72,7 @@
 | `↑` / `↓` | 在 `/` 模板联想列表中上下选择 |
 | `Alt + L` | 切换当前 CLI 的启动模式 |
 | `Alt + M` | 切换常用模型 |
+| `Ctrl + Shift + C` | 复制当前内联回显结果 |
 | `Esc` | 依次关闭下拉弹层 → 关闭模板面板 → 隐藏发射框 |
 
 ### 设置窗口

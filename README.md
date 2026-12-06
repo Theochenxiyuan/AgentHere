@@ -6,7 +6,7 @@
 
 It is built for handing quick file chores to an agent that works through the command line: export an image at several sizes, adjust the colors of a batch of photos, rename files by a rule, or compress and transcode a batch of videos.
 
-![Right-click three product photos in File Explorer, choose Ask Agent Here, ask the agent to resize them and convert them to WebP, and find the new files in the exports folder](assets/readme/hero-en.webp)
+![Right-click three product photos in File Explorer, choose Ask Agent Here, ask Pi in interactive mode to resize them and convert them to WebP, and watch the exports folder appear as the agent replies](assets/readme/hero-en.webp)
 
 ---
 
@@ -16,6 +16,7 @@ It is built for handing quick file chores to an agent that works through the com
 - **Many agents**: Built-in presets for terminal CLIs and desktop apps. Enable, disable, reorder, override paths, append arguments, and configure favorite models in Settings, or add your own targets with `custom-targets.json`.
 - **Drag-and-drop context and `/` templates**: Drop files or folders onto the launcher to attach them. Type `/` to bring up template suggestions with `{{files}}`, `{{cwd}}`, and `{{input}}` placeholders. Six templates ship by default: four for everyday file chores (`/resize`, `/convert`, `/rename`, `/compress`), `/script` for writing a reusable script, and `/explain` for finding out what a script or config file does, and you can add, edit, delete, reorder, or restore them.
 - **Launch modes and models**: Switch CLIs between interactive and one-shot modes (such as `Interactive`, `Print`, `TUI`, `Mini`, `Run`, `Exec`). Sync available models from a local server or CLI (OpenCode, Pi, OMP, Antigravity, Codex), and pick from preset official model aliases for Claude Code.
+- **Inline one-shot output**: One-shot CLI modes (`Print`, `Run`, `Exec`) run directly inside the launcher and stream the reply as rendered Markdown (headings, lists, tables, and copyable code cards) without opening a terminal window. Copy the result, carry it into a follow-up prompt, or switch the run to a terminal anytime (can be toggled off in Settings).
 - **Standard and agentic terminals**: Supports **standard terminals** (Windows Terminal, WezTerm, Alacritty, Tabby, and the system console `conhost`, each with a custom program path) and **agentic terminals** (Herdr, with a new tab in the same folder or a new Space, and Kero). Choose a Windows Terminal window policy (`new-tab`, `new-window`, `split-pane`) and whether to keep the terminal open after a one-shot task (always, only on error, or close automatically).
 - **Appearance, language, and placement**: Dark and light themes (optionally following Windows), 90%–150% UI scale, and Simplified Chinese and English UI (follows the system by default). The context menu and quick launch each have 4 launcher positions (center of current screen, above the cursor, below the cursor, center of primary screen), and auto-hide on focus loss can be turned off.
 - **Diagnostics and updates**: Open the log folder, copy redacted diagnostic info, or restore default settings in one click. AgentHere can check GitHub Releases for new versions, then download, verify, and install them in the app and restart automatically.
@@ -50,9 +51,11 @@ It is built for handing quick file chores to an agent that works through the com
 
 ## Recommended Setup
 
-- **Fast CLI**: `Windows Terminal` + `Pi` (`Print` mode), `OpenCode` (`Run`), or `Claude Code` (`Print`) for quick one-shot file tasks.
+- **Fast CLI**: `Pi` (`Print` mode), `OpenCode` (`Run`), or `Claude Code` (`Print`) for quick one-shot file tasks with inline Markdown output, or `Interactive` mode in `Windows Terminal` for multi-turn sessions.
 - **Desktop app**: **OpenCode Desktop**, which arranges sessions like browser tabs for ad-hoc folders, offers the best support for one-click send, and includes free models out of the box with no extra setup.
 - **Voice input**: Pair with a global dictation tool such as [Hex](https://github.com/anomalyco/hex) or `Win + H` to speak your prompt directly into the launcher and press `Enter`.
+
+![One-shot Print mode renders the agent's Markdown reply right inside the launcher, with Follow Up and Copy Result actions](assets/readme/inline-output-en.png)
 
 ---
 
@@ -69,6 +72,7 @@ It is built for handing quick file chores to an agent that works through the com
 | `↑` / `↓` | Move through the `/` template suggestions |
 | `Alt + L` | Switch the launch mode of the current CLI |
 | `Alt + M` | Switch between favorite models |
+| `Ctrl + Shift + C` | Copy the current inline output |
 | `Esc` | Close the open dropdown → close the template list → hide the launcher |
 
 ### Settings window

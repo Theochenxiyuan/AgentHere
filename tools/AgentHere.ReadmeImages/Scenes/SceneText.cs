@@ -18,7 +18,7 @@ public sealed record SceneText
     public const string WorkspaceName = "product-shoot";
     public const string ParentFolderName = "Shop";
     public const string ExportsFolderName = "exports";
-    public const string TerminalTitle = "Pi — " + WorkspaceName;
+    public const string TerminalTitle = "π - product-shoot";
     private const string RightClickedFileName = "bag-side.jpg";
 
     public static readonly IReadOnlyList<string> HeroSelectedPaths =
@@ -31,6 +31,11 @@ public sealed record SceneText
     public static readonly IReadOnlyList<string> TemplatesSelectedPaths =
     [
         WorkspaceDirectory + @"\sneaker-front.jpg",
+    ];
+
+    public static readonly IReadOnlyList<string> InlineOutputSelectedPaths =
+    [
+        WorkspaceDirectory + @"\export-webp.ps1",
     ];
 
     public required string Language { get; init; }
@@ -86,9 +91,14 @@ public sealed record SceneText
     public required IReadOnlyList<ExplorerRow> ExportsRows { get; init; }
     public required string ExportsStatusItems { get; init; }
 
-    /// <summary>The agent's final reply, which <c>pi --print</c> writes in one go once the task finishes.</summary>
+    /// <summary>Status text shown while Pi is working in interactive mode.</summary>
+    public required string TerminalWorking { get; init; }
+
+    /// <summary>The agent's reply in the interactive Pi terminal session.</summary>
     public required IReadOnlyList<string> TerminalReply { get; init; }
-    public required string TerminalCompletion { get; init; }
+
+    public required string InlineOutputPrompt { get; init; }
+    public required string InlineOutputMarkdown { get; init; }
 
     public int RightClickedRowIndex => Rows.ToList().FindIndex(row => row.Name == RightClickedFileName);
 
@@ -153,6 +163,7 @@ public sealed record SceneText
             new("bag-top.webp", "12/4/2026 6:12 PM", "WEBP File", "371 KB", IsFolder: false),
         ],
         ExportsStatusItems = "3 items",
+        TerminalWorking = "Working...",
         TerminalReply =
         [
             "Resized all 3 photos to 1600 px wide and saved them as WebP in `exports`:",
@@ -161,7 +172,18 @@ public sealed record SceneText
             "- `exports/bag-side.webp` (388 KB)",
             "- `exports/bag-top.webp` (371 KB)",
         ],
-        TerminalCompletion = "[AgentHere] Completed (exit code 0). Press any key to close...",
+        InlineOutputPrompt = "Explain what export-webp.ps1 does and what command it runs.",
+        InlineOutputMarkdown = """
+            `export-webp.ps1` batch-converts `.jpg` files in this folder into 1600 px wide WebP images and saves them in `exports`.
+
+            - **Input**: every `*.jpg` passed from File Explorer (or all in the folder)
+            - **Resize**: limits width to `1600px` while keeping aspect ratio, quality `84`
+            - **Output**: writes to `exports\<name>.webp` without modifying originals
+
+            ```powershell
+            magick "$file" -resize "1600x>" -quality 84 "exports\$base.webp"
+            ```
+            """,
     };
 
     public static readonly SceneText Chinese = new()
@@ -225,6 +247,7 @@ public sealed record SceneText
             new("bag-top.webp", "2026/12/4 18:12", "WEBP 文件", "371 KB", IsFolder: false),
         ],
         ExportsStatusItems = "3 个项目",
+        TerminalWorking = "正在处理…",
         TerminalReply =
         [
             "已将 3 张照片缩放到 1600 像素宽并转为 WebP，保存在 `exports` 中：",
@@ -233,7 +256,18 @@ public sealed record SceneText
             "- `exports/bag-side.webp`（388 KB）",
             "- `exports/bag-top.webp`（371 KB）",
         ],
-        TerminalCompletion = "[AgentHere] 执行完成（退出码 0），按任意键关闭…",
+        InlineOutputPrompt = "解释一下 export-webp.ps1 做了什么，以及实际执行了什么命令。",
+        InlineOutputMarkdown = """
+            `export-webp.ps1` 会把当前目录下的 `.jpg` 批量缩放为 1600 像素宽的 WebP 图片，并保存到 `exports` 目录。
+
+            - **输入范围**：处理资源管理器选中的 `*.jpg`（未选中时扫描当前文件夹）
+            - **缩放参数**：宽度限制为 `1600px` 并保持原比例，压缩质量 `84`
+            - **输出方式**：保存为 `exports\<文件名>.webp`，不会修改原图
+
+            ```powershell
+            magick "$file" -resize "1600x>" -quality 84 "exports\$base.webp"
+            ```
+            """,
     };
 
     public static readonly IReadOnlyList<SceneText> All = [English, Chinese];

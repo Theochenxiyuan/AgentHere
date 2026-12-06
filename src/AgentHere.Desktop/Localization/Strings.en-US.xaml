@@ -731,9 +731,6 @@
     <sys:String x:Key="Str_Inline_Notice_Timeout">No output after {0} seconds. If the command needs input, use a terminal.</sys:String>
     <sys:String x:Key="Str_Inline_Notice_Truncated">Output exceeded 1 MB; the rest is not shown.</sys:String>
     <sys:String x:Key="Str_Inline_Notice_CopyFailed">Couldn't write to the clipboard. Try again.</sys:String>
-    <sys:String x:Key="Str_Inline_Context_SelectedText">Selected text · {0} lines</sys:String>
-    <sys:String x:Key="Str_Inline_Context_Files">{0} files</sys:String>
-    <sys:String x:Key="Str_Inline_Context_PastedTexts">{0} pasted texts</sys:String>
     <sys:String x:Key="Str_Inline_Error_ExitCode">The command exited with code {0}.</sys:String>
     <sys:String x:Key="Str_Inline_Error_ExitCodeWithDetail">The command exited with code {0}: {1}</sys:String>
     <sys:String x:Key="Str_Settings_Terminal_InlineOutput_Title">Show one-shot results inline</sys:String>

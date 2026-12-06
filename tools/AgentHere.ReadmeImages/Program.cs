@@ -18,11 +18,15 @@ internal static class Program
         var outputDirectory = ParseOutputDirectory(args);
         if (outputDirectory is null)
         {
-            Console.Error.WriteLine("Usage: AgentHere.ReadmeImages --out <directory> [--video]");
+            Console.Error.WriteLine("Usage: AgentHere.ReadmeImages --out <directory> [--video | --static]");
             return 2;
         }
 
-        var videoOnly = args.Any(arg => string.Equals(arg, "--video", StringComparison.OrdinalIgnoreCase));
+        var mode = args.Any(arg => string.Equals(arg, "--video", StringComparison.OrdinalIgnoreCase))
+            ? ReadmeRenderMode.VideoOnly
+            : args.Any(arg => string.Equals(arg, "--static", StringComparison.OrdinalIgnoreCase))
+                ? ReadmeRenderMode.StaticOnly
+                : ReadmeRenderMode.AllReadmeImages;
         var app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
         foreach (var source in DesktopResourceDictionaries)
         {
@@ -34,7 +38,7 @@ internal static class Program
             var exitCode = 0;
             try
             {
-                var written = await ReadmeImageJob.RunAsync(outputDirectory, videoOnly);
+                var written = await ReadmeImageJob.RunAsync(outputDirectory, mode);
                 foreach (var path in written)
                 {
                     Console.WriteLine(path);

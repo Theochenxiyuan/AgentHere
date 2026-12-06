@@ -17,6 +17,17 @@ internal sealed record LauncherPreviewState(
 
 internal sealed record LauncherPreviewHandle(FrameworkElement Root, PromptLauncherWindow Window);
 
+internal sealed record InlineOutputPreviewState(
+    string WorkingDirectory,
+    IReadOnlyList<string> SelectedPaths,
+    string Prompt,
+    string TargetId,
+    string? LaunchModeId,
+    string? ModelId,
+    string MarkdownOutput,
+    TimeSpan Elapsed,
+    IReadOnlyList<PromptTemplate> Templates);
+
 /// <summary>Builds real launcher cards filled with sample data, using the current UI language.</summary>
 internal sealed class LauncherPreviewFactory(ThemeManager theme, LanguageManager languages, PromptHistoryStore history)
 {
@@ -26,7 +37,35 @@ internal sealed class LauncherPreviewFactory(ThemeManager theme, LanguageManager
 
     public FrameworkElement Create(LauncherPreviewState state) => CreateHandle(state).Root;
 
+    public FrameworkElement CreateInlineOutput(InlineOutputPreviewState state)
+    {
+        var window = CreateConfiguredWindow(state.Templates);
+        window.PrepareInlineOutputPreview(
+            state.WorkingDirectory,
+            state.SelectedPaths,
+            state.Prompt,
+            state.TargetId,
+            state.LaunchModeId,
+            state.ModelId,
+            state.MarkdownOutput,
+            state.Elapsed);
+        return window.DetachPreviewContent();
+    }
+
     public LauncherPreviewHandle CreateHandle(LauncherPreviewState state)
+    {
+        var window = CreateConfiguredWindow(state.Templates);
+        window.PrepareStaticPreview(
+            state.WorkingDirectory,
+            state.SelectedPaths,
+            state.Prompt,
+            state.TargetId,
+            state.LaunchModeId,
+            state.ModelId);
+        return new LauncherPreviewHandle(window.DetachPreviewContent(), window);
+    }
+
+    private PromptLauncherWindow CreateConfiguredWindow(IReadOnlyList<PromptTemplate> templates)
     {
         var language = languages.EffectiveLanguage;
         var window = new PromptLauncherWindow(
@@ -50,17 +89,10 @@ internal sealed class LauncherPreviewFactory(ThemeManager theme, LanguageManager
             Targets: CreateTargets(language),
             BuiltInPresets: [],
             CustomTargets: [],
-            Templates: state.Templates,
+            Templates: templates,
             Settings: DefaultConfigFactory.CreateDefaultSettings(),
             Warnings: []));
-        window.PrepareStaticPreview(
-            state.WorkingDirectory,
-            state.SelectedPaths,
-            state.Prompt,
-            state.TargetId,
-            state.LaunchModeId,
-            state.ModelId);
-        return new LauncherPreviewHandle(window.DetachPreviewContent(), window);
+        return window;
     }
 
     public void CloseAll()
