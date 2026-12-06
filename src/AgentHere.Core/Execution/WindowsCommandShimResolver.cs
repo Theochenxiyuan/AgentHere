@@ -305,7 +305,9 @@ public sealed partial class WindowsCommandShimResolver
 
                 if (tokens.Count > 0)
                 {
-                    var scriptToken = tokens.LastOrDefault(IsJavaScriptPath);
+                    // Some packages (droid) publish an extensionless bin script; the shim still runs it with node.
+                    var scriptToken = tokens.LastOrDefault(IsJavaScriptPath) ??
+                        (Path.IsPathRooted(tokens[^1]) && !Path.HasExtension(tokens[^1]) ? tokens[^1] : null);
                     if (scriptToken is not null && _env.FileExists(scriptToken))
                     {
                         var nodeExe = ResolveNodeExecutable(shimDir);

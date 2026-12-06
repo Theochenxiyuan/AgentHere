@@ -271,6 +271,73 @@ public static class DefaultConfigFactory
                     },
                 ],
             },
+            new TargetProfile
+            {
+                Id = "devin",
+                DisplayName = "Devin CLI",
+                Description = zh ? "Cognition Devin 终端编程代理" : "Cognition Devin terminal coding agent",
+                Transport = TargetTransports.TerminalCli,
+                Executable = "devin",
+                PromptMode = "positional",
+                EndOfOptionsSeparator = "--",
+                ModelFlag = "--model",
+                ExtraArgs = [],
+                LaunchModes =
+                [
+                    new CliLaunchModeOption
+                    {
+                        Id = "interactive",
+                        Label = zh ? "交互" : "Interactive",
+                        Description = zh ? "交互式终端会话 (devin)" : "Interactive session (devin)",
+                        SupportsOpenAgent = true,
+                        HoldOnExit = false,
+                    },
+                    new CliLaunchModeOption
+                    {
+                        Id = "print",
+                        Label = "Print",
+                        Description = zh ? "单次输出模式 (devin --print)" : "One-shot output (devin --print)",
+                        // Print mode cannot show the workspace trust prompt and refuses to run in any folder not trusted yet.
+                        PrefixArgs = ["--print", "--respect-workspace-trust", "false"],
+                        SupportsOpenAgent = false,
+                        HoldOnExit = true,
+                    },
+                ],
+            },
+            new TargetProfile
+            {
+                Id = "droid",
+                DisplayName = "Factory Droid",
+                Description = zh ? "Factory 终端编程代理" : "Factory terminal coding agent",
+                Transport = TargetTransports.TerminalCli,
+                Executable = "droid",
+                PromptMode = "positional",
+                EndOfOptionsSeparator = "--",
+                ExtraArgs = [],
+                LaunchModes =
+                [
+                    new CliLaunchModeOption
+                    {
+                        Id = "interactive",
+                        Label = zh ? "交互" : "Interactive",
+                        Description = zh ? "交互式终端会话 (droid)" : "Interactive session (droid)",
+                        SupportsOpenAgent = true,
+                        HoldOnExit = false,
+                    },
+                    new CliLaunchModeOption
+                    {
+                        Id = "exec",
+                        Label = "Exec",
+                        Description = zh
+                            ? "单次非交互执行，默认只读 (droid exec)"
+                            : "One-shot run, read-only by default (droid exec)",
+                        PrefixArgs = ["exec"],
+                        SupportsOpenAgent = false,
+                        HoldOnExit = true,
+                        ModelFlag = "--model",
+                    },
+                ],
+            },
         ];
     }
 

@@ -97,6 +97,8 @@ public sealed class InlineOutputTests : IDisposable
     [InlineData("claude", "print")]
     [InlineData("antigravity", "print")]
     [InlineData("omp", "print")]
+    [InlineData("devin", "print")]
+    [InlineData("droid", "exec")]
     public void ShouldRouteInline_OneShotModesWhenEnabled(string targetId, string modeId)
     {
         var target = FindPreset(targetId);
@@ -117,6 +119,8 @@ public sealed class InlineOutputTests : IDisposable
     [InlineData("claude", "interactive")]
     [InlineData("antigravity", "interactive")]
     [InlineData("omp", "interactive")]
+    [InlineData("devin", "interactive")]
+    [InlineData("droid", "interactive")]
     [InlineData("opencode-desktop", null)]
     [InlineData("openchamber", null)]
     [InlineData("chatgpt-desktop", null)]
@@ -145,6 +149,8 @@ public sealed class InlineOutputTests : IDisposable
     [InlineData("Please sign in to continue")]
     [InlineData("Do you trust the files in this folder?")]
     [InlineData("This workspace is not trusted.")]
+    [InlineData("Error: Refusing to run in an untrusted workspace: D:\\Work\\demo")]
+    [InlineData("Error: Not logged in. Run `devin.exe auth login` to authenticate.")]
     [InlineData("Approve this command?")]
     [InlineData("Overwrite existing file? [y/N]")]
     [InlineData("Continue (y/n)")]

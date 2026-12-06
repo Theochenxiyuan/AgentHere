@@ -426,6 +426,154 @@ public static class ModelSelectionHelper
         return SanitizeModelOptions(parsed, requireProviderPrefix: false);
     }
 
+    /// <summary>Reads the model table that <c>droid exec --help</c> prints under its "… Models:" headings.</summary>
+    public static IReadOnlyList<ModelOption> ParseDroidExecHelpModels(string? stdout)
+    {
+        if (string.IsNullOrWhiteSpace(stdout))
+        {
+            return [];
+        }
+
+        var parsed = new List<ModelOption>();
+        var inModelSection = false;
+        foreach (var rawLine in stdout.Split(["\r\n", "\n"], StringSplitOptions.None))
+        {
+            var line = rawLine.TrimEnd();
+            if (line.Length == 0)
+            {
+                inModelSection = false;
+                continue;
+            }
+
+            if (!char.IsWhiteSpace(line[0]))
+            {
+                inModelSection = line.EndsWith("Models:", StringComparison.OrdinalIgnoreCase);
+                continue;
+            }
+
+            if (!inModelSection)
+            {
+                continue;
+            }
+
+            var entry = line.Trim();
+            var separatorIndex = entry.IndexOfAny([' ', '\t']);
+            var rawId = separatorIndex > 0 ? entry[..separatorIndex] : entry;
+            var rawLabel = separatorIndex > 0 ? entry[separatorIndex..].Trim() : string.Empty;
+            if (rawLabel.Contains("[Deprecated]", StringComparison.OrdinalIgnoreCase))
+            {
+                continue;
+            }
+
+            var normalizedId = NormalizeModelId(rawId, requireProviderPrefix: false);
+            if (string.IsNullOrEmpty(normalizedId))
+            {
+                continue;
+            }
+
+            var label = rawLabel.Replace("(default)", string.Empty, StringComparison.OrdinalIgnoreCase).Trim();
+            parsed.Add(new ModelOption
+            {
+                Id = normalizedId,
+                Label = label.Length == 0 ? null : label,
+            });
+        }
+
+        return SanitizeModelOptions(parsed, requireProviderPrefix: false);
+    }
+
+    /// <summary>
+    /// Reads model families from <c>devin models list --format json</c>. Only family slugs are kept:
+    /// each family carries dozens of reasoning-level variants, which stay reachable by manual entry.
+    /// </summary>
+    public static IReadOnlyList<ModelOption> ParseDevinModelsListJson(string? stdout)
+    {
+        if (string.IsNullOrWhiteSpace(stdout))
+        {
+            return [];
+        }
+
+        // Sign-in or update banners can be printed before the JSON document.
+        var start = stdout.IndexOf('{');
+        if (start < 0)
+        {
+            return [];
+        }
+
+        try
+        {
+            using var doc = JsonDocument.Parse(stdout.AsMemory(start));
+            if (doc.RootElement.ValueKind != JsonValueKind.Object ||
+                !doc.RootElement.TryGetProperty("families", out var familiesProp) ||
+                familiesProp.ValueKind != JsonValueKind.Array)
+            {
+                return [];
+            }
+
+            var parsed = new List<ModelOption>();
+            foreach (var family in familiesProp.EnumerateArray())
+            {
+                if (family.ValueKind != JsonValueKind.Object)
+                {
+                    continue;
+                }
+
+                var slug = TryGetTrimmedString(family, "slug");
+                if (string.IsNullOrEmpty(slug) &&
+                    family.TryGetProperty("variants", out var variantsProp) &&
+                    variantsProp.ValueKind == JsonValueKind.Array &&
+                    variantsProp.GetArrayLength() == 1)
+                {
+                    slug = TryGetTrimmedString(variantsProp[0], "model_uid");
+                }
+
+                if (!IsDevinModelSlug(slug) || IsDevinFusionFamily(family, slug!))
+                {
+                    continue;
+                }
+
+                parsed.Add(new ModelOption
+                {
+                    Id = slug!,
+                    Label = TryGetTrimmedString(family, "family_label"),
+                });
+            }
+
+            return SanitizeModelOptions(parsed, requireProviderPrefix: false);
+        }
+        catch (JsonException)
+        {
+            return [];
+        }
+    }
+
+    // Fusion pairs a lead with a sidekick model and is chosen in-session via /fusion; the bare family
+    // slug hides that choice and fails on plans without Fusion, so it is left to manual entry.
+    private static bool IsDevinFusionFamily(JsonElement family, string slug)
+    {
+        return string.Equals(slug, "fusion", StringComparison.Ordinal) ||
+            string.Equals(TryGetTrimmedString(family, "family_uid"), "fusion", StringComparison.Ordinal);
+    }
+
+    // Older families also report enum-style ids (MODEL_PRIVATE_11) that --model does not accept.
+    private static bool IsDevinModelSlug(string? value)
+    {
+        if (string.IsNullOrEmpty(value) || !(char.IsAsciiLetterLower(value[0]) || char.IsAsciiDigit(value[0])))
+        {
+            return false;
+        }
+
+        foreach (var ch in value)
+        {
+            if (!(char.IsAsciiLetterLower(ch) || char.IsAsciiDigit(ch) || ch is '.' or '-' or '_'))
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
     public static IReadOnlyList<ModelOption> ParseCodexAppServerModelListJson(string? json)
     {
         if (string.IsNullOrWhiteSpace(json))

@@ -110,13 +110,13 @@
     <sys:String x:Key="Str_Settings_Agents_SortToolTip_All">Adjust display order in the launcher dropdown</sys:String>
     <sys:String x:Key="Str_Settings_Agents_SortToolTip_Filtered">Switch to "All" view to reorder presets</sys:String>
     <sys:String x:Key="Str_Settings_Agents_Models_Title">Models</sys:String>
-    <sys:String x:Key="Str_Settings_Agents_Models_Sync">Sync local</sys:String>
+    <sys:String x:Key="Str_Settings_Agents_Models_Sync">Sync models</sys:String>
     <sys:String x:Key="Str_Settings_Agents_Models_PickPresets">Pick presets</sys:String>
     <sys:String x:Key="Str_Settings_Agents_Models_Syncing">Syncing…</sys:String>
-    <sys:String x:Key="Str_Settings_Agents_Models_SyncToolTip">Read available local models</sys:String>
-    <sys:String x:Key="Str_Settings_Agents_Models_SyncToolTipTarget">Read available models from local {0}</sys:String>
+    <sys:String x:Key="Str_Settings_Agents_Models_SyncToolTip">Read the available model list</sys:String>
+    <sys:String x:Key="Str_Settings_Agents_Models_SyncToolTipTarget">Read the model list from {0}</sys:String>
     <sys:String x:Key="Str_Settings_Agents_Models_PickPresetsToolTip">Quickly select common official {0} model aliases</sys:String>
-    <sys:String x:Key="Str_Settings_Agents_Models_ModalTitle">Sync local models</sys:String>
+    <sys:String x:Key="Str_Settings_Agents_Models_ModalTitle">Sync models</sys:String>
     <sys:String x:Key="Str_Settings_Agents_Models_ModalTitlePresets">Pick preset models</sys:String>
     <sys:String x:Key="Str_Settings_Agents_Models_ModalCloseToolTip">Close (Esc)</sys:String>
     <sys:String x:Key="Str_Settings_Agents_Models_NoMatch">No matching models found.</sys:String>
@@ -133,7 +133,7 @@
     <sys:String x:Key="Str_Settings_Btn_Cancel">Cancel</sys:String>
     <sys:String x:Key="Str_Settings_Agents_Models_Apply">Apply</sys:String>
     <sys:String x:Key="Str_Settings_Agents_Models_ApplyCount">Apply ({0})</sys:String>
-    <sys:String x:Key="Str_Settings_Agents_Models_Empty">No models configured yet. Click "Sync local" to fetch automatically, or add one below.</sys:String>
+    <sys:String x:Key="Str_Settings_Agents_Models_Empty">No models configured yet. Click "Sync models" to fetch automatically, or add one below.</sys:String>
     <sys:String x:Key="Str_Settings_Agents_Models_EmptyPresets">No models configured yet. Click "Pick presets" to select common aliases, or add one below.</sys:String>
     <sys:String x:Key="Str_Settings_Agents_Models_EmptyManual">No models configured yet. Enter a model ID below to add one.</sys:String>
     <sys:String x:Key="Str_Settings_Agents_Models_MoveUpToolTip">Move up</sys:String>
@@ -149,9 +149,9 @@
     <sys:String x:Key="Str_Settings_Agents_Models_SyncSummaryGrouped">Found {1} models from {0}:</sys:String>
     <sys:String x:Key="Str_Settings_Agents_Models_PresetsSummary">Select {0} ({1} available) to add to the launcher, or enter any full model ID manually:</sys:String>
     <sys:String x:Key="Str_Settings_Agents_Models_SyncFailed">Sync failed: {0}</sys:String>
-    <sys:String x:Key="Str_Settings_Agents_Models_SyncEmpty">No local models found.</sys:String>
+    <sys:String x:Key="Str_Settings_Agents_Models_SyncEmpty">No available models found.</sys:String>
     <sys:String x:Key="Str_Settings_Agents_Models_OtherProvider">Other</sys:String>
-    <sys:String x:Key="Str_Settings_Agents_Models_MissingGroup">Not found locally</sys:String>
+    <sys:String x:Key="Str_Settings_Agents_Models_MissingGroup">Not returned</sys:String>
     <sys:String x:Key="Str_Settings_Agents_Models_MissingGroupHint">This sync did not return these saved models. Uncheck them and apply to remove them from your list.</sys:String>
     <sys:String x:Key="Str_Settings_Agents_Models_ProviderMissingHint">This provider returned no models this time. You may need to sign in again.</sys:String>
     <sys:String x:Key="Str_Settings_Agents_Models_InvalidFormat">Model format must be provider/model (e.g. deepseek/deepseek-flash).</sys:String>
@@ -488,14 +488,14 @@
     <sys:String x:Key="Str_Discovery_Err_NoServiceOrCli">No running OpenCode service or opencode CLI detected. Open the app or add models manually.</sys:String>
     <sys:String x:Key="Str_Discovery_Err_NotInPath">No running OpenCode service detected and "opencode" was not found on PATH.</sys:String>
     <sys:String x:Key="Str_Discovery_Err_CannotStartCli">Unable to start "opencode models".</sys:String>
-    <sys:String x:Key="Str_Discovery_Err_Timeout">Timed out fetching local models. Please check OpenCode and try again.</sys:String>
-    <sys:String x:Key="Str_Discovery_Err_NoModels">No available models found locally. Make sure a provider is configured in OpenCode.</sys:String>
+    <sys:String x:Key="Str_Discovery_Err_Timeout">Timed out fetching models. Please check OpenCode and try again.</sys:String>
+    <sys:String x:Key="Str_Discovery_Err_NoModels">No available models found. Make sure a provider is configured in OpenCode.</sys:String>
     <sys:String x:Key="Str_Discovery_Err_CliNotInPath">Executable "{0}" was not found. Install it or specify a custom path below.</sys:String>
     <sys:String x:Key="Str_Discovery_Err_CannotStartCommand">Unable to start "{0}".</sys:String>
     <sys:String x:Key="Str_Discovery_Err_CliTimeout">Timed out fetching models from {0}. Please check your setup and try again.</sys:String>
     <sys:String x:Key="Str_Discovery_Err_CliNoModels">No available models found from {0}. Make sure you are signed in or have a provider configured.</sys:String>
-    <sys:String x:Key="Str_Discovery_Err_UnsupportedTarget">{0} does not support automatic local model sync yet. Add models manually below.</sys:String>
-    <sys:String x:Key="Str_Discovery_Err_ReadFailed">Failed to read local models: {0}</sys:String>
+    <sys:String x:Key="Str_Discovery_Err_UnsupportedTarget">{0} does not support automatic model sync yet. Add models manually below.</sys:String>
+    <sys:String x:Key="Str_Discovery_Err_ReadFailed">Failed to read the model list: {0}</sys:String>
 
     <sys:String x:Key="Str_OpenCodeDesktop_Err_OverrideNotFound">Specified OpenCode Desktop executable not found: {0}</sys:String>
     <sys:String x:Key="Str_OpenCodeDesktop_Err_NotDetected">OpenCode Desktop was not detected. Install it or specify its path in Settings.</sys:String>

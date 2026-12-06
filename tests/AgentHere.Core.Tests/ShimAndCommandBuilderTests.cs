@@ -76,6 +76,44 @@ public sealed class ShimAndCommandBuilderTests
     }
 
     [Fact]
+    public void ResolvesNpmNodeShim_ExtensionlessBinScript()
+    {
+        var env = new FakeCommandEnvironment();
+        env.SetEnv("PATH", @"C:\Users\dev\AppData\Roaming\npm;D:\nodejs");
+        env.SetEnv("PATHEXT", ".COM;.EXE;.BAT;.CMD");
+
+        const string droidCmd = """
+            @ECHO off
+            GOTO start
+            :find_dp0
+            SET dp0=%~dp0
+            EXIT /b
+            :start
+            SETLOCAL
+            CALL :find_dp0
+
+            IF EXIST "%dp0%\node.exe" (
+              SET "_prog=%dp0%\node.exe"
+            ) ELSE (
+              SET "_prog=node"
+              SET PATHEXT=%PATHEXT:;.JS;=;%
+            )
+
+            endLocal & goto #_undefined_# 2>NUL || title %COMSPEC% & "%_prog%"  "%dp0%\node_modules\droid\bin\droid" %*
+            """;
+
+        env.AddFile(@"C:\Users\dev\AppData\Roaming\npm\droid.cmd", droidCmd);
+        env.AddFile(@"C:\Users\dev\AppData\Roaming\npm\node_modules\droid\bin\droid");
+        env.AddFile(@"D:\nodejs\node.exe");
+
+        var resolved = new WindowsCommandShimResolver(env).Resolve("droid");
+
+        Assert.False(resolved.IsCmdFallback);
+        Assert.Equal(@"D:\nodejs\node.exe", resolved.FileName);
+        Assert.Equal([@"C:\Users\dev\AppData\Roaming\npm\node_modules\droid\bin\droid"], resolved.PrefixArguments);
+    }
+
+    [Fact]
     public void ResolvesDirectExeShim_RealOpenCodeCmdFormat()
     {
         var env = new FakeCommandEnvironment();
@@ -444,6 +482,68 @@ public sealed class ShimAndCommandBuilderTests
         Assert.True(runCaps.SupportsAutoSend);
         Assert.False(runCaps.SupportsOpenAgent);
         Assert.True(runCaps.SupportsModelSelection);
+    }
+
+    [Fact]
+    public void TargetCommandBuilder_DevinAndDroid_BuildInteractiveAndOneShotCommands()
+    {
+        var env = new FakeCommandEnvironment();
+        env.SetEnv("PATH", @"C:\Tools");
+        env.AddFile(@"C:\Tools\devin.exe");
+        env.AddFile(@"C:\Tools\droid.exe");
+
+        var builder = new TargetCommandBuilder(new WindowsCommandShimResolver(env));
+        var presets = DefaultConfigFactory.CreateBuiltInPresets("en-US");
+        var devin = presets.Single(t => t.Id == "devin");
+        var droid = presets.Single(t => t.Id == "droid");
+
+        var devinInteractive = builder.Build(
+            devin,
+            new InvocationPayload(@"D:\Work\demo", [], "-fix bug", "devin", LaunchMode.SendTask, ModelId: "opus", CliLaunchModeId: "interactive"));
+        Assert.Equal(@"C:\Tools\devin.exe", devinInteractive.FileName);
+        Assert.Equal(["--model", "opus", "--", "-fix bug"], devinInteractive.Arguments);
+        Assert.Equal("Devin CLI", devinInteractive.TargetDisplayName);
+        Assert.False(devinInteractive.HoldOnExit);
+
+        var devinOpenOnly = builder.Build(
+            devin,
+            new InvocationPayload(@"D:\Work\demo", [], "ignored", "devin", LaunchMode.OpenAgent, CliLaunchModeId: "interactive"));
+        Assert.Empty(devinOpenOnly.Arguments);
+
+        var devinPrint = builder.Build(
+            devin,
+            new InvocationPayload(@"D:\Work\demo", [], "explain", "devin", LaunchMode.SendTask, ModelId: "swe-2.1", CliLaunchModeId: "print"));
+        Assert.Equal(["--print", "--respect-workspace-trust", "false", "--model", "swe-2.1", "--", "explain"], devinPrint.Arguments);
+        Assert.Equal("Devin CLI (Print)", devinPrint.TargetDisplayName);
+        Assert.True(devinPrint.HoldOnExit);
+
+        // Droid's interactive mode has no --model flag, so a saved model only applies to Exec.
+        var droidInteractive = builder.Build(
+            droid,
+            new InvocationPayload(@"D:\Work\demo", [], "review app.tsx", "droid", LaunchMode.SendTask, ModelId: "claude-opus-5-5", CliLaunchModeId: "interactive"));
+        Assert.Equal(@"C:\Tools\droid.exe", droidInteractive.FileName);
+        Assert.Equal(["--", "review app.tsx"], droidInteractive.Arguments);
+        Assert.False(droidInteractive.HoldOnExit);
+
+        var droidOpenOnly = builder.Build(
+            droid,
+            new InvocationPayload(@"D:\Work\demo", [], "ignored", "droid", LaunchMode.OpenAgent, CliLaunchModeId: "interactive"));
+        Assert.Empty(droidOpenOnly.Arguments);
+
+        var droidExec = builder.Build(
+            droid,
+            new InvocationPayload(@"D:\Work\demo", [], "analyze", "droid", LaunchMode.SendTask, ModelId: "claude-opus-5-5", CliLaunchModeId: "exec"));
+        Assert.Equal(["exec", "--model", "claude-opus-5-5", "--", "analyze"], droidExec.Arguments);
+        Assert.Equal("Factory Droid (Exec)", droidExec.TargetDisplayName);
+        Assert.True(droidExec.HoldOnExit);
+
+        Assert.True(devin.SupportsModelSelectionInAllModes);
+        Assert.False(droid.GetLaunchCapabilities("interactive").SupportsModelSelection);
+        Assert.True(droid.GetLaunchCapabilities("exec").SupportsModelSelection);
+        Assert.True(droid.SupportsAnyModelSelection);
+        Assert.False(droid.SupportsModelSelectionInAllModes);
+        Assert.False(devin.RequiresProviderModelPrefix);
+        Assert.False(droid.RequiresProviderModelPrefix);
     }
 
     [Fact]

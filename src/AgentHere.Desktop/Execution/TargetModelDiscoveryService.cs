@@ -52,7 +52,9 @@ internal sealed class TargetModelDiscoveryService : IDisposable
             string.Equals(target.Id, "pi", StringComparison.OrdinalIgnoreCase) ||
             string.Equals(target.Id, "omp", StringComparison.OrdinalIgnoreCase) ||
             string.Equals(target.Id, "antigravity", StringComparison.OrdinalIgnoreCase) ||
-            string.Equals(target.Id, "codex", StringComparison.OrdinalIgnoreCase))
+            string.Equals(target.Id, "codex", StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(target.Id, "devin", StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(target.Id, "droid", StringComparison.OrdinalIgnoreCase))
         {
             return ModelDiscoveryMode.LocalSync;
         }
@@ -127,6 +129,30 @@ internal sealed class TargetModelDiscoveryService : IDisposable
         if (string.Equals(target.Id, "codex", StringComparison.OrdinalIgnoreCase))
         {
             return DiscoverCodexAsync(effectiveExe, target.DisplayName, cancellationToken);
+        }
+
+        if (string.Equals(target.Id, "devin", StringComparison.OrdinalIgnoreCase))
+        {
+            return RunCliDiscoveryAsync(
+                executable: effectiveExe,
+                arguments: ["models", "list", "--format", "json"],
+                sourceLabel: "devin models list",
+                targetDisplayName: target.DisplayName,
+                parser: ModelSelectionHelper.ParseDevinModelsListJson,
+                timeout: GeneralCliTimeout,
+                cancellationToken: cancellationToken);
+        }
+
+        if (string.Equals(target.Id, "droid", StringComparison.OrdinalIgnoreCase))
+        {
+            return RunCliDiscoveryAsync(
+                executable: effectiveExe,
+                arguments: ["exec", "--help"],
+                sourceLabel: "droid exec --help",
+                targetDisplayName: target.DisplayName,
+                parser: ModelSelectionHelper.ParseDroidExecHelpModels,
+                timeout: GeneralCliTimeout,
+                cancellationToken: cancellationToken);
         }
 
         if (string.Equals(target.Id, "claude", StringComparison.OrdinalIgnoreCase))

@@ -463,9 +463,111 @@ public sealed class OpenCodeDesktopTests : IDisposable
             Assert.False(target.RequiresProviderModelPrefix);
         }
 
+        Assert.True(presets.Single(p => p.Id == "devin").SupportsModelSelectionInAllModes);
+        Assert.True(presets.Single(p => p.Id == "droid").SupportsAnyModelSelection);
+        Assert.False(presets.Single(p => p.Id == "droid").SupportsModelSelectionInAllModes);
+
         Assert.DoesNotContain(presets, p => p.Id is "copilot" or "gemini");
         Assert.False(presets.Single(p => p.Id == "claude-desktop").SupportsAnyModelSelection);
         Assert.False(presets.Single(p => p.Id == "chatgpt-desktop").SupportsAnyModelSelection);
+    }
+
+    [Fact]
+    public void ModelSelectionHelper_ParsesDroidExecHelpModels()
+    {
+        var help = """
+        Usage: droid exec [options] [prompt]
+
+        Options:
+          -m, --model <id>            Model ID to use (default: claude-opus-5-5)
+
+        Available Models:
+          auto                         Auto Model
+          claude-opus-5-5              Opus 5.5 (default)
+          claude-opus-4-8-fast         Opus 4.8 Fast Mode [Deprecated]
+          gpt-5.3-codex                GPT-5.3-Codex
+
+        Custom Models:
+          custom:deepseek-v3           DeepSeek V3 (BYOK)
+
+        Model details:
+          - Auto Model: supports reasoning: No; supported: [none]; default: none
+          - Opus 5.5: supports reasoning: Yes; supported: [low, medium, high, xhigh, max]; default: medium
+
+        Examples:
+          droid exec --model custom:deepseek-v3 "analyze this code"
+        """;
+
+        var models = ModelSelectionHelper.ParseDroidExecHelpModels(help);
+
+        Assert.Equal(["auto", "claude-opus-5-5", "gpt-5.3-codex", "custom:deepseek-v3"], models.Select(m => m.Id));
+        Assert.Equal("Opus 5.5", models.Single(m => m.Id == "claude-opus-5-5").Label);
+        Assert.Equal("DeepSeek V3 (BYOK)", models.Single(m => m.Id == "custom:deepseek-v3").Label);
+        Assert.Empty(ModelSelectionHelper.ParseDroidExecHelpModels("Usage: droid exec [options] [prompt]"));
+        Assert.Empty(ModelSelectionHelper.ParseDroidExecHelpModels(null));
+    }
+
+    [Fact]
+    public void ModelSelectionHelper_ParsesDevinModelFamilies()
+    {
+        var output = """
+         ✓ Logged in as someone@example.com.
+        {
+          "families": [
+            {
+              "family_label": "Adaptive",
+              "family_uid": "Adaptive",
+              "slug": "adaptive",
+              "aliases": [],
+              "variants": [ { "model_uid": "adaptive", "label": "Adaptive" } ]
+            },
+            {
+              "family_label": "SWE-2.1",
+              "family_uid": "swe-2-1",
+              "slug": "swe-2.1",
+              "aliases": [],
+              "variants": [
+                { "model_uid": "swe-2-1-medium", "label": "SWE-2.1 Medium" },
+                { "model_uid": "swe-2-1-high", "label": "SWE-2.1 High" }
+              ]
+            },
+            {
+              "family_label": "Claude Opus 5",
+              "family_uid": "claude-opus-5",
+              "slug": "claude-opus-5",
+              "aliases": ["opus"],
+              "variants": [ { "model_uid": "claude-opus-5-high", "label": "Claude Opus 5 High" } ]
+            },
+            {
+              "family_label": "Fusion",
+              "family_uid": "fusion",
+              "slug": "fusion",
+              "aliases": [],
+              "variants": [
+                { "model_uid": "fusion-claude-opus-5-5-medium-sidekick-swe-2-medium", "label": "Fusion (Lead + Sidekick)" }
+              ]
+            },
+            {
+              "family_label": "Legacy",
+              "family_uid": "MODEL_PRIVATE_11",
+              "slug": "MODEL_PRIVATE_11",
+              "variants": [ { "model_uid": "MODEL_PRIVATE_11", "label": "Legacy" } ]
+            },
+            {
+              "family_label": "Kimi K2.6",
+              "variants": [ { "model_uid": "kimi-k2.6", "label": "Kimi K2.6" } ]
+            }
+          ]
+        }
+        """;
+
+        var models = ModelSelectionHelper.ParseDevinModelsListJson(output);
+
+        Assert.Equal(["adaptive", "swe-2.1", "claude-opus-5", "kimi-k2.6"], models.Select(m => m.Id));
+        Assert.Equal("Claude Opus 5", models.Single(m => m.Id == "claude-opus-5").Label);
+        Assert.Empty(ModelSelectionHelper.ParseDevinModelsListJson("Error: Not logged in. Run `devin.exe auth login` to authenticate."));
+        Assert.Empty(ModelSelectionHelper.ParseDevinModelsListJson("{ not json"));
+        Assert.Empty(ModelSelectionHelper.ParseDevinModelsListJson(null));
     }
 
     [Fact]
