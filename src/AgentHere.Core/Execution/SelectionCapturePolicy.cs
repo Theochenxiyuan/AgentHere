@@ -30,6 +30,7 @@ public static class SelectionCapturePolicy
         "herdr",
         "kero",
         "kero-app",
+        "tern",
         "cmd",
         "powershell",
         "pwsh",

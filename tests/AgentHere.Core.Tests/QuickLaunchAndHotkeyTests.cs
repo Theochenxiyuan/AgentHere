@@ -242,6 +242,7 @@ public sealed class QuickLaunchAndHotkeyTests
         Assert.True(SelectionCapturePolicy.IsClipboardFallbackBlocked("wezterm-gui.exe", null));
         Assert.True(SelectionCapturePolicy.IsClipboardFallbackBlocked("herdr-app.exe", null));
         Assert.True(SelectionCapturePolicy.IsClipboardFallbackBlocked("kero.exe", null));
+        Assert.True(SelectionCapturePolicy.IsClipboardFallbackBlocked("tern.exe", null));
         Assert.True(SelectionCapturePolicy.IsClipboardFallbackBlocked("pwsh", null));
         Assert.True(SelectionCapturePolicy.IsClipboardFallbackBlocked("unknown", "CASCADIA_HOSTING_WINDOW_CLASS"));
         Assert.True(SelectionCapturePolicy.IsClipboardFallbackBlocked("unknown", "ConsoleWindowClass"));

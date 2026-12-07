@@ -166,7 +166,7 @@ internal static class DiagnosticsReportService
                 $"- classic/{classicType} | Found={probe.Found} | HasOverride={probe.HasOverride} | Path={DiagnosticsSanitizer.SanitizePath(probe.LocatedPath)}");
         }
 
-        foreach (var agentEnv in new[] { AgentTerminalEnvironments.Herdr, AgentTerminalEnvironments.Kero })
+        foreach (var agentEnv in new[] { AgentTerminalEnvironments.Herdr, AgentTerminalEnvironments.Kero, AgentTerminalEnvironments.Tern })
         {
             var probe = terminalHostProber.LocateAgentEnvironment(
                 agentEnv,

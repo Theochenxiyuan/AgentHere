@@ -308,6 +308,9 @@
     <sys:String x:Key="Str_Settings_Terminal_Probe_HerdrOverrideNotFound">找不到指定的 Herdr 程序：{0}</sys:String>
     <sys:String x:Key="Str_Settings_Terminal_Probe_KeroNotFound">未检测到 Kero，请先安装或指定 Kero.exe / kero.exe 路径</sys:String>
     <sys:String x:Key="Str_Settings_Terminal_Probe_KeroOverrideNotFound">找不到指定的 Kero 程序：{0}</sys:String>
+    <sys:String x:Key="Str_Settings_Terminal_TernPath_Placeholder">留空自动检测 tern.exe</sys:String>
+    <sys:String x:Key="Str_Settings_Terminal_Probe_TernNotFound">未检测到 Tern，请先安装或指定 tern.exe 路径</sys:String>
+    <sys:String x:Key="Str_Settings_Terminal_Probe_TernOverrideNotFound">找不到指定的 Tern 程序：{0}</sys:String>
     <sys:String x:Key="Str_Settings_Terminal_HerdrOpen_Title">Herdr 打开方式</sys:String>
     <sys:String x:Key="Str_Settings_Terminal_HerdrOpen_ReuseSpaceTab">同目录新标签</sys:String>
     <sys:String x:Key="Str_Settings_Terminal_HerdrOpen_ReuseSpaceTabToolTip">同目录已有 Space 时新建标签页，否则新建 Space</sys:String>
@@ -526,6 +529,10 @@
     <sys:String x:Key="Str_Terminal_Err_KeroNotDetected">未检测到 Kero，请先安装或在设置 → 终端中指定 Kero.exe / kero.exe 路径。</sys:String>
     <sys:String x:Key="Str_Terminal_Err_KeroCannotStart">无法启动 Kero。</sys:String>
     <sys:String x:Key="Str_Terminal_Err_KeroCommandFailed">Kero 启动会话失败：{0}</sys:String>
+    <sys:String x:Key="Str_Terminal_Err_TernOverrideNotFound">找不到指定的 Tern 程序：{0}</sys:String>
+    <sys:String x:Key="Str_Terminal_Err_TernNotDetected">未检测到 Tern，请先安装或在设置 → 终端中指定 tern.exe 路径。</sys:String>
+    <sys:String x:Key="Str_Terminal_Err_TernCannotStart">无法启动 Tern。</sys:String>
+    <sys:String x:Key="Str_Terminal_Err_TernCommandFailed">Tern 打开标签页失败：{0}</sys:String>
     <!-- Prompt History -->
     <sys:String x:Key="Str_Tray_History">历史记录</sys:String>
     <sys:String x:Key="Str_Tray_UpdateTo">更新到 v{0}</sys:String>

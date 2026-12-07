@@ -10,6 +10,7 @@ internal sealed class LaunchRouter : IDisposable
     private readonly TerminalLauncher _terminalLauncher;
     private readonly HerdrTerminalLauncher _herdrTerminalLauncher;
     private readonly KeroTerminalLauncher _keroTerminalLauncher;
+    private readonly TernTerminalLauncher _ternTerminalLauncher;
     private readonly OpenCodeDesktopLauncher _openCodeDesktopLauncher;
     private readonly OpenChamberDesktopLauncher _openChamberDesktopLauncher;
     private readonly DesktopDeepLinkLauncher _desktopDeepLinkLauncher;
@@ -20,6 +21,7 @@ internal sealed class LaunchRouter : IDisposable
         TerminalLauncher terminalLauncher,
         HerdrTerminalLauncher herdrTerminalLauncher,
         KeroTerminalLauncher keroTerminalLauncher,
+        TernTerminalLauncher ternTerminalLauncher,
         OpenCodeDesktopLauncher openCodeDesktopLauncher,
         OpenChamberDesktopLauncher openChamberDesktopLauncher,
         DesktopDeepLinkLauncher desktopDeepLinkLauncher,
@@ -29,6 +31,7 @@ internal sealed class LaunchRouter : IDisposable
         _terminalLauncher = terminalLauncher;
         _herdrTerminalLauncher = herdrTerminalLauncher;
         _keroTerminalLauncher = keroTerminalLauncher;
+        _ternTerminalLauncher = ternTerminalLauncher;
         _openCodeDesktopLauncher = openCodeDesktopLauncher;
         _openChamberDesktopLauncher = openChamberDesktopLauncher;
         _desktopDeepLinkLauncher = desktopDeepLinkLauncher;
@@ -87,6 +90,17 @@ internal sealed class LaunchRouter : IDisposable
                 if (string.Equals(agentEnv, AgentTerminalEnvironments.Kero, StringComparison.OrdinalIgnoreCase))
                 {
                     await _keroTerminalLauncher.LaunchAsync(
+                        target,
+                        effectivePayload,
+                        config.Templates,
+                        config.Settings,
+                        effectiveLanguage);
+                    return;
+                }
+
+                if (string.Equals(agentEnv, AgentTerminalEnvironments.Tern, StringComparison.OrdinalIgnoreCase))
+                {
+                    await _ternTerminalLauncher.LaunchAsync(
                         target,
                         effectivePayload,
                         config.Templates,

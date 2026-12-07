@@ -430,12 +430,18 @@ public static class AgentTerminalEnvironments
 {
     public const string Herdr = "herdr";
     public const string Kero = "kero";
+    public const string Tern = "tern";
 
     public static string Normalize(string? value)
     {
         if (string.Equals(value, Kero, StringComparison.OrdinalIgnoreCase))
         {
             return Kero;
+        }
+
+        if (string.Equals(value, Tern, StringComparison.OrdinalIgnoreCase))
+        {
+            return Tern;
         }
 
         return Herdr;

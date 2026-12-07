@@ -1,6 +1,8 @@
 using System.IO;
 using AgentHere.Core.Config;
 using AgentHere.Core.Execution;
+using AgentHere.Desktop.Shell;
+using Microsoft.Win32;
 
 namespace AgentHere.Desktop.Execution;
 
@@ -11,11 +13,19 @@ internal sealed record TerminalHostProbeResult(
 
 internal sealed class TerminalHostProber
 {
-    private readonly WindowsCommandShimResolver _shimResolver;
+    private const string TernGuiFileName = "tern.exe";
+    private const string TernCliFileName = "tern.com";
+    private const string TernUninstallKey = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\{53844E95-3359-4097-B2A4-2E370342389F}_is1";
 
-    public TerminalHostProber(WindowsCommandShimResolver? shimResolver = null)
+    private readonly WindowsCommandShimResolver _shimResolver;
+    private readonly IProtocolCommandLocator _protocolLocator;
+
+    public TerminalHostProber(
+        WindowsCommandShimResolver? shimResolver = null,
+        IProtocolCommandLocator? protocolLocator = null)
     {
         _shimResolver = shimResolver ?? new WindowsCommandShimResolver();
+        _protocolLocator = protocolLocator ?? new WindowsProtocolCommandLocator();
     }
 
     public TerminalHostProbeResult LocateStandardTerminal(string terminalType, string? overridePath)
@@ -76,6 +86,7 @@ internal sealed class TerminalHostProber
         return AgentTerminalEnvironments.Normalize(agentEnvironment) switch
         {
             AgentTerminalEnvironments.Kero => LocateKeroApp(overridePath),
+            AgentTerminalEnvironments.Tern => LocateTernApp(overridePath),
             _ => LocateHerdrApp(overridePath),
         };
     }
@@ -152,6 +163,95 @@ internal sealed class TerminalHostProber
         return new TerminalHostProbeResult(false, null, HasOverride: false);
     }
 
+    public TerminalHostProbeResult LocateTernApp(string? overridePath)
+    {
+        var normalizedOverride = NormalizeUserPath(overridePath);
+        if (!string.IsNullOrWhiteSpace(normalizedOverride))
+        {
+            var overrideLocated = ResolveExecutableOrPath(normalizedOverride);
+            var overrideGui = overrideLocated is null ? null : ResolveTernGuiExecutable(overrideLocated);
+            return new TerminalHostProbeResult(overrideGui is not null, overrideGui, HasOverride: true);
+        }
+
+        foreach (var candidate in EnumerateTernCandidates())
+        {
+            var gui = ResolveTernGuiExecutable(candidate);
+            if (gui is not null)
+            {
+                return new TerminalHostProbeResult(true, gui, HasOverride: false);
+            }
+        }
+
+        return new TerminalHostProbeResult(false, null, HasOverride: false);
+    }
+
+    /// <summary>`tern.exe` is a GUI-subsystem binary without usable stdout; scripting goes through the console `tern.com` beside it.</summary>
+    public static string ResolveTernCliExecutable(string ternGuiPath) =>
+        Path.Combine(Path.GetDirectoryName(ternGuiPath) ?? string.Empty, TernCliFileName);
+
+    private IEnumerable<string> EnumerateTernCandidates()
+    {
+        var fromProtocol = TargetProber.TryExtractExecutableFromShellCommand(_protocolLocator.GetProtocolCommand("tern"));
+        if (!string.IsNullOrWhiteSpace(fromProtocol))
+        {
+            yield return fromProtocol;
+        }
+
+        foreach (var root in new[] { Registry.CurrentUser, Registry.LocalMachine })
+        {
+            var installLocation = TryReadTernInstallLocation(root);
+            if (!string.IsNullOrWhiteSpace(installLocation))
+            {
+                yield return Path.Combine(installLocation, TernGuiFileName);
+            }
+        }
+
+        foreach (var command in new[] { TernCliFileName, TernGuiFileName })
+        {
+            var fromPath = _shimResolver.LocateExecutable(command);
+            if (!string.IsNullOrWhiteSpace(fromPath))
+            {
+                yield return fromPath;
+            }
+        }
+
+        yield return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86), "Tern", TernGuiFileName);
+        yield return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "Tern", TernGuiFileName);
+        yield return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Programs", "Tern", TernGuiFileName);
+    }
+
+    private static string? ResolveTernGuiExecutable(string executablePath)
+    {
+        try
+        {
+            var dir = Path.GetDirectoryName(Path.GetFullPath(executablePath));
+            if (string.IsNullOrWhiteSpace(dir))
+            {
+                return null;
+            }
+
+            var gui = Path.Combine(dir, TernGuiFileName);
+            return File.Exists(gui) && File.Exists(Path.Combine(dir, TernCliFileName)) ? gui : null;
+        }
+        catch (Exception exception) when (exception is ArgumentException or NotSupportedException or PathTooLongException)
+        {
+            return null;
+        }
+    }
+
+    private static string? TryReadTernInstallLocation(RegistryKey root)
+    {
+        try
+        {
+            using var key = root.OpenSubKey(TernUninstallKey);
+            var value = key?.GetValue("InstallLocation") as string;
+            return string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+        }
+        catch (Exception exception) when (exception is UnauthorizedAccessException or System.Security.SecurityException or IOException)
+        {
+            return null;
+        }
+    }
     public static string ResolveKeroGuiExecutable(string executablePath)
     {
         if (string.IsNullOrWhiteSpace(executablePath))

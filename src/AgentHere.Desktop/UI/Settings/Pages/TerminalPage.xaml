@@ -255,6 +255,8 @@
                                               Content="Herdr" />
                                 <ComboBoxItem Tag="kero"
                                               Content="Kero" />
+                                <ComboBoxItem Tag="tern"
+                                              Content="Tern" />
                             </ComboBox>
                         </Grid>
 

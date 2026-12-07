@@ -125,6 +125,7 @@ public partial class App : System.Windows.Application
                 terminalLauncher: new TerminalLauncher(shimResolver, _terminalHostProber),
                 herdrTerminalLauncher: new HerdrTerminalLauncher(_terminalHostProber, shimResolver),
                 keroTerminalLauncher: new KeroTerminalLauncher(_terminalHostProber, shimResolver),
+                ternTerminalLauncher: new TernTerminalLauncher(_terminalHostProber, shimResolver),
                 openCodeDesktopLauncher: new OpenCodeDesktopLauncher(_targetProber),
                 openChamberDesktopLauncher: new OpenChamberDesktopLauncher(_targetProber),
                 desktopDeepLinkLauncher: new DesktopDeepLinkLauncher(_targetProber),

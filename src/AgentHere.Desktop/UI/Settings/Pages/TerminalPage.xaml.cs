@@ -485,9 +485,7 @@ public partial class TerminalPage : System.Windows.Controls.UserControl
 
         AgentEnvExeOverridePlaceholder.SetResourceReference(
             TextBlock.TextProperty,
-            _selectedAgentTerminalEnvironment == AgentTerminalEnvironments.Kero
-                ? "Str_Settings_Terminal_KeroPath_Placeholder"
-                : "Str_Settings_Terminal_HerdrPath_Placeholder");
+            GetAgentEnvStringKey("Str_Settings_Terminal_{0}Path_Placeholder"));
 
         UpdateTerminalPlaceholdersAndButtons();
     }
@@ -576,26 +574,27 @@ public partial class TerminalPage : System.Windows.Controls.UserControl
         }
         else if (probe.HasOverride)
         {
-            var overrideKey = _selectedAgentTerminalEnvironment == AgentTerminalEnvironments.Kero
-                ? "Str_Settings_Terminal_Probe_KeroOverrideNotFound"
-                : "Str_Settings_Terminal_Probe_HerdrOverrideNotFound";
-            AgentEnvProbeText.Text = Loc.Format(overrideKey, overridePath);
+            AgentEnvProbeText.Text = Loc.Format(
+                GetAgentEnvStringKey("Str_Settings_Terminal_Probe_{0}OverrideNotFound"),
+                overridePath);
         }
         else
         {
-            var notFoundKey = _selectedAgentTerminalEnvironment == AgentTerminalEnvironments.Kero
-                ? "Str_Settings_Terminal_Probe_KeroNotFound"
-                : "Str_Settings_Terminal_Probe_HerdrNotFound";
-            AgentEnvProbeText.Text = Loc.Get(notFoundKey);
+            AgentEnvProbeText.Text = Loc.Get(GetAgentEnvStringKey("Str_Settings_Terminal_Probe_{0}NotFound"));
         }
 
         return probe;
     }
 
-    private static string GetAgentEnvDisplayName(string agentEnv) =>
-        string.Equals(agentEnv, AgentTerminalEnvironments.Kero, StringComparison.OrdinalIgnoreCase)
-            ? "Kero"
-            : "Herdr";
+    private static string GetAgentEnvDisplayName(string agentEnv) => AgentTerminalEnvironments.Normalize(agentEnv) switch
+    {
+        AgentTerminalEnvironments.Kero => "Kero",
+        AgentTerminalEnvironments.Tern => "Tern",
+        _ => "Herdr",
+    };
+
+    private string GetAgentEnvStringKey(string keyFormat) =>
+        string.Format(System.Globalization.CultureInfo.InvariantCulture, keyFormat, GetAgentEnvDisplayName(_selectedAgentTerminalEnvironment));
 
     private string GetCommittedTerminalOverride(string terminalId) =>
         _committedTerminalPathOverrides.TryGetValue(terminalId, out var path) ? path : string.Empty;

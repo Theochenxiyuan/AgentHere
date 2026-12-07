@@ -187,6 +187,7 @@ internal sealed class EnvironmentHealthService
         {
             (AgentTerminalEnvironments.Herdr, "Herdr"),
             (AgentTerminalEnvironments.Kero, "Kero"),
+            (AgentTerminalEnvironments.Tern, "Tern"),
         };
 
         var results = new List<TerminalHealthItem>(classicDefs.Length + agentEnvDefs.Length);
