@@ -46,7 +46,8 @@ internal static class MarkdownFlowDocumentRenderer
         .UseSoftlineBreakAsHardlineBreak()
         .Build();
 
-    public static FlowDocument Render(string markdown, UIElement? wheelScrollTarget = null)
+    /// <param name="pathLinker">Turns path-like inline code and link targets into clickable workspace files; null disables it.</param>
+    public static FlowDocument Render(string markdown, UIElement? scrollTarget = null, WorkspacePathLinker? pathLinker = null)
     {
         var document = new FlowDocument
         {
@@ -66,7 +67,7 @@ internal static class MarkdownFlowDocumentRenderer
         }
 
         var parsed = Markdown.Parse(markdown, Pipeline);
-        AddBlocks(document.Blocks, parsed, wheelScrollTarget, isTopLevel: true);
+        AddBlocks(document.Blocks, parsed, new RenderContext(scrollTarget, pathLinker), isTopLevel: true);
         TrimLastBlockBottomMargin(document.Blocks);
         return document;
     }
@@ -74,13 +75,13 @@ internal static class MarkdownFlowDocumentRenderer
     private static void AddBlocks(
         BlockCollection target,
         ContainerBlock container,
-        UIElement? wheelScrollTarget,
+        RenderContext context,
         bool isTopLevel)
     {
         var isFirst = true;
         foreach (var block in container)
         {
-            var wpfBlock = ConvertBlock(block, wheelScrollTarget, isFirst && isTopLevel);
+            var wpfBlock = ConvertBlock(block, context, isFirst && isTopLevel);
             if (wpfBlock is not null)
             {
                 target.Add(wpfBlock);
@@ -91,34 +92,34 @@ internal static class MarkdownFlowDocumentRenderer
 
     private static System.Windows.Documents.Block? ConvertBlock(
         Markdig.Syntax.Block block,
-        UIElement? wheelScrollTarget,
+        RenderContext context,
         bool isFirstTopLevel)
     {
         switch (block)
         {
             case HeadingBlock heading:
-                return CreateHeading(heading, isFirstTopLevel);
+                return CreateHeading(heading, isFirstTopLevel, context);
 
             case ParagraphBlock paragraph:
-                return CreateParagraph(paragraph);
+                return CreateParagraph(paragraph, context);
 
             case FencedCodeBlock fencedCode:
-                return CreateCodeBlock(ExtractLeafBlockText(fencedCode), fencedCode.Info, wheelScrollTarget);
+                return CreateCodeBlock(ExtractLeafBlockText(fencedCode), fencedCode.Info, context);
 
             case CodeBlock indentedCode:
-                return CreateCodeBlock(ExtractLeafBlockText(indentedCode), language: null, wheelScrollTarget);
+                return CreateCodeBlock(ExtractLeafBlockText(indentedCode), language: null, context);
 
             case ListBlock listBlock:
-                return CreateList(listBlock, wheelScrollTarget);
+                return CreateList(listBlock, context);
 
             case QuoteBlock quoteBlock:
-                return CreateQuote(quoteBlock, wheelScrollTarget);
+                return CreateQuote(quoteBlock, context);
 
             case ThematicBreakBlock:
                 return CreateThematicBreak();
 
             case Markdig.Extensions.Tables.Table mdTable:
-                return CreateTable(mdTable);
+                return CreateTable(mdTable, context);
 
             case HtmlBlock htmlBlock:
                 return CreateFallbackParagraph(ExtractLeafBlockText(htmlBlock));
@@ -126,7 +127,7 @@ internal static class MarkdownFlowDocumentRenderer
             case ContainerBlock otherContainer:
             {
                 var section = new Section { Margin = new Thickness(0) };
-                AddBlocks(section.Blocks, otherContainer, wheelScrollTarget, isTopLevel: false);
+                AddBlocks(section.Blocks, otherContainer, context, isTopLevel: false);
                 return section.Blocks.Count > 0 ? section : null;
             }
 
@@ -135,7 +136,7 @@ internal static class MarkdownFlowDocumentRenderer
         }
     }
 
-    private static Paragraph CreateHeading(HeadingBlock heading, bool isFirstTopLevel)
+    private static Paragraph CreateHeading(HeadingBlock heading, bool isFirstTopLevel, RenderContext context)
     {
         var (fontSize, topMargin, bottomMargin, muted) = heading.Level switch
         {
@@ -153,17 +154,17 @@ internal static class MarkdownFlowDocumentRenderer
             Margin = new Thickness(0, isFirstTopLevel ? 0 : topMargin, 0, bottomMargin),
         };
         paragraph.SetResourceReference(TextElement.ForegroundProperty, muted ? "TextSecondary" : "TextPrimary");
-        AddInlines(paragraph.Inlines, heading.Inline);
+        AddInlines(paragraph.Inlines, heading.Inline, context);
         return paragraph;
     }
 
-    private static Paragraph CreateParagraph(ParagraphBlock block)
+    private static Paragraph CreateParagraph(ParagraphBlock block, RenderContext context)
     {
         var paragraph = new Paragraph
         {
             Margin = new Thickness(0, 0, 0, 8),
         };
-        AddInlines(paragraph.Inlines, block.Inline);
+        AddInlines(paragraph.Inlines, block.Inline, context);
         return paragraph;
     }
 
@@ -183,7 +184,7 @@ internal static class MarkdownFlowDocumentRenderer
         return paragraph;
     }
 
-    private static BlockUIContainer CreateCodeBlock(string code, string? language, UIElement? wheelScrollTarget)
+    private static BlockUIContainer CreateCodeBlock(string code, string? language, RenderContext context)
     {
         var cleanCode = code.TrimEnd('\r', '\n');
         var langLabel = string.IsNullOrWhiteSpace(language)
@@ -243,7 +244,7 @@ internal static class MarkdownFlowDocumentRenderer
         codeBox.SetResourceReference(System.Windows.Controls.Control.ForegroundProperty, "TextPrimary");
         codeBox.SetResourceReference(System.Windows.Controls.Primitives.TextBoxBase.SelectionBrushProperty, "SelectionBrush");
 
-        if (wheelScrollTarget is not null)
+        if (context.WheelScrollTarget is { } wheelScrollTarget)
         {
             codeBox.PreviewMouseWheel += (_, args) =>
             {
@@ -321,7 +322,7 @@ internal static class MarkdownFlowDocumentRenderer
         return button;
     }
 
-    private static WpfList CreateList(ListBlock listBlock, UIElement? wheelScrollTarget)
+    private static WpfList CreateList(ListBlock listBlock, RenderContext context)
     {
         var list = new WpfList
         {
@@ -340,7 +341,7 @@ internal static class MarkdownFlowDocumentRenderer
         foreach (var item in listBlock.OfType<ListItemBlock>())
         {
             var wpfItem = new WpfListItem { Margin = new Thickness(0, 0, 0, 3) };
-            AddBlocks(wpfItem.Blocks, item, wheelScrollTarget, isTopLevel: false);
+            AddBlocks(wpfItem.Blocks, item, context, isTopLevel: false);
             TrimLastBlockBottomMargin(wpfItem.Blocks);
             list.ListItems.Add(wpfItem);
         }
@@ -348,7 +349,7 @@ internal static class MarkdownFlowDocumentRenderer
         return list;
     }
 
-    private static Section CreateQuote(QuoteBlock quoteBlock, UIElement? wheelScrollTarget)
+    private static Section CreateQuote(QuoteBlock quoteBlock, RenderContext context)
     {
         var section = new Section
         {
@@ -358,7 +359,7 @@ internal static class MarkdownFlowDocumentRenderer
         };
         section.SetResourceReference(System.Windows.Documents.Block.BorderBrushProperty, "BorderStrong");
         section.SetResourceReference(TextElement.ForegroundProperty, "TextSecondary");
-        AddBlocks(section.Blocks, quoteBlock, wheelScrollTarget, isTopLevel: false);
+        AddBlocks(section.Blocks, quoteBlock, context, isTopLevel: false);
         TrimLastBlockBottomMargin(section.Blocks);
         return section;
     }
@@ -374,7 +375,7 @@ internal static class MarkdownFlowDocumentRenderer
         return new BlockUIContainer(line) { Margin = new Thickness(0) };
     }
 
-    private static WpfTable CreateTable(Markdig.Extensions.Tables.Table mdTable)
+    private static WpfTable CreateTable(Markdig.Extensions.Tables.Table mdTable, RenderContext context)
     {
         var wpfTable = new WpfTable
         {
@@ -428,7 +429,7 @@ internal static class MarkdownFlowDocumentRenderer
                             Margin = new Thickness(0),
                             TextAlignment = alignment,
                         };
-                        AddInlines(p.Inlines, paragraphBlock.Inline);
+                        AddInlines(p.Inlines, paragraphBlock.Inline, context);
                         wpfCell.Blocks.Add(p);
                     }
                 }
@@ -449,7 +450,7 @@ internal static class MarkdownFlowDocumentRenderer
         return wpfTable;
     }
 
-    private static void AddInlines(InlineCollection target, ContainerInline? container)
+    private static void AddInlines(InlineCollection target, ContainerInline? container, RenderContext context)
     {
         if (container is null)
         {
@@ -465,11 +466,11 @@ internal static class MarkdownFlowDocumentRenderer
                     break;
 
                 case CodeInline codeInline:
-                    target.Add(CreateInlineCode(codeInline.Content));
+                    target.Add(CreateCodeInline(codeInline.Content, context));
                     break;
 
                 case EmphasisInline emphasis:
-                    target.Add(CreateEmphasis(emphasis));
+                    target.Add(CreateEmphasis(emphasis, context));
                     break;
 
                 case LineBreakInline lineBreak:
@@ -477,11 +478,11 @@ internal static class MarkdownFlowDocumentRenderer
                     break;
 
                 case LinkInline link:
-                    AddLink(target, link);
+                    AddLink(target, link, context);
                     break;
 
                 case AutolinkInline autolink:
-                    target.Add(CreateHyperlink(autolink.Url, new Run(autolink.Url)));
+                    target.Add(CreateHyperlink(autolink.Url, new Run(autolink.Url), context));
                     break;
 
                 case TaskList taskList:
@@ -501,7 +502,7 @@ internal static class MarkdownFlowDocumentRenderer
                     break;
 
                 case ContainerInline nested:
-                    AddInlines(target, nested);
+                    AddInlines(target, nested, context);
                     break;
             }
         }
@@ -519,7 +520,7 @@ internal static class MarkdownFlowDocumentRenderer
         return span;
     }
 
-    private static Span CreateEmphasis(EmphasisInline emphasis)
+    private static Span CreateEmphasis(EmphasisInline emphasis, RenderContext context)
     {
         var span = new Span();
         if (emphasis.DelimiterChar == '~' && emphasis.DelimiterCount == 2)
@@ -536,11 +537,11 @@ internal static class MarkdownFlowDocumentRenderer
             span.FontStyle = FontStyles.Italic;
         }
 
-        AddInlines(span.Inlines, emphasis);
+        AddInlines(span.Inlines, emphasis, context);
         return span;
     }
 
-    private static void AddLink(InlineCollection target, LinkInline link)
+    private static void AddLink(InlineCollection target, LinkInline link, RenderContext context)
     {
         if (link.IsImage)
         {
@@ -562,7 +563,7 @@ internal static class MarkdownFlowDocumentRenderer
             };
             hyperlink.SetResourceReference(TextElement.ForegroundProperty, "TextCode");
             hyperlink.RequestNavigate += OnHyperlinkNavigate;
-            AddInlines(hyperlink.Inlines, link);
+            AddInlines(hyperlink.Inlines, link, context.InsideLink());
             if (hyperlink.Inlines.Count == 0)
             {
                 hyperlink.Inlines.Add(new Run(link.Url ?? string.Empty));
@@ -572,15 +573,53 @@ internal static class MarkdownFlowDocumentRenderer
             return;
         }
 
-        AddInlines(target, link);
+        if (context.PathLinker?.ResolveLinkTarget(link.Url) is { } localPath)
+        {
+            var localLink = CreateLocalPathLink(localPath, content: null);
+            AddInlines(localLink.Inlines, link, context.InsideLink());
+            if (localLink.Inlines.Count == 0)
+            {
+                localLink.Inlines.Add(new Run(link.Url ?? string.Empty));
+            }
+
+            target.Add(localLink);
+            return;
+        }
+
+        AddInlines(target, link, context);
     }
 
-    private static WpfInline CreateHyperlink(string url, WpfInline content)
+    private static WpfInline CreateCodeInline(string content, RenderContext context)
+    {
+        var code = CreateInlineCode(content);
+        return context.PathLinker?.ResolveCodeText(content) is { } localPath
+            ? CreateLocalPathLink(localPath, code)
+            : code;
+    }
+
+    private static Hyperlink CreateLocalPathLink(ResolvedLocalPath localPath, WpfInline? content)
+    {
+        var hyperlink = content is null ? new Hyperlink() : new Hyperlink(content);
+        hyperlink.ToolTip = localPath.FullPath;
+        hyperlink.Cursor = System.Windows.Input.Cursors.Hand;
+        hyperlink.TextDecorations = TextDecorations.Underline;
+        hyperlink.SetResourceReference(TextElement.ForegroundProperty, "TextCode");
+        hyperlink.Click += (_, args) =>
+        {
+            args.Handled = true;
+            LocalPathOpener.Open(localPath.FullPath);
+        };
+        return hyperlink;
+    }
+
+    private static WpfInline CreateHyperlink(string url, WpfInline content, RenderContext context)
     {
         if (!Uri.TryCreate(url, UriKind.Absolute, out var uri) ||
             (uri.Scheme != Uri.UriSchemeHttp && uri.Scheme != Uri.UriSchemeHttps))
         {
-            return content;
+            return context.PathLinker?.ResolveLinkTarget(url) is { } localPath
+                ? CreateLocalPathLink(localPath, content)
+                : content;
         }
 
         var hyperlink = new Hyperlink(content)
@@ -635,6 +674,12 @@ internal static class MarkdownFlowDocumentRenderer
         }
 
         return sb.ToString();
+    }
+
+    private sealed record RenderContext(UIElement? WheelScrollTarget, WorkspacePathLinker? PathLinker)
+    {
+        /// <summary>WPF rejects a Hyperlink nested in another, so link text never gets path links of its own.</summary>
+        public RenderContext InsideLink() => PathLinker is null ? this : this with { PathLinker = null };
     }
 
     private static void TrimLastBlockBottomMargin(BlockCollection blocks)

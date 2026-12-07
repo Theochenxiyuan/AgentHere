@@ -516,6 +516,9 @@ public partial class PromptLauncherWindow : Window
         PromptTextBox.CaretIndex = PromptTextBox.Text.Length;
     }
 
+    /// <summary>Global hotkey toggle while the launcher is active; behaves like Esc, so a running inline task stops.</summary>
+    internal void HideFromHotkey() => HideLauncher();
+
     private void HideLauncher()
     {
         EndInlineSession();

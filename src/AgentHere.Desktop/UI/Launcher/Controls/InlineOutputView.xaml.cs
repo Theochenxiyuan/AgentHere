@@ -35,6 +35,7 @@ public partial class InlineOutputView : System.Windows.Controls.UserControl
     private readonly Stopwatch _stopwatch = new();
 
     private InvocationPayload? _payload;
+    private WorkspacePathLinker? _pathLinker;
     private string _agentModeLabel = string.Empty;
     private string? _modelLabel;
     private InlineRunStage _stage = InlineRunStage.Waiting;
@@ -96,6 +97,7 @@ public partial class InlineOutputView : System.Windows.Controls.UserControl
         ArgumentNullException.ThrowIfNull(payload);
         ResetState();
         _payload = payload;
+        _pathLinker = new WorkspacePathLinker(payload.Cwd);
         _agentModeLabel = agentModeLabel;
         _modelLabel = string.IsNullOrWhiteSpace(modelLabel) ? null : modelLabel;
         _stage = InlineRunStage.Waiting;
@@ -152,6 +154,11 @@ public partial class InlineOutputView : System.Windows.Controls.UserControl
         StopPulse();
         _outputTruncated = truncated;
         _failureMessage = failureMessage;
+        if (_pathLinker?.ForgetMissing() == true && renderAsMarkdown)
+        {
+            _markdownDirty = true;
+        }
+
         SetOutputText(displayText, renderAsMarkdown, immediateMarkdown: true);
         UpdateVisuals();
     }
@@ -160,6 +167,7 @@ public partial class InlineOutputView : System.Windows.Controls.UserControl
     {
         ResetState();
         _payload = null;
+        _pathLinker = null;
     }
 
     internal void SetOutputMaxHeight(double maxHeight)
@@ -335,7 +343,7 @@ public partial class InlineOutputView : System.Windows.Controls.UserControl
         var previousOffset = MarkdownOutputBox.VerticalOffset;
         var wasAtBottom = MarkdownOutputBox.ExtentHeight - (MarkdownOutputBox.VerticalOffset + MarkdownOutputBox.ViewportHeight) < 4;
 
-        MarkdownOutputBox.Document = MarkdownFlowDocumentRenderer.Render(_outputText, MarkdownOutputBox);
+        MarkdownOutputBox.Document = MarkdownFlowDocumentRenderer.Render(_outputText, MarkdownOutputBox, _pathLinker);
 
         if (scrollToHome)
         {

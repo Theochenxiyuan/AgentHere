@@ -118,7 +118,7 @@ internal sealed class QuickLaunchCoordinator : IDisposable
 
         if (_launcherWindow.IsVisible && _launcherWindow.IsActive)
         {
-            _launcherWindow.Hide();
+            _launcherWindow.HideFromHotkey();
             return;
         }
 
