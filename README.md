@@ -2,24 +2,25 @@
 
 **English** | [简体中文](README.zh-CN.md)
 
-**AgentHere** adds an **Ask Agent Here** command to the Windows 10 / Windows 11 File Explorer context menu, plus a lightweight floating prompt launcher. Right-click a file, a folder, or empty space, and AgentHere opens your favorite AI coding CLI or desktop app with the current folder and selected items already attached as context.
+**AgentHere** adds an **Ask Agent Here** command to the Windows 10 / Windows 11 File Explorer context menu, plus a lightweight floating prompt launcher. Right-click a file, a folder, or empty space—or press the global hotkey from anywhere—and AgentHere opens an AI coding CLI or desktop app already installed on your machine with the current folder and selected items attached as context.
 
-It is built for handing quick file chores to an agent that works through the command line: export an image at several sizes, adjust the colors of a batch of photos, rename files by a rule, or compress and transcode a batch of videos.
+It is purely a local launcher with **no built-in models or extra subscription**, built for handing quick file chores to an agent that works through the command line: export an image at several sizes, adjust the colors of a batch of photos, rename files by a rule, or compress and transcode a batch of videos.
 
-![Right-click three product photos in File Explorer, choose Ask Agent Here, ask Pi in interactive mode to resize them and convert them to WebP, and watch the exports folder appear as the agent replies](assets/readme/hero-en.webp)
+![Right-click three product photos in File Explorer, choose Ask Agent Here, ask Pi in Print mode to resize them and convert them to WebP, and watch the exports folder appear as the agent replies](assets/readme/hero-en.webp)
 
 ---
 
 ## Features
 
-- **Native Windows 10 / 11 context menu**: A C++ `IExplorerCommand` COM extension appears in the modern top-level context menu on Windows 11 and falls back to the classic context menu on Windows 10 (you can also switch menu styles on Windows 11 in Settings). It supports multi-selection, a custom menu title, and near-instant activation over a named pipe. Settings includes an integration status check, one-click repair, and an Explorer restart button.
+- **Native context menu and global quick launch**: A C++ `IExplorerCommand` COM extension appears in the modern top-level context menu on Windows 11 and falls back to the classic context menu on Windows 10 (you can also switch menu styles on Windows 11 in Settings). It supports multi-selection, a custom menu title, and near-instant activation over a named pipe. You can also summon the launcher anywhere via the **global hotkey** (default `Alt + Space`, with optional selected-text capture and a custom default folder), the system tray, Start Menu, or the `agenthere` CLI alias.
 - **Many agents**: Built-in presets for terminal CLIs and desktop apps. Enable, disable, reorder, override paths, append arguments, and configure favorite models in Settings, or add your own targets with `custom-targets.json`.
-- **Drag-and-drop context and `/` templates**: Drop files or folders onto the launcher to attach them. Type `/` to bring up template suggestions with `{{files}}`, `{{cwd}}`, and `{{input}}` placeholders. Six templates ship by default: four for everyday file chores (`/resize`, `/convert`, `/rename`, `/compress`), `/script` for writing a reusable script, and `/explain` for finding out what a script or config file does, and you can add, edit, delete, reorder, or restore them.
+- **Drag-and-drop context, clipboard screenshots, and `/` templates**: Drop files or folders onto the launcher to attach them, with hover thumbnails for images. **Freshly copied clipboard screenshots** appear automatically as pending capsules (hover to preview, click to attach, or auto-attach within a configurable time window), and long pasted text collapses into neat capsules. Type `/` to bring up template suggestions with `{{files}}`, `{{cwd}}`, and `{{input}}` placeholders—six templates ship by default (`/resize`, `/convert`, `/rename`, `/compress`, `/script`, `/explain`) and are fully customizable.
 - **Launch modes and models**: Switch CLIs between interactive and one-shot modes (such as `Interactive`, `Print`, `TUI`, `Mini`, `Run`, `Exec`). Sync available models from a local server or CLI (OpenCode, Pi, OMP, Antigravity, Codex, Devin, Droid, Grok Build), and pick from preset official model aliases for Claude Code.
-- **Inline one-shot output**: One-shot CLI modes (`Print`, `Run`, `Exec`) run directly inside the launcher and stream the reply as rendered Markdown (headings, lists, tables, and copyable code cards) without opening a terminal window. File paths in the reply that point into the working folder open with a click. Copy the result, carry it into a follow-up prompt, or switch the run to a terminal anytime (can be toggled off in Settings).
+- **Inline one-shot output and multi-turn follow-ups**: One-shot CLI modes (`Print`, `Run`, `Exec`) run directly inside the launcher and stream the reply as rendered Markdown (headings, lists, tables, and copyable code cards) without opening a terminal window. File paths in the reply that point into the working folder open with a click. Copy the result, continue with **multi-turn follow-ups**, or switch the run to a terminal anytime (can be toggled off in Settings).
+- **Prompt history and default instructions**: Press `↑` / `↓` in the launcher to cycle through recent prompts, browse recent entries at the top, and automatically recover failed drafts. A dedicated **History** page in Settings supports search, folder/agent filters, resending, editing, and saving as templates, while **Input & Prompt** lets you append custom default instructions automatically.
 - **Standard and agentic terminals**: Supports **standard terminals** (Windows Terminal, WezTerm, Alacritty, Tabby, and the system console `conhost`, each with a custom program path) and **agentic terminals** (Herdr, with a new tab in the same folder or a new Space, Kero, and Tern). Choose a Windows Terminal window policy (`new-tab`, `new-window`, `split-pane`) and whether to keep the terminal open after a one-shot task (always, only on error, or close automatically).
 - **Appearance, language, and placement**: Dark and light themes (optionally following Windows), 90%–150% UI scale, and Simplified Chinese and English UI (follows the system by default). The context menu and quick launch each have 4 launcher positions (center of current screen, above the cursor, below the cursor, center of primary screen), and auto-hide on focus loss can be turned off.
-- **Diagnostics and updates**: Open the log folder, copy redacted diagnostic info, or restore default settings in one click. AgentHere can check GitHub Releases for new versions, then download, verify, and install them in the app and restart automatically.
+- **Onboarding, environment check, and auto-updates**: First launch walks through a 3-step guide that detects installed agents, terminals, and integration status. Re-run **Check Environment**, repair context-menu registration, restart Explorer, open logs, or copy redacted diagnostics anytime in Settings. AgentHere checks GitHub Releases for updates and verifies, installs, and restarts in-app.
 
 ![Type / in the launcher to pick a template, such as /resize or /rename](assets/readme/templates-en.png)
 
@@ -83,7 +84,7 @@ It is built for handing quick file chores to an agent that works through the com
 | `Ctrl + Enter` | Open the agent directly (context is copied to the clipboard or prefilled) |
 | `Shift + Enter` | New line in the prompt box |
 | `Tab` / `Shift + Tab` | Switch agents (while the template list is open, `Enter` / `Tab` picks the current template) |
-| `↑` / `↓` | Move through the `/` template suggestions |
+| `↑` / `↓` | Move through the `/` template suggestions, or browse recent prompt history when the list is closed |
 | `Alt + L` | Switch the launch mode of the current CLI |
 | `Alt + M` | Switch between favorite models |
 | `Ctrl + Shift + C` | Copy the current inline output |
@@ -111,9 +112,12 @@ It is built for handing quick file chores to an agent that works through the com
 
 ### Install (recommended)
 
-Download the latest `AgentHere-Setup-<version>-win-x64.exe` from [GitHub Releases](https://github.com/Theochenxiyuan/AgentHere/releases) and run it. The installer imports the package signing certificate and registers the File Explorer context menu for you.
+Download the latest `AgentHere-Setup-<version>-win-x64.exe` from [GitHub Releases](https://github.com/Theochenxiyuan/AgentHere/releases) and run it. The installer imports the package signing certificate and registers the File Explorer context menu for you. On first launch, a 3-step onboarding wizard scans your installed agents and terminals so you can enable them right away.
 
-Starting with 1.1.0, AgentHere updates itself: when a new version shows up in **General → About & Reset** in Settings or in the tray menu, choose **Download and Install**. The installer is checked against the `SHA256SUMS.txt` checksum and signing certificate thumbprint from the release; if verification fails, AgentHere opens the download in your browser instead. Version 1.0.x needs a one-time manual install of 1.1.0.
+> [!NOTE]
+> **Windows SmartScreen and administrator prompt**: To register the Windows 11 native top-level context menu via a Sparse Package, the installer requests administrator privileges and installs an open-source self-signed package certificate. Because the installer is not signed with a commercial EV code-signing certificate, Windows SmartScreen may show *"Windows protected your PC"*—choose **More info → Run anyway** to proceed. All official installers are built transparently by [GitHub Actions](.github/workflows/release.yml) and published alongside `SHA256SUMS.txt` for verification.
+
+Starting with 1.1.0, AgentHere updates itself: when a new version shows up in **About → About & Reset** in Settings or in the tray menu, choose **Download and Install**. The installer is checked against the `SHA256SUMS.txt` checksum and signing certificate thumbprint from the release; if verification fails, AgentHere opens the download in your browser instead. Version 1.0.x needs a one-time manual install of 1.1.0.
 
 ### Build from source
 
@@ -136,7 +140,7 @@ powershell -ExecutionPolicy Bypass -File .\scripts\install-explorer-integration.
 The script builds the project (skip with `-NoBuild`), stages the output in `artifacts\explorer-integration\Release`, and registers the sparse package (`Package.appxmanifest`).
 
 > [!NOTE]
-> If the context menu entry does not appear right away, click **Restart Explorer** under **General → Context menu integration** in Settings, or restart `explorer.exe` / sign out and back in.
+> If the context menu entry does not appear right away, click **Restart Explorer** under **General → File Explorer Context Menu** in Settings, or restart `explorer.exe` / sign out and back in.
 
 #### 3. Quick hot update for .NET / UI-only changes
 
@@ -230,12 +234,16 @@ explorer-ai-launcher/
 - **Logs and local state**: `%LOCALAPPDATA%\AgentHere\`
   - `logs\`: runtime and error logs
   - `settings-window-state.json`: settings window size and position
+  - `recent-directories.json`: recently used working folders
+  - `prompt-history.json`: recent prompt history
   - `update-state.json`: last update check time and skipped version
+  - `onboarding-state.json`: first-run onboarding completion state
+- **Pasted clipboard images and long text**: Saved under `<working folder>\.agenthere\images\` and `<working folder>\.agenthere\texts\` by default (hidden folder with its own `.gitignore`, configurable to `%TEMP%\AgentHere\`, auto-pruned after 7 days)
 - **Temporary launch payloads**: `%TEMP%\AgentHere\payloads\`
 - **Downloaded update installers**: `%TEMP%\AgentHere\updates\`
 
 > [!TIP]
-> After editing the JSON files in `%APPDATA%\AgentHere\` by hand, click **Reload** under **General → Configuration files** in Settings to apply them right away.
+> After editing the JSON files in `%APPDATA%\AgentHere\` by hand, click **Reload** under **About → Data & Diagnostics** in Settings to apply them right away.
 
 ---
 

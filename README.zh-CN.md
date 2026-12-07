@@ -2,24 +2,25 @@
 
 [English](README.md) | **简体中文**
 
-**AgentHere** 是一个面向 Windows 10 / Windows 11 的文件资源管理器右键集成与轻量悬浮 Prompt 发射器。在资源管理器中右键文件、文件夹或空白处点击 **Ask Agent Here**，即可带着当前路径与选中项上下文，快速唤起常用的 AI 编程 CLI 或桌面客户端。
+**AgentHere** 是一个面向 Windows 10 / Windows 11 的文件资源管理器右键集成与轻量悬浮 Prompt 发射器。在资源管理器中右键文件、文件夹或空白处点击 **Ask Agent Here**（或通过全局快捷键随时呼出），即可带着当前路径与选中项上下文，快速唤起你本机已安装的 AI 编程 CLI 或桌面客户端。
 
-它适合把手边的文件杂活交给能用命令行干活的 agent：把一张原图导出成几个不同尺寸、给一批图片调整颜色、按规则重命名文件、压缩或转码一批视频。
+它本身是一个轻量发射器，**不内置模型、也不需要额外订阅**；适合把手边的文件杂活交给能用命令行干活的 agent：把一张原图导出成几个不同尺寸、给一批图片调整颜色、按规则重命名文件、压缩或转码一批视频。
 
-![在资源管理器中右键三张产品照片，点击 Ask Agent Here，通过 Pi 交互模式把它们缩放并转成 WebP，在终端查看回复的同时实时生成 exports 文件夹](assets/readme/hero-zh.webp)
+![在资源管理器中右键三张产品照片，点击 Ask Agent Here，通过 Pi Print 模式把它们缩放并转成 WebP，在终端查看回复的同时实时生成 exports 文件夹](assets/readme/hero-zh.webp)
 
 ---
 
 ## 核心特性
 
-- **Windows 10 / 11 原生右键集成**：基于 C++ `IExplorerCommand` COM 扩展，在 Windows 11 默认接入新版一级右键菜单，在 Windows 10 自动降级为传统右键菜单（同时支持在 Windows 11 设置页手动切换菜单样式），完整支持多选文件、自定义名称与命名管道秒级唤起；设置页内建集成状态检测、一键修复注册与重启资源管理器。
+- **原生右键与全局快速呼出**：基于 C++ `IExplorerCommand` COM 扩展，在 Windows 11 默认接入新版一级右键菜单，在 Windows 10 自动降级为传统右键菜单（支持在 Windows 11 设置页手动切换样式），完整支持多选文件、自定义菜单名与命名管道秒级唤起；也可通过**全局快捷键**（默认 `Alt + Space`，可自动读取前台窗口选中文本与配置默认目录）、系统托盘、开始菜单或 `agenthere` 命令行别名随时呼出。
 - **多 Agent 支持**：内置多种终端 CLI 与桌面客户端预设，支持在设置中启用/禁用、调整排序、覆盖路径、追加参数及配置常用模型，也可通过 `custom-targets.json` 扩展自定义目标。
-- **拖放上下文与 `/` 快捷模板**：支持将文件或文件夹直接拖放到发射框追加上下文；输入 `/` 自动弹出命令联想，支持 `{{files}}`、`{{cwd}}`、`{{input}}` 占位符，内置 6 个模板：`/resize`、`/convert`、`/rename`、`/compress` 处理日常文件杂活，`/script` 写一个可反复使用的脚本，`/explain` 解释脚本或配置文件的用途并支持增删改排与恢复默认。
+- **拖放上下文、剪贴板截图与 `/` 快捷模板**：支持直接拖放文件或文件夹追加上下文，图片附件悬停可预览缩略图；刚复制的**剪贴板新截图**会在呼出发射框时自动显示为待确认胶囊（支持悬停预览、点击附加或按时间窗自动附加），粘贴超长文本自动折叠为胶囊；输入 `/` 自动弹出命令联想，支持 `{{files}}`、`{{cwd}}`、`{{input}}` 占位符，内置 6 个模板（`/resize`、`/convert`、`/rename`、`/compress`、`/script`、`/explain`）并支持自定义管理。
 - **多模式与模型切换**：支持针对 CLI 切换交互 / 单次执行模式（如 `Interactive`、`Print`、`TUI`、`Mini`、`Run`、`Exec`），支持从本地服务或 CLI 同步可用模型列表（OpenCode、Pi、OMP、Antigravity、Codex、Devin、Droid、Grok Build），并为 Claude Code 提供官方常用模型别名预设选择。
-- **单次模式内联回显**：`Print`、`Run`、`Exec` 等单次 CLI 模式默认在发射框内直接运行并实时回显结果，自动按 Markdown 渲染（支持标题、列表、表格与可一键复制的代码块卡片），结果中提到的工作目录内文件路径可直接点击打开，无需额外弹出终端窗口；完成后可一键复制结果、附带上下文继续追问，或随时改在终端中运行（可在设置中关闭）。
+- **单次模式内联回显与多轮追问**：`Print`、`Run`、`Exec` 等单次 CLI 模式默认在发射框内直接运行并实时回显结果，自动按 Markdown 渲染（支持标题、列表、表格与可一键复制的代码块卡片），结果中提到的工作目录内文件路径可直接点击打开，无需额外弹出终端窗口；完成后可一键复制结果、**连续附带上下文多轮追问**，或随时改在终端中运行（可在设置中关闭）。
+- **Prompt 历史与默认指令**：发射框支持 `↑` / `↓` 回溯历史输入与快速展开最近记录，启动失败自动保留原草稿；设置页提供独立「历史记录」视图（支持搜索、按目录/Agent 筛选、重发、重新编辑与存为模板），并可在「输入与提示词」中配置自动追加的默认指令。
 - **多终端支持**：支持 **常规终端**（Windows Terminal、WezTerm、Alacritty、Tabby、系统控制台 `conhost`，均支持自定义程序路径）与 **智能体终端**（Herdr 支持同目录新标签 / 新建 Space 策略，以及 Kero、Tern）；支持 Windows Terminal 窗口策略（`new-tab`、`new-window`、`split-pane`）及非交互任务结束后的终端保留策略（始终保留 / 仅出错时保留 / 自动关闭）。
 - **外观、语言与弹出位置**：内置深色 / 浅色双套视觉主题（支持跟随 Windows 深浅色切换）、90%–150% 全局界面缩放、简体中文与英文界面（默认跟随系统），右键与快速启动可分别设置 4 种发射框弹出位置（当前屏幕居中、鼠标上方、鼠标下方、主屏幕居中）以及关闭失焦自动隐藏。
-- **诊断与更新**：支持查看日志目录、一键复制脱敏诊断信息、一键恢复默认设置；可自动检查 GitHub Release 新版本，在应用内下载、校验并安装，安装完成后自动重新启动。
+- **首次引导、环境体检与自动更新**：首次启动提供 3 步引导并自动扫描本机已安装的 Agent、终端与集成状态，设置页随时支持「本机环境体检」、右键注册一键修复与重启资源管理器、查看日志目录与一键复制脱敏诊断信息；支持自动检查 GitHub Release 新版本，在应用内校验并静默安装重启。
 
 ![在发射框中输入 / 选择模板，例如 /resize、/rename](assets/readme/templates-zh.png)
 
@@ -83,7 +84,7 @@
 | `Ctrl + Enter` | 直接打开 Agent（附带上下文复制到剪贴板或预填） |
 | `Shift + Enter` | 输入框内换行 |
 | `Tab` / `Shift + Tab` | 切换 Agent（模板弹层打开时 `Enter` / `Tab` 选中当前模板） |
-| `↑` / `↓` | 在 `/` 模板联想列表中上下选择 |
+| `↑` / `↓` | 在 `/` 模板联想列表中上下选择；未展开模板时回溯最近 Prompt 历史 |
 | `Alt + L` | 切换当前 CLI 的启动模式 |
 | `Alt + M` | 切换常用模型 |
 | `Ctrl + Shift + C` | 复制当前内联回显结果 |
@@ -111,9 +112,12 @@
 
 ### 直接安装（推荐）
 
-前往 [GitHub Releases](https://github.com/Theochenxiyuan/AgentHere/releases) 下载最新的 `AgentHere-Setup-<version>-win-x64.exe` 安装向导并运行。安装程序会自动导入包签名证书并注册文件资源管理器右键菜单。
+前往 [GitHub Releases](https://github.com/Theochenxiyuan/AgentHere/releases) 下载最新的 `AgentHere-Setup-<version>-win-x64.exe` 安装向导并运行。安装程序会自动导入包签名证书并注册文件资源管理器右键菜单；首次启动时会出现 3 步引导并扫描本机已安装的 Agent 与终端，开箱即可启用。
 
-从 1.1.0 起支持应用内更新：设置页 **通用设置 → 关于与重置** 或托盘菜单出现新版本时，可直接「下载并安装」。安装包会先核对 Release 中 `SHA256SUMS.txt` 的校验值和签名证书指纹，校验不通过时改为在浏览器中下载。1.0.x 需要手动下载安装一次 1.1.0。
+> [!NOTE]
+> **关于 Windows SmartScreen 与管理员权限提示**：为了在 Windows 11 上接入原生一级右键菜单，安装程序需要管理员权限将 Sparse Package 的开源自签名证书导入本机并注册壳层扩展。由于未使用商业 EV 代码签名证书，首次运行安装包时 Windows SmartScreen 可能会提示「Windows 已保护你的电脑」，点击 **更多信息 → 仍要运行** 即可继续。所有正式安装包均由公开的 [GitHub Actions 工作流](.github/workflows/release.yml) 自动构建，并在 Release 中附带 `SHA256SUMS.txt` 供核对校验。
+
+从 1.1.0 起支持应用内更新：设置页 **关于 → 关于与重置** 或托盘菜单出现新版本时，可直接「下载并安装」。安装包会先核对 Release 中 `SHA256SUMS.txt` 的校验值和签名证书指纹，校验不通过时改为在浏览器中下载。1.0.x 需要手动下载安装一次 1.1.0。
 
 ### 从源码构建与开发
 
@@ -136,7 +140,7 @@ powershell -ExecutionPolicy Bypass -File .\scripts\install-explorer-integration.
 该脚本会自动构建（可通过 `-NoBuild` 跳过）、将产物整理到 `artifacts\explorer-integration\Release`，并注册 Sparse Package（`Package.appxmanifest`）。
 
 > [!NOTE]
-> 如果注册后右键菜单没有立即出现，可在设置页 **通用设置 → 右键菜单集成** 中点击 **重启资源管理器**，或手动重启 `explorer.exe` / 注销重登。
+> 如果注册后右键菜单没有立即出现，可在设置页 **通用 → 资源管理器右键菜单** 中点击 **重启资源管理器**，或手动重启 `explorer.exe` / 注销重登。
 
 #### 3. 仅修改 .NET / UI 时的快速热更新
 
@@ -230,12 +234,16 @@ explorer-ai-launcher/
 - **日志与本地状态目录**：`%LOCALAPPDATA%\AgentHere\`
   - `logs\`：运行与异常日志
   - `settings-window-state.json`：设置窗口尺寸与位置状态
+  - `recent-directories.json`：最近使用的工作目录列表
+  - `prompt-history.json`：最近 Prompt 历史记录
   - `update-state.json`：上次检查更新的时间与已跳过的版本
+  - `onboarding-state.json`：首次启动引导完成状态
+- **剪贴板粘贴图片与超长文本**：默认保存在 `<当前工作目录>\.agenthere\images\` 与 `<当前工作目录>\.agenthere\texts\`（隐藏目录并自带 `.gitignore`；也可在设置中改为 `%TEMP%\AgentHere\`，超过 7 天自动清理）
 - **临时启动载荷**：`%TEMP%\AgentHere\payloads\`
 - **更新安装包下载目录**：`%TEMP%\AgentHere\updates\`
 
 > [!TIP]
-> 手动编辑 `%APPDATA%\AgentHere\` 下的 JSON 文件后，可在设置页 **通用设置 → 配置文件** 中点击 **从磁盘重读** 立即生效。
+> 手动编辑 `%APPDATA%\AgentHere\` 下的 JSON 文件后，可在设置页 **关于 → 数据与诊断** 中点击 **从磁盘重读** 立即生效。
 
 ---
 
