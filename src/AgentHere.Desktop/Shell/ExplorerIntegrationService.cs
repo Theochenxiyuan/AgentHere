@@ -301,6 +301,11 @@ internal static partial class ExplorerIntegrationService
                         return inPlaceResult with { AppliedMode = ExplorerIntegrationMode.SparsePackage };
                     }
 
+                    if (string.Equals(inPlaceResult.ErrorCode, "timeout", StringComparison.Ordinal))
+                    {
+                        return inPlaceResult;
+                    }
+
                     if (string.Equals(inPlaceResult.ErrorCode, "dev-mode-required", StringComparison.Ordinal))
                     {
                         if (allowClassicFallback && canRegisterClassic)
@@ -683,6 +688,7 @@ internal static partial class ExplorerIntegrationService
         bool hasMsix,
         IProgress<ExplorerIntegrationProgress>? progress)
     {
+        var baseline = SnapshotPackageAt(currentDir);
         var operation = hasMsix
             ? manager.AddPackageByUriAsync(
                 new Uri(msixPath),
@@ -698,47 +704,42 @@ internal static partial class ExplorerIntegrationService
                 new RegisterPackageOptions
                 {
                     ExternalLocationUri = new Uri(currentDir),
+                    // Loose-manifest registration is rejected ("manifest not in package root") without this.
+                    DeveloperMode = true,
                     ForceUpdateFromAnyVersion = true,
                     ForceAppShutdown = false,
                     ForceTargetAppShutdown = false,
                 });
 
-        if (progress is not null)
+        var outcome = await PackageDeploymentAwaiter.WaitAsync(
+            operation,
+            hasMsix ? "add-package" : "register-manifest",
+            isApplied: () => SnapshotPackageAt(currentDir) is { } current && current != baseline,
+            progress);
+
+        if (outcome.WaitOutcome == DeploymentWaitOutcome.TimedOut && SnapshotPackageAt(currentDir) is not null)
         {
-            var lastReported = -1;
-            operation.Progress = (_, info) =>
-            {
-                var percent = Math.Clamp((int)info.percentage, 0, 100);
-                if (percent != lastReported)
-                {
-                    lastReported = percent;
-                    progress.Report(new ExplorerIntegrationProgress(percent));
-                }
-            };
+            progress?.Report(new ExplorerIntegrationProgress(100));
+            return new ExplorerIntegrationRepairResult(true, null, null);
         }
 
-        var deployResult = await operation.AsTask();
-        if (deployResult.ExtendedErrorCode is not null &&
-            deployResult.ExtendedErrorCode.HResult != 0)
+        if (outcome.Succeeded)
         {
-            var hr = deployResult.ExtendedErrorCode.HResult;
-            if (hr is HResultDevModeRequired or HResultSideloadBlocked or HResultPolicyBlocked)
-            {
-                return new ExplorerIntegrationRepairResult(
-                    Success: false,
-                    ErrorCode: "dev-mode-required",
-                    ErrorDetail: null);
-            }
+            return new ExplorerIntegrationRepairResult(true, null, null);
+        }
 
+        if (outcome.HResult is HResultDevModeRequired or HResultSideloadBlocked or HResultPolicyBlocked)
+        {
             return new ExplorerIntegrationRepairResult(
                 Success: false,
-                ErrorCode: "register-failed",
-                ErrorDetail: string.IsNullOrWhiteSpace(deployResult.ErrorText)
-                    ? deployResult.ExtendedErrorCode.Message
-                    : deployResult.ErrorText);
+                ErrorCode: "dev-mode-required",
+                ErrorDetail: null);
         }
 
-        return new ExplorerIntegrationRepairResult(true, null, null);
+        return new ExplorerIntegrationRepairResult(
+            Success: false,
+            ErrorCode: outcome.WaitOutcome == DeploymentWaitOutcome.TimedOut ? "timeout" : "register-failed",
+            ErrorDetail: DeploymentErrorFormatter.Describe(outcome.HResult, outcome.ErrorText));
     }
 
     private static async Task<ExplorerIntegrationRepairResult?> RemoveExistingPackagesAsync(
@@ -747,20 +748,68 @@ internal static partial class ExplorerIntegrationService
     {
         foreach (var pkg in existing)
         {
-            var removeResult = await manager.RemovePackageAsync(pkg.Id.FullName).AsTask();
-            if (removeResult.ExtendedErrorCode is not null &&
-                removeResult.ExtendedErrorCode.HResult != 0)
+            var fullName = pkg.Id.FullName;
+            var outcome = await PackageDeploymentAwaiter.WaitAsync(
+                manager.RemovePackageAsync(fullName),
+                "remove-package",
+                isApplied: () => !IsPackageInstalled(fullName));
+            if (!outcome.Succeeded && IsPackageInstalled(fullName))
             {
                 return new ExplorerIntegrationRepairResult(
                     Success: false,
-                    ErrorCode: "remove-failed",
-                    ErrorDetail: string.IsNullOrWhiteSpace(removeResult.ErrorText)
-                        ? removeResult.ExtendedErrorCode.Message
-                        : removeResult.ErrorText);
+                    ErrorCode: outcome.WaitOutcome == DeploymentWaitOutcome.TimedOut ? "timeout" : "remove-failed",
+                    ErrorDetail: DeploymentErrorFormatter.Describe(outcome.HResult, outcome.ErrorText));
             }
         }
 
         return null;
+    }
+
+    private sealed record PackageSnapshot(string FullName, DateTimeOffset InstalledDate);
+
+    private static PackageSnapshot? SnapshotPackageAt(string directory)
+    {
+        try
+        {
+            var manager = new PackageManager();
+            foreach (var package in manager.FindPackagesForUser(string.Empty))
+            {
+                if (!PackageNames.Contains(package.Id.Name, StringComparer.OrdinalIgnoreCase))
+                {
+                    continue;
+                }
+
+                var location = TryGetPackageLocation(package);
+                if (string.IsNullOrWhiteSpace(location) ||
+                    !PathsMatch(location, directory) ||
+                    !package.Status.VerifyIsOK())
+                {
+                    continue;
+                }
+
+                return new PackageSnapshot(package.Id.FullName, package.InstalledDate);
+            }
+        }
+        catch (Exception)
+        {
+        }
+
+        return null;
+    }
+
+    private static bool IsPackageInstalled(string packageFullName)
+    {
+        try
+        {
+            return new PackageManager()
+                .FindPackagesForUser(string.Empty)
+                .Any(p => string.Equals(p.Id.FullName, packageFullName, StringComparison.OrdinalIgnoreCase));
+        }
+        catch (Exception)
+        {
+            // Unknown state: report "still installed" so callers keep the stricter path.
+            return true;
+        }
     }
 
     private static string BuildDetachedRepairScript(
@@ -816,6 +865,8 @@ internal static partial class ExplorerIntegrationService
         sb.AppendLine("    $msg = $_.Exception.Message");
         sb.AppendLine("    if ([string]::IsNullOrWhiteSpace($msg)) { $msg = $_.ToString() }");
         sb.AppendLine("    $msg = ($msg -replace \"[\\r\\n]+\", ' ').Trim()");
+        sb.AppendLine("    $code = '0x{0:X8}' -f $_.Exception.HResult");
+        sb.AppendLine("    if ($msg -notmatch [regex]::Escape($code)) { $msg = (\"$msg ($code)\").Trim() }");
         sb.AppendLine("    if ($msg -match '0x80073CFF|0x80073D10|0x80073CFD') {");
         sb.AppendLine("        Set-Content -LiteralPath $resultPath -Value 'dev-mode-required' -Encoding UTF8");
         sb.AppendLine("    } else {");

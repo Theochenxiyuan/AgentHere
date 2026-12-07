@@ -25,7 +25,7 @@ It is built for handing quick file chores to an agent that works through the com
 
 ---
 
-## Built-in Agents
+## Supported Agents & Terminals
 
 ### Terminal CLIs (launched through a standard terminal + `AgentHere.Shim`, or an agentic terminal)
 
@@ -49,6 +49,17 @@ It is built for handing quick file chores to an agent that works through the com
 | **OpenChamber** | `openchamber://` / `OpenChamber.exe` | Sent directly to a session through the API |
 | **ChatGPT (Codex)** | `codex://` / `ChatGPT.exe` | Opened by deep link with the prompt prefilled (not sent automatically) |
 | **Claude Desktop** | `claude://` / `claude-desktop.exe` | Opened by deep link with the prompt prefilled (not sent automatically) |
+
+### Terminals
+
+- **Standard terminals** (each supports a custom executable path in Settings):
+  - **Windows Terminal** (`wt.exe`): supports `New tab`, `New window`, and `Split pane` window policies
+  - **WezTerm**, **Alacritty**, **Tabby**
+  - **System console** (`conhost`)
+- **Agentic terminals** (each supports a custom executable path in Settings):
+  - **Herdr** (`herdr-app.exe`): supports `Reuse space tab` (new tab in a matching folder space) and `New space`
+  - **Kero** (`Kero.exe` / `kero.exe`)
+  - **Tern** (`tern.exe`)
 
 ---
 

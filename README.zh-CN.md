@@ -25,7 +25,7 @@
 
 ---
 
-## 内置支持的 Agent
+## 支持的 Agent 与终端
 
 ### 终端 CLI（通过常规终端 + `AgentHere.Shim` 或智能体终端启动）
 
@@ -49,6 +49,17 @@
 | **OpenChamber** | `openchamber://` / `OpenChamber.exe` | API 会话直发 |
 | **ChatGPT (Codex)** | `codex://` / `ChatGPT.exe` | DeepLink 打开并预填内容（不自动发送） |
 | **Claude Desktop** | `claude://` / `claude-desktop.exe` | DeepLink 打开并预填内容（不自动发送） |
+
+### 终端
+
+- **常规终端**（均可在设置中自定义程序路径）：
+  - **Windows Terminal**（`wt.exe`）：支持 `新标签页`、`新窗口`、`分屏窗格` 窗口策略
+  - **WezTerm**、**Alacritty**、**Tabby**
+  - **系统控制台**（`conhost`）
+- **智能体终端**（均可在设置中自定义程序路径）：
+  - **Herdr**（`herdr-app.exe`）：支持 `同目录 Space 新建标签页` 与 `新建 Space` 策略
+  - **Kero**（`Kero.exe` / `kero.exe`）
+  - **Tern**（`tern.exe`）
 
 ---
 

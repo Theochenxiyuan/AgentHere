@@ -100,12 +100,23 @@ public partial class GeneralPage : System.Windows.Controls.UserControl
         {
             _host.ShowStatus(Loc.Get("Str_Settings_Status_ExplorerIntegrationMissingFiles"), isError: true);
         }
+        else if (result.ErrorCode == "timeout")
+        {
+            _host.ShowStatus(Loc.Get("Str_Settings_Status_ExplorerIntegrationTimeout"), isError: true);
+        }
         else
         {
-            _host.ShowStatus(
-                Loc.Format("Str_Settings_Status_ExplorerIntegrationRepairFailed", result.ErrorDetail ?? string.Empty),
-                isError: true);
+            ShowRepairFailedStatus(result.ErrorDetail);
         }
+    }
+
+    private void ShowRepairFailedStatus(string? detail)
+    {
+        _host?.ShowStatus(
+            string.IsNullOrWhiteSpace(detail)
+                ? Loc.Get("Str_Settings_Status_ExplorerIntegrationRepairFailedUnknown")
+                : Loc.Format("Str_Settings_Status_ExplorerIntegrationRepairFailed", detail),
+            isError: true);
     }
 
     private void OnLanguageSelectionChanged(object sender, SelectionChangedEventArgs e)
@@ -305,9 +316,7 @@ public partial class GeneralPage : System.Windows.Controls.UserControl
                 }
 
                 RefreshExplorerIntegrationStatus();
-                _host.ShowStatus(
-                    Loc.Format("Str_Settings_Status_ExplorerIntegrationRepairFailed", launchError ?? string.Empty),
-                    isError: true);
+                ShowRepairFailedStatus(launchError);
                 return;
             }
 

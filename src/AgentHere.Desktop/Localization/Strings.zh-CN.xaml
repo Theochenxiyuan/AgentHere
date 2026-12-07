@@ -487,6 +487,8 @@
     <sys:String x:Key="Str_Settings_Status_ExplorerIntegrationRestarting">正在重启应用以完成重新注册…</sys:String>
     <sys:String x:Key="Str_Settings_Status_ExplorerIntegrationRepaired">✓ 右键菜单已注册；如未立即显示，可点击“重启资源管理器”</sys:String>
     <sys:String x:Key="Str_Settings_Status_ExplorerIntegrationRepairFailed">注册失败：{0}</sys:String>
+    <sys:String x:Key="Str_Settings_Status_ExplorerIntegrationRepairFailedUnknown">注册失败，请稍后重试。</sys:String>
+    <sys:String x:Key="Str_Settings_Status_ExplorerIntegrationTimeout">注册超时，请点击“重新检测”查看当前状态。</sys:String>
     <sys:String x:Key="Str_Settings_Status_ExplorerIntegrationDevMode">需要开启 Windows“开发者模式”或允许旁加载应用；也可以切换为“传统右键菜单”。</sys:String>
     <sys:String x:Key="Str_Settings_Status_ExplorerIntegrationMissingFiles">当前目录缺少右键菜单注册组件。</sys:String>
     <sys:String x:Key="Str_Settings_Status_ExplorerRestarting">正在重启文件资源管理器…</sys:String>

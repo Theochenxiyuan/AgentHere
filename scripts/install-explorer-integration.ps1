@@ -97,6 +97,8 @@ Copy-Item -Path (Join-Path $desktopOutput '*') -Destination $stagingDirectory -R
 Copy-Item -LiteralPath (Join-Path $nativeOutput 'AgentHere.ExplorerCommand.dll') -Destination $stagingDirectory -Force
 Copy-Item -LiteralPath (Join-Path $nativeOutput 'AgentHere.ico') -Destination $stagingDirectory -Force
 Copy-Item -LiteralPath $manifestSource -Destination (Join-Path $stagingDirectory 'AppxManifest.xml') -Force
+# Marks this folder as a development deployment; ExplorerCommand.dll appends " (Dev)" to the menu title.
+Set-Content -LiteralPath (Join-Path $stagingDirectory 'AgentHere.dev') -Value 'development' -Encoding ASCII
 
 $assetDirectory = Join-Path $stagingDirectory 'Assets'
 New-Item -ItemType Directory -Path $assetDirectory -Force | Out-Null

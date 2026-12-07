@@ -10,6 +10,7 @@
 #include <memory>
 #include <new>
 #include <string>
+#include <utility>
 
 namespace
 {
@@ -17,6 +18,8 @@ constexpr wchar_t DefaultMenuTitle[] = L"Ask Agent Here";
 constexpr wchar_t SettingsRegistrySubKey[] = L"Software\\AgentHere";
 constexpr wchar_t ContextMenuTitleValueName[] = L"ContextMenuTitle";
 constexpr size_t MaxContextMenuTitleLength = 64;
+constexpr wchar_t DevelopmentMarkerFileName[] = L"AgentHere.dev";
+constexpr wchar_t DevelopmentTitleSuffix[] = L" (Dev)";
 
 std::wstring LoadCustomMenuTitle()
 {
@@ -66,6 +69,53 @@ std::wstring LoadCustomMenuTitle()
     }
 
     return value.empty() ? DefaultMenuTitle : value;
+}
+
+HRESULT GetModuleDirectory(std::wstring& directory)
+{
+    constexpr DWORD pathCapacity = 32768;
+    std::wstring path(pathCapacity, L'\0');
+    const DWORD pathLength = GetModuleFileNameW(ModuleHandle(), path.data(), pathCapacity);
+    if (pathLength == 0)
+    {
+        return HRESULT_FROM_WIN32(GetLastError());
+    }
+
+    if (pathLength >= pathCapacity)
+    {
+        return HRESULT_FROM_WIN32(ERROR_INSUFFICIENT_BUFFER);
+    }
+
+    path.resize(pathLength);
+    const size_t separator = path.find_last_of(L"\\/");
+    if (separator == std::wstring::npos)
+    {
+        return E_UNEXPECTED;
+    }
+
+    path.resize(separator + 1);
+    directory = std::move(path);
+    return S_OK;
+}
+
+bool IsExistingFile(const std::wstring& path)
+{
+    const DWORD attributes = GetFileAttributesW(path.c_str());
+    return attributes != INVALID_FILE_ATTRIBUTES && (attributes & FILE_ATTRIBUTE_DIRECTORY) == 0;
+}
+
+// Development and release installs share the package identity, CLSID, and title setting, so the
+// suffix is decided from the DLL's own folder rather than stored anywhere shared.
+bool IsDevelopmentDeployment()
+{
+    std::wstring markerPath;
+    if (FAILED(GetModuleDirectory(markerPath)))
+    {
+        return false;
+    }
+
+    markerPath.append(DevelopmentMarkerFileName);
+    return IsExistingFile(markerPath);
 }
 
 class ExplorerCommand final : public IExplorerCommand, public IObjectWithSite, public IInitializeCommand
@@ -131,8 +181,13 @@ public:
             return E_POINTER;
         }
 
-        const std::wstring customTitle = LoadCustomMenuTitle();
-        return SHStrDupW(customTitle.c_str(), title);
+        std::wstring menuTitle = LoadCustomMenuTitle();
+        if (IsDevelopmentDeployment())
+        {
+            menuTitle.append(DevelopmentTitleSuffix);
+        }
+
+        return SHStrDupW(menuTitle.c_str(), title);
     }
 
     IFACEMETHODIMP GetIcon(IShellItemArray*, PWSTR* icon) override
@@ -143,33 +198,15 @@ public:
         }
 
         *icon = nullptr;
-        constexpr DWORD pathCapacity = 32768;
-        std::wstring iconPath(pathCapacity, L'\0');
-        const DWORD pathLength = GetModuleFileNameW(
-            ModuleHandle(),
-            iconPath.data(),
-            pathCapacity);
-        if (pathLength == 0)
+        std::wstring iconPath;
+        const HRESULT hr = GetModuleDirectory(iconPath);
+        if (FAILED(hr))
         {
-            return HRESULT_FROM_WIN32(GetLastError());
+            return hr;
         }
 
-        if (pathLength >= pathCapacity)
-        {
-            return HRESULT_FROM_WIN32(ERROR_INSUFFICIENT_BUFFER);
-        }
-
-        iconPath.resize(pathLength);
-        const size_t separator = iconPath.find_last_of(L"\\/");
-        if (separator == std::wstring::npos)
-        {
-            return E_UNEXPECTED;
-        }
-
-        iconPath.resize(separator + 1);
         iconPath.append(L"AgentHere.ico");
-        const DWORD attributes = GetFileAttributesW(iconPath.c_str());
-        if (attributes == INVALID_FILE_ATTRIBUTES || (attributes & FILE_ATTRIBUTE_DIRECTORY) != 0)
+        if (!IsExistingFile(iconPath))
         {
             return HRESULT_FROM_WIN32(ERROR_FILE_NOT_FOUND);
         }

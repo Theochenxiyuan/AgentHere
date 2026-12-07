@@ -487,6 +487,8 @@
     <sys:String x:Key="Str_Settings_Status_ExplorerIntegrationRestarting">Restarting app to finish registration…</sys:String>
     <sys:String x:Key="Str_Settings_Status_ExplorerIntegrationRepaired">✓ Context menu registered. Restart File Explorer if it does not appear immediately.</sys:String>
     <sys:String x:Key="Str_Settings_Status_ExplorerIntegrationRepairFailed">Registration failed: {0}</sys:String>
+    <sys:String x:Key="Str_Settings_Status_ExplorerIntegrationRepairFailedUnknown">Registration failed. Please try again.</sys:String>
+    <sys:String x:Key="Str_Settings_Status_ExplorerIntegrationTimeout">Registration timed out. Click “Recheck” to see the current status.</sys:String>
     <sys:String x:Key="Str_Settings_Status_ExplorerIntegrationDevMode">Enable Windows Developer Mode or app sideloading in Settings, or switch to the classic menu.</sys:String>
     <sys:String x:Key="Str_Settings_Status_ExplorerIntegrationMissingFiles">Context menu registration files are missing in the current folder.</sys:String>
     <sys:String x:Key="Str_Settings_Status_ExplorerRestarting">Restarting File Explorer…</sys:String>
