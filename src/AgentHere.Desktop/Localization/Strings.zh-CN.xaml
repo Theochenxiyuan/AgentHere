@@ -27,6 +27,9 @@
     <sys:String x:Key="Str_Launcher_DropFilesHint">松开以添加文件或文件夹</sys:String>
     <sys:String x:Key="Str_Launcher_SelectionTruncated">选中项过多，已载入前 {0} 项（共 {1} 项）。</sys:String>
     <sys:String x:Key="Str_Launcher_PastedImageCapsuleLabel">图片 {0}</sys:String>
+    <sys:String x:Key="Str_Launcher_PendingImageCapsuleLabel">剪贴板图片</sys:String>
+    <sys:String x:Key="Str_Launcher_PendingImageToolTip">{0}×{1} · 点击附加</sys:String>
+    <sys:String x:Key="Str_Launcher_DismissPendingImageToolTip">忽略</sys:String>
     <sys:String x:Key="Str_Launcher_PasteImageFailed">无法读取剪贴板中的图片。</sys:String>
     <sys:String x:Key="Str_Launcher_SavePasteFailed">无法保存粘贴的内容：{0}</sys:String>
     <sys:String x:Key="Str_Launcher_PastedTextCapsuleLabel">文本 {0} · {1} 行</sys:String>
@@ -238,6 +241,16 @@
     <sys:String x:Key="Str_Settings_Launcher_PastedImageLocation_Desc">图片和超长文本会保存为文件。工作目录下的 .agenthere 文件夹会被 git 自动忽略。</sys:String>
     <sys:String x:Key="Str_Settings_Launcher_PastedImageLocation_Workspace">工作目录</sys:String>
     <sys:String x:Key="Str_Settings_Launcher_PastedImageLocation_Temp">临时文件夹</sys:String>
+    <sys:String x:Key="Str_Settings_Launcher_ClipboardImageHint_Title">提示剪贴板新截图</sys:String>
+    <sys:String x:Key="Str_Settings_Launcher_ClipboardImageHint_Desc">呼出发射框时，刚复制的图片显示为待确认胶囊，点击即可附加。</sys:String>
+    <sys:String x:Key="Str_Settings_Launcher_ClipboardImageAutoAttach_Title">自动附加</sys:String>
+    <sys:String x:Key="Str_Settings_Launcher_ClipboardImageAutoAttach_Desc">在所选时间内复制的图片直接附加，无需确认。</sys:String>
+    <sys:String x:Key="Str_Settings_Launcher_ClipboardImageAutoAttach_Never">从不</sys:String>
+    <sys:String x:Key="Str_Settings_Launcher_ClipboardImageAutoAttach_15">15 秒内</sys:String>
+    <sys:String x:Key="Str_Settings_Launcher_ClipboardImageAutoAttach_30">30 秒内</sys:String>
+    <sys:String x:Key="Str_Settings_Launcher_ClipboardImageAutoAttach_60">60 秒内</sys:String>
+    <sys:String x:Key="Str_Settings_Launcher_ClipboardImageWhileOpen_Title">发射框打开时也提示</sys:String>
+    <sys:String x:Key="Str_Settings_Launcher_ClipboardImageWhileOpen_Desc">发射框打开期间复制的图片也显示为待确认胶囊，不会自动附加。</sys:String>
     <sys:String x:Key="Str_Settings_Launcher_Section_DefaultPrompt">默认提示词</sys:String>
     <sys:String x:Key="Str_Settings_Launcher_DefaultPrompt_Title">自定义默认提示词</sys:String>
     <sys:String x:Key="Str_Settings_Launcher_DefaultPrompt_Desc">发送非空任务时自动附带在提示词末尾；留空则不附带，也不会写入历史记录。</sys:String>

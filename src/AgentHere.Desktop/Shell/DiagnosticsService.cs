@@ -121,6 +121,9 @@ internal static class DiagnosticsReportService
         sb.AppendLine($"HideOnDeactivate: {config.Settings.HideOnDeactivate}");
         sb.AppendLine($"PastedImageLocation: {PastedImageLocations.Normalize(config.Settings.PastedImageLocation)}");
         sb.AppendLine($"CollapseLongPastedText: {config.Settings.CollapseLongPastedText}");
+        sb.AppendLine($"ClipboardImageHintEnabled: {config.Settings.ClipboardImageHintEnabled}");
+        sb.AppendLine($"ClipboardImageAutoAttachSeconds: {ClipboardImageAutoAttachWindows.Normalize(config.Settings.ClipboardImageAutoAttachSeconds)}");
+        sb.AppendLine($"ClipboardImageHintWhileOpen: {config.Settings.ClipboardImageHintWhileOpen}");
         sb.AppendLine($"InlinePrintOutputEnabled: {config.Settings.InlinePrintOutputEnabled}");
         sb.AppendLine($"ShowTrayIcon: {config.Settings.ShowTrayIcon}");
         sb.AppendLine($"AutoStart: {config.Settings.AutoStart}");

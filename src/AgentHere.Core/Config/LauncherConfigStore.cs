@@ -331,6 +331,7 @@ public sealed class LauncherConfigStore
                 GlobalHotkeyGesture = GlobalHotkeySpec.NormalizeGesture(parsed.GlobalHotkeyGesture),
                 QuickLaunchDefaultDirectory = AppSettings.NormalizeOptionalDirectory(parsed.QuickLaunchDefaultDirectory),
                 DefaultPromptInstructions = AppSettings.NormalizeDefaultPromptInstructions(parsed.DefaultPromptInstructions),
+                ClipboardImageAutoAttachSeconds = ClipboardImageAutoAttachWindows.Normalize(parsed.ClipboardImageAutoAttachSeconds),
                 PromptHistoryRetention = PromptHistoryRetentionModes.Normalize(
                     parsed.PromptHistoryRetention
                     ?? (parsed.PromptHistoryEnabled == false

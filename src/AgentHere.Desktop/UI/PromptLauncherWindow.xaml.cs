@@ -68,7 +68,8 @@ public partial class PromptLauncherWindow : Window
         Action onOpenSettings,
         Action onOpenHistory,
         Action onExitApp,
-        Func<TargetProfile, InvocationPayload, bool, IProgress<InlinePrintSnapshot>, InlineRunControl, Task<InlinePrintResult>>? onRunInline = null)
+        Func<TargetProfile, InvocationPayload, bool, IProgress<InlinePrintSnapshot>, InlineRunControl, Task<InlinePrintResult>>? onRunInline = null,
+        ClipboardImageMonitor? clipboardImageMonitor = null)
     {
         _themeManager = themeManager;
         _languageManager = languageManager;
@@ -82,6 +83,7 @@ public partial class PromptLauncherWindow : Window
         _onOpenHistory = onOpenHistory;
         _onExitApp = onExitApp;
         _onRunInline = onRunInline;
+        _clipboardImageMonitor = clipboardImageMonitor;
 
         InitializeComponent();
         Icon = AppIconFactory.CreateWpfIcon(32);
@@ -103,6 +105,7 @@ public partial class PromptLauncherWindow : Window
         CapsulesBar.CapsulesChanged += BottomBar.UpdateActionButtons;
         CapsulesBar.FocusPromptRequested += FocusPromptInput;
         InitializePasteHandling();
+        InitializeClipboardImageOffers();
         InitializeSizing();
 
         TemplateSuggestions.TemplateSelected += ApplyTemplate;
@@ -255,11 +258,14 @@ public partial class PromptLauncherWindow : Window
         {
             HideStatusBanner();
         }
+
+        SyncPendingClipboardImageWithSettings();
     }
 
     internal void UpdateRuntimeSettings(AppSettings settings)
     {
         _settings = settings;
+        SyncPendingClipboardImageWithSettings();
     }
 
     public void ShowForActivation(ExplorerActivationRequest request)
@@ -373,6 +379,7 @@ public partial class PromptLauncherWindow : Window
         CloseAllPopups();
         TemplateSuggestions.Close();
         HideStatusBanner();
+        OfferClipboardImageOnShow();
         BottomBar.UpdateActionButtons();
         UpdateLayout();
     }

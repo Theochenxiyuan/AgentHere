@@ -14,18 +14,21 @@ internal sealed class QuickLaunchCoordinator : IDisposable
     private readonly Func<LauncherConfigSnapshot?> _getConfig;
     private readonly Action<string?> _updateTrayHotkeyHint;
     private readonly GlobalHotkeyManager _globalHotkeyManager;
+    private readonly ClipboardImageMonitor? _clipboardImageMonitor;
     private long _quickLaunchSequence;
 
     public QuickLaunchCoordinator(
         PromptLauncherWindow launcherWindow,
         Dispatcher dispatcher,
         Func<LauncherConfigSnapshot?> getConfig,
-        Action<string?> updateTrayHotkeyHint)
+        Action<string?> updateTrayHotkeyHint,
+        ClipboardImageMonitor? clipboardImageMonitor = null)
     {
         _launcherWindow = launcherWindow;
         _dispatcher = dispatcher;
         _getConfig = getConfig;
         _updateTrayHotkeyHint = updateTrayHotkeyHint;
+        _clipboardImageMonitor = clipboardImageMonitor;
         _globalHotkeyManager = new GlobalHotkeyManager();
         _globalHotkeyManager.HotkeyPressed += () => _ = HandleGlobalHotkeyPressedAsync();
     }
@@ -153,10 +156,15 @@ internal sealed class QuickLaunchCoordinator : IDisposable
 
             if ((_getConfig() ?? config).Settings.AllowClipboardFallbackOnHotkey)
             {
-                var rawFallback = await SelectedTextCaptureService.TryReadSelectionViaClipboardFallbackAsync(
-                    foregroundSnapshot,
-                    _dispatcher,
-                    cts.Token);
+                string? rawFallback;
+                using (_clipboardImageMonitor?.SuppressExternalChanges())
+                {
+                    rawFallback = await SelectedTextCaptureService.TryReadSelectionViaClipboardFallbackAsync(
+                        foregroundSnapshot,
+                        _dispatcher,
+                        cts.Token);
+                }
+
                 var capturedFallback = SelectionCapturePolicy.NormalizeAndClamp(rawFallback);
                 TriggerQuickLaunch(capturedExplorerDir, capturedFallback, sessionId);
                 return;

@@ -27,6 +27,9 @@
     <sys:String x:Key="Str_Launcher_DropFilesHint">Drop files or folders to add</sys:String>
     <sys:String x:Key="Str_Launcher_SelectionTruncated">Too many items selected; loaded the first {0} of {1} items.</sys:String>
     <sys:String x:Key="Str_Launcher_PastedImageCapsuleLabel">Image {0}</sys:String>
+    <sys:String x:Key="Str_Launcher_PendingImageCapsuleLabel">Clipboard image</sys:String>
+    <sys:String x:Key="Str_Launcher_PendingImageToolTip">{0}×{1} · Click to attach</sys:String>
+    <sys:String x:Key="Str_Launcher_DismissPendingImageToolTip">Dismiss</sys:String>
     <sys:String x:Key="Str_Launcher_PasteImageFailed">Couldn't read the image from the clipboard.</sys:String>
     <sys:String x:Key="Str_Launcher_SavePasteFailed">Couldn't save the pasted content: {0}</sys:String>
     <sys:String x:Key="Str_Launcher_PastedTextCapsuleLabel">Text {0} · {1} lines</sys:String>
@@ -238,6 +241,16 @@
     <sys:String x:Key="Str_Settings_Launcher_PastedImageLocation_Desc">Images and very long text are saved as files. The .agenthere folder in the working folder is ignored by git automatically.</sys:String>
     <sys:String x:Key="Str_Settings_Launcher_PastedImageLocation_Workspace">Working folder</sys:String>
     <sys:String x:Key="Str_Settings_Launcher_PastedImageLocation_Temp">Temp folder</sys:String>
+    <sys:String x:Key="Str_Settings_Launcher_ClipboardImageHint_Title">Suggest new clipboard screenshots</sys:String>
+    <sys:String x:Key="Str_Settings_Launcher_ClipboardImageHint_Desc">When the launcher opens, a freshly copied image appears as a capsule you can click to attach.</sys:String>
+    <sys:String x:Key="Str_Settings_Launcher_ClipboardImageAutoAttach_Title">Attach automatically</sys:String>
+    <sys:String x:Key="Str_Settings_Launcher_ClipboardImageAutoAttach_Desc">Images copied within the chosen time are attached without asking.</sys:String>
+    <sys:String x:Key="Str_Settings_Launcher_ClipboardImageAutoAttach_Never">Never</sys:String>
+    <sys:String x:Key="Str_Settings_Launcher_ClipboardImageAutoAttach_15">Within 15 s</sys:String>
+    <sys:String x:Key="Str_Settings_Launcher_ClipboardImageAutoAttach_30">Within 30 s</sys:String>
+    <sys:String x:Key="Str_Settings_Launcher_ClipboardImageAutoAttach_60">Within 60 s</sys:String>
+    <sys:String x:Key="Str_Settings_Launcher_ClipboardImageWhileOpen_Title">Also suggest while the launcher is open</sys:String>
+    <sys:String x:Key="Str_Settings_Launcher_ClipboardImageWhileOpen_Desc">Images copied while the launcher is open also appear as capsules to confirm. They are never attached automatically.</sys:String>
     <sys:String x:Key="Str_Settings_Launcher_Section_DefaultPrompt">Default Prompt</sys:String>
     <sys:String x:Key="Str_Settings_Launcher_DefaultPrompt_Title">Custom default instructions</sys:String>
     <sys:String x:Key="Str_Settings_Launcher_DefaultPrompt_Desc">Automatically appended to the end of non-empty tasks. Leave blank to disable; never saved to prompt history.</sys:String>

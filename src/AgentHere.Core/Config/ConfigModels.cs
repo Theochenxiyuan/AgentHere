@@ -268,6 +268,9 @@ public sealed record AppSettings
     public bool HideOnDeactivate { get; init; } = true;
     public string PastedImageLocation { get; init; } = PastedImageLocations.Workspace;
     public bool CollapseLongPastedText { get; init; } = true;
+    public bool ClipboardImageHintEnabled { get; init; } = true;
+    public int ClipboardImageAutoAttachSeconds { get; init; } = ClipboardImageAutoAttachWindows.Never;
+    public bool ClipboardImageHintWhileOpen { get; init; }
     public bool InlinePrintOutputEnabled { get; init; } = true;
     public string? DefaultPromptInstructions { get; init; }
     public string? PromptHistoryRetention { get; init; }
@@ -471,6 +474,16 @@ public static class PastedImageLocations
 
     public static string Normalize(string? value) =>
         string.Equals(value, Temp, StringComparison.OrdinalIgnoreCase) ? Temp : Workspace;
+}
+
+/// <summary>How recently a clipboard image must have been copied to be attached without asking, in seconds.</summary>
+public static class ClipboardImageAutoAttachWindows
+{
+    public const int Never = 0;
+
+    public static IReadOnlyList<int> Options { get; } = [Never, 15, 30, 60];
+
+    public static int Normalize(int seconds) => Options.Contains(seconds) ? seconds : Never;
 }
 
 public static class TerminalWindowBehaviors

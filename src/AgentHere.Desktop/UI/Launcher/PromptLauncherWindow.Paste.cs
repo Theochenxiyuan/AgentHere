@@ -27,7 +27,7 @@ public partial class PromptLauncherWindow
     /// </summary>
     private bool TryPasteClipboardAttachment()
     {
-        var attachment = ClipboardAttachmentReader.Read();
+        var attachment = _clipboardImageMonitor?.ReadAttachment() ?? ClipboardAttachmentReader.Read();
         switch (attachment.Kind)
         {
             case ClipboardAttachmentKind.Files:
@@ -36,6 +36,7 @@ public partial class PromptLauncherWindow
             case ClipboardAttachmentKind.Image:
                 if (CapsulesBar.TryAddPastedImage(attachment.Image!))
                 {
+                    OnClipboardImagePasted(attachment.Image!);
                     BottomBar.UpdateActionButtons();
                 }
                 else

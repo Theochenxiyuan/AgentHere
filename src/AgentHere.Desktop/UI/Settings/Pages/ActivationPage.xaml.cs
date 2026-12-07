@@ -19,6 +19,7 @@ public partial class ActivationPage : System.Windows.Controls.UserControl
     private string _selectedContextMenuPlacementMode = LauncherPlacementModes.DefaultContextMenu;
     private string _selectedQuickLaunchPlacementMode = LauncherPlacementModes.DefaultQuickLaunch;
     private string _selectedPastedImageLocation = PastedImageLocations.Workspace;
+    private int _selectedClipboardImageAutoAttachSeconds = ClipboardImageAutoAttachWindows.Never;
     private string? _committedDefaultPromptInstructions;
     private bool _suppressFormEvents;
 
@@ -57,6 +58,10 @@ public partial class ActivationPage : System.Windows.Controls.UserControl
             QuickLaunchDefaultDirBox.Text = _committedQuickLaunchDefaultDir ?? string.Empty;
             HideOnDeactivateToggle.IsChecked = snapshot.Settings.HideOnDeactivate;
             CollapseLongPastedTextToggle.IsChecked = snapshot.Settings.CollapseLongPastedText;
+            ClipboardImageHintToggle.IsChecked = snapshot.Settings.ClipboardImageHintEnabled;
+            ClipboardImageWhileOpenToggle.IsChecked = snapshot.Settings.ClipboardImageHintWhileOpen;
+            _selectedClipboardImageAutoAttachSeconds = ClipboardImageAutoAttachWindows.Normalize(snapshot.Settings.ClipboardImageAutoAttachSeconds);
+            SettingsUiHelpers.SelectComboBoxByTag(ClipboardImageAutoAttachComboBox, ToTag(_selectedClipboardImageAutoAttachSeconds));
             _selectedPastedImageLocation = PastedImageLocations.Normalize(snapshot.Settings.PastedImageLocation);
             PastedImageWorkspaceRadio.IsChecked = _selectedPastedImageLocation == PastedImageLocations.Workspace;
             PastedImageTempRadio.IsChecked = _selectedPastedImageLocation == PastedImageLocations.Temp;
@@ -73,6 +78,7 @@ public partial class ActivationPage : System.Windows.Controls.UserControl
         UpdateGlobalHotkeyControls();
         UpdateQuickLaunchDefaultDirControls();
         UpdateDefaultPromptInstructionsControls();
+        UpdateClipboardImageControls();
     }
 
     internal AppSettings ApplyToSettings(AppSettings settings) => settings with
@@ -89,6 +95,9 @@ public partial class ActivationPage : System.Windows.Controls.UserControl
         HideOnDeactivate = HideOnDeactivateToggle.IsChecked == true,
         PastedImageLocation = _selectedPastedImageLocation,
         CollapseLongPastedText = CollapseLongPastedTextToggle.IsChecked == true,
+        ClipboardImageHintEnabled = ClipboardImageHintToggle.IsChecked == true,
+        ClipboardImageAutoAttachSeconds = _selectedClipboardImageAutoAttachSeconds,
+        ClipboardImageHintWhileOpen = ClipboardImageWhileOpenToggle.IsChecked == true,
         DefaultPromptInstructions = _committedDefaultPromptInstructions,
     };
 
@@ -101,6 +110,7 @@ public partial class ActivationPage : System.Windows.Controls.UserControl
         {
             SettingsUiHelpers.RefreshSingleComboBox(ContextMenuPlacementComboBox, _selectedContextMenuPlacementMode);
             SettingsUiHelpers.RefreshSingleComboBox(QuickLaunchPlacementComboBox, _selectedQuickLaunchPlacementMode);
+            SettingsUiHelpers.RefreshSingleComboBox(ClipboardImageAutoAttachComboBox, ToTag(_selectedClipboardImageAutoAttachSeconds));
         }
         finally
         {
@@ -532,6 +542,47 @@ public partial class ActivationPage : System.Windows.Controls.UserControl
         _selectedPastedImageLocation = normalized;
         _ = _host.PersistSettings(Loc.Get("Str_Settings_Status_Saved"));
     }
+
+    private void OnClipboardImageHintToggleClick(object sender, RoutedEventArgs e)
+    {
+        if (_suppressFormEvents || _host is null)
+        {
+            return;
+        }
+
+        UpdateClipboardImageControls();
+        _ = _host.PersistSettings(Loc.Get("Str_Settings_Status_Saved"));
+    }
+
+    private void OnClipboardImageAutoAttachSelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (_suppressFormEvents ||
+            _host is null ||
+            !int.TryParse(SettingsUiHelpers.GetSelectedComboBoxTag(ClipboardImageAutoAttachComboBox), out var seconds))
+        {
+            return;
+        }
+
+        var normalized = ClipboardImageAutoAttachWindows.Normalize(seconds);
+        if (normalized == _selectedClipboardImageAutoAttachSeconds)
+        {
+            return;
+        }
+
+        _selectedClipboardImageAutoAttachSeconds = normalized;
+        _ = _host.PersistSettings(Loc.Get("Str_Settings_Status_Saved"));
+    }
+
+    private void UpdateClipboardImageControls()
+    {
+        var hintEnabled = ClipboardImageHintToggle.IsChecked == true;
+        ClipboardImageAutoAttachComboBox.IsEnabled = hintEnabled;
+        ClipboardImageWhileOpenToggle.IsEnabled = hintEnabled;
+        ClipboardImageAutoAttachRow.Opacity = hintEnabled ? 1.0 : 0.52;
+        ClipboardImageWhileOpenRow.Opacity = hintEnabled ? 1.0 : 0.52;
+    }
+
+    private static string ToTag(int seconds) => seconds.ToString(System.Globalization.CultureInfo.InvariantCulture);
 
     private void OnGeneralToggleClick(object sender, RoutedEventArgs e)
     {

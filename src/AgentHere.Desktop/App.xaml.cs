@@ -40,6 +40,7 @@ public partial class App : System.Windows.Application
     private PromptHistoryStore? _promptHistory;
     private PromptLaunchService? _promptLaunchService;
     private UpdateCoordinator? _updateCoordinator;
+    private ClipboardImageMonitor? _clipboardImageMonitor;
 
     protected override void OnStartup(StartupEventArgs e)
     {
@@ -160,6 +161,9 @@ public partial class App : System.Windows.Application
             AutoStartRegistration.Sync(config.Settings.AutoStart);
             ContextMenuTitleRegistration.Sync(config.Settings.ContextMenuTitle);
 
+            _clipboardImageMonitor = new ClipboardImageMonitor();
+            _clipboardImageMonitor.SetEnabled(config.Settings.ClipboardImageHintEnabled);
+
             _launcherWindow = new PromptLauncherWindow(
                 themeManager: _themeManager,
                 languageManager: _languageManager,
@@ -172,7 +176,8 @@ public partial class App : System.Windows.Application
                 onOpenSettings: OpenSettingsAfterMenuHidden,
                 onOpenHistory: OpenHistoryAfterMenuHidden,
                 onExitApp: ExitApplication,
-                onRunInline: HandleInlineRunAsync);
+                onRunInline: HandleInlineRunAsync,
+                clipboardImageMonitor: _clipboardImageMonitor);
             _launcherWindow.LauncherAppearing += () => _clipboardToastWindow?.HideImmediate();
             _launcherWindow.ApplyConfig(config);
             _configCoordinator.RuntimeSettingsChanged += _launcherWindow.UpdateRuntimeSettings;
@@ -197,7 +202,8 @@ public partial class App : System.Windows.Application
                 launcherWindow: _launcherWindow,
                 dispatcher: Dispatcher,
                 getConfig: () => _configCoordinator?.Current,
-                updateTrayHotkeyHint: hint => _trayIcon?.UpdateHotkeyHint(hint));
+                updateTrayHotkeyHint: hint => _trayIcon?.UpdateHotkeyHint(hint),
+                clipboardImageMonitor: _clipboardImageMonitor);
             _quickLaunchCoordinator.SyncGlobalHotkey(config.Settings);
 
             _activationServer = new ActivationPipeServer(
@@ -275,6 +281,7 @@ public partial class App : System.Windows.Application
             _launchRouter.ClipboardCopyCompleted -= OnClipboardCopyCompleted;
         }
 
+        _clipboardImageMonitor?.Dispose();
         _instanceMutex?.Dispose();
         _launchRouter?.Dispose();
         _modelDiscoveryService?.Dispose();
@@ -493,6 +500,7 @@ public partial class App : System.Windows.Application
         _updateCoordinator?.ApplyAutoCheckSetting(snapshot.Settings.AutoCheckUpdates);
         _promptHistory?.PruneExpired(snapshot.Settings.PromptHistoryRetention);
         _ = _quickLaunchCoordinator?.SyncGlobalHotkey(snapshot.Settings);
+        _clipboardImageMonitor?.SetEnabled(snapshot.Settings.ClipboardImageHintEnabled);
         _launcherWindow?.ApplyConfig(snapshot);
     }
 

@@ -1,8 +1,6 @@
-using System.IO;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
-using System.Windows.Media.Imaging;
 using System.Windows.Shapes;
 using AgentHere.Core.Execution;
 using AgentHere.Desktop.Localization;
@@ -15,8 +13,6 @@ namespace AgentHere.Desktop.UI.Launcher.Controls;
 /// </summary>
 public partial class InlineContextChips : System.Windows.Controls.UserControl
 {
-    private const int ImageToolTipDecodeWidth = 320;
-
     private readonly List<(FrameworkElement Chip, string Label)> _chips = [];
     private readonly Border _overflowChip;
     private readonly TextBlock _overflowText;
@@ -186,12 +182,12 @@ public partial class InlineContextChips : System.Windows.Controls.UserControl
         }
 
         var panel = new StackPanel();
-        if (TryLoadThumbnail(item.FullPath) is { } thumbnail)
+        if (ImageThumbnailLoader.TryLoadFile(item.FullPath) is { } thumbnail)
         {
             panel.Children.Add(new System.Windows.Controls.Image
             {
                 Source = thumbnail,
-                MaxWidth = ImageToolTipDecodeWidth,
+                MaxWidth = ImageThumbnailLoader.ToolTipPixelWidth,
                 MaxHeight = 240,
                 Margin = new Thickness(0, 0, 0, 5),
                 HorizontalAlignment = System.Windows.HorizontalAlignment.Left,
@@ -209,25 +205,4 @@ public partial class InlineContextChips : System.Windows.Controls.UserControl
         Content = new TextBlock { Style = (Style)FindResource("EchoChipToolTipTextStyle"), Text = text },
     };
 
-    private static BitmapImage? TryLoadThumbnail(string path)
-    {
-        try
-        {
-            using var stream = new MemoryStream(File.ReadAllBytes(path));
-            var pixelWidth = BitmapDecoder.Create(stream, BitmapCreateOptions.DelayCreation, BitmapCacheOption.None).Frames[0].PixelWidth;
-            stream.Position = 0;
-            var bitmap = new BitmapImage();
-            bitmap.BeginInit();
-            bitmap.CacheOption = BitmapCacheOption.OnLoad;
-            bitmap.DecodePixelWidth = Math.Min(pixelWidth, ImageToolTipDecodeWidth);
-            bitmap.StreamSource = stream;
-            bitmap.EndInit();
-            bitmap.Freeze();
-            return bitmap;
-        }
-        catch (Exception exception) when (exception is IOException or NotSupportedException or UnauthorizedAccessException or ArgumentException or InvalidOperationException or FileFormatException)
-        {
-            return null;
-        }
-    }
 }

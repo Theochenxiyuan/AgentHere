@@ -401,6 +401,90 @@
             <TextBlock Style="{StaticResource SettingsSectionLabelStyle}"
                        Text="{DynamicResource Str_Settings_Launcher_Section_Attachments}" />
 
+            <!-- Clipboard Screenshot Card -->
+            <Border Background="{DynamicResource BgElevated}"
+                    BorderBrush="{DynamicResource BorderSubtle}"
+                    BorderThickness="1"
+                    CornerRadius="8"
+                    Padding="16,13"
+                    Margin="0,0,0,10">
+                <StackPanel>
+                    <Grid>
+                        <StackPanel Margin="0,0,60,0">
+                            <TextBlock Text="{DynamicResource Str_Settings_Launcher_ClipboardImageHint_Title}"
+                                       FontSize="13"
+                                       FontWeight="Medium"
+                                       Foreground="{DynamicResource TextPrimary}" />
+                            <TextBlock Text="{DynamicResource Str_Settings_Launcher_ClipboardImageHint_Desc}"
+                                       Foreground="{DynamicResource TextSecondary}"
+                                       FontSize="12"
+                                       TextWrapping="Wrap"
+                                       Margin="0,3,0,0" />
+                        </StackPanel>
+                        <CheckBox x:Name="ClipboardImageHintToggle"
+                                  HorizontalAlignment="Right"
+                                  Style="{StaticResource ToggleSwitchStyle}"
+                                  Click="OnClipboardImageHintToggleClick" />
+                    </Grid>
+
+                    <Border Height="1"
+                            Background="{DynamicResource DividerBrush}"
+                            Margin="0,12,0,11" />
+
+                    <Grid x:Name="ClipboardImageAutoAttachRow">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="16" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                            <TextBlock Text="{DynamicResource Str_Settings_Launcher_ClipboardImageAutoAttach_Title}"
+                                       FontSize="12.5"
+                                       FontWeight="Medium"
+                                       Foreground="{DynamicResource TextPrimary}" />
+                            <TextBlock Text="{DynamicResource Str_Settings_Launcher_ClipboardImageAutoAttach_Desc}"
+                                       Foreground="{DynamicResource TextSecondary}"
+                                       FontSize="11.5"
+                                       TextWrapping="Wrap"
+                                       Margin="0,2,0,0" />
+                        </StackPanel>
+                        <ComboBox x:Name="ClipboardImageAutoAttachComboBox"
+                                  Grid.Column="2"
+                                  Style="{StaticResource SettingsComboBoxStyle}"
+                                  HorizontalAlignment="Right"
+                                  VerticalAlignment="Center"
+                                  SelectionChanged="OnClipboardImageAutoAttachSelectionChanged">
+                            <ComboBoxItem Tag="0"
+                                          Content="{DynamicResource Str_Settings_Launcher_ClipboardImageAutoAttach_Never}" />
+                            <ComboBoxItem Tag="15"
+                                          Content="{DynamicResource Str_Settings_Launcher_ClipboardImageAutoAttach_15}" />
+                            <ComboBoxItem Tag="30"
+                                          Content="{DynamicResource Str_Settings_Launcher_ClipboardImageAutoAttach_30}" />
+                            <ComboBoxItem Tag="60"
+                                          Content="{DynamicResource Str_Settings_Launcher_ClipboardImageAutoAttach_60}" />
+                        </ComboBox>
+                    </Grid>
+
+                    <Grid x:Name="ClipboardImageWhileOpenRow" Margin="0,10,0,0">
+                        <StackPanel Margin="0,0,60,0">
+                            <TextBlock Text="{DynamicResource Str_Settings_Launcher_ClipboardImageWhileOpen_Title}"
+                                       FontSize="12.5"
+                                       FontWeight="Medium"
+                                       Foreground="{DynamicResource TextPrimary}" />
+                            <TextBlock Text="{DynamicResource Str_Settings_Launcher_ClipboardImageWhileOpen_Desc}"
+                                       Foreground="{DynamicResource TextSecondary}"
+                                       FontSize="11.5"
+                                       TextWrapping="Wrap"
+                                       Margin="0,2,0,0" />
+                        </StackPanel>
+                        <CheckBox x:Name="ClipboardImageWhileOpenToggle"
+                                  HorizontalAlignment="Right"
+                                  Style="{StaticResource ToggleSwitchStyle}"
+                                  Click="OnGeneralToggleClick" />
+                    </Grid>
+                </StackPanel>
+            </Border>
+
             <!-- Collapse Long Pasted Text Card -->
             <Border Background="{DynamicResource BgElevated}"
                     BorderBrush="{DynamicResource BorderSubtle}"

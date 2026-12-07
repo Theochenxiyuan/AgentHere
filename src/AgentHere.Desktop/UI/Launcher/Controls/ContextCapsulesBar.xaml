@@ -17,126 +17,185 @@
                 </ItemsControl.ItemsPanel>
                 <ItemsControl.ItemTemplate>
                     <DataTemplate>
-                        <Border CornerRadius="6"
-                                BorderThickness="1"
-                                Padding="8,3,5,3"
-                                Margin="0,0,6,6"
-                                MouseLeftButtonDown="OnCapsuleMouseLeftButtonDown"
-                                MouseLeftButtonUp="OnCapsuleMouseLeftButtonUp">
-                            <Border.Style>
-                                <Style TargetType="Border">
-                                    <Setter Property="Background" Value="{DynamicResource BgChip}" />
-                                    <Setter Property="BorderBrush" Value="{DynamicResource BorderSubtle}" />
+                        <Grid Margin="0,0,6,6">
+                            <Grid.Style>
+                                <Style TargetType="Grid">
                                     <Style.Triggers>
-                                        <DataTrigger Binding="{Binding IsSelectedText}" Value="True">
-                                            <Setter Property="Background" Value="{DynamicResource BgCodeBadge}" />
-                                            <Setter Property="BorderBrush" Value="{DynamicResource BorderStrong}" />
-                                        </DataTrigger>
-                                        <DataTrigger Binding="{Binding IsPastedText}" Value="True">
-                                            <Setter Property="Cursor" Value="Hand" />
-                                        </DataTrigger>
                                         <MultiDataTrigger>
                                             <MultiDataTrigger.Conditions>
-                                                <Condition Binding="{Binding IsPastedText}" Value="True" />
-                                                <Condition Binding="{Binding IsMouseOver, RelativeSource={RelativeSource Self}}" Value="True" />
+                                                <Condition Binding="{Binding IsPendingImage}" Value="True" />
+                                                <Condition Binding="{Binding IsMouseOver, RelativeSource={RelativeSource Self}}" Value="False" />
                                             </MultiDataTrigger.Conditions>
-                                            <Setter Property="Background" Value="{DynamicResource BgHover}" />
-                                            <Setter Property="BorderBrush" Value="{DynamicResource BorderStrong}" />
+                                            <Setter Property="Opacity" Value="0.66" />
                                         </MultiDataTrigger>
                                     </Style.Triggers>
                                 </Style>
-                            </Border.Style>
-                            <Border.ToolTip>
-                                <ToolTip MaxWidth="460">
-                                    <StackPanel>
-                                        <Image Source="{Binding Thumbnail}"
-                                               MaxWidth="320"
-                                               MaxHeight="240"
-                                               Margin="0,0,0,5"
-                                               HorizontalAlignment="Left"
-                                               Stretch="Uniform"
-                                               RenderOptions.BitmapScalingMode="HighQuality">
-                                            <Image.Style>
-                                                <Style TargetType="Image">
-                                                    <Setter Property="Visibility" Value="Collapsed" />
-                                                    <Style.Triggers>
-                                                        <DataTrigger Binding="{Binding IsImage}" Value="True">
-                                                            <Setter Property="Visibility" Value="Visible" />
-                                                        </DataTrigger>
-                                                    </Style.Triggers>
-                                                </Style>
-                                            </Image.Style>
-                                        </Image>
-                                        <TextBlock Text="{Binding ToolTipText}"
-                                                   TextWrapping="Wrap"
-                                                   FontFamily="Cascadia Mono, Consolas, Microsoft YaHei UI"
-                                                   FontSize="11.5" />
-                                    </StackPanel>
-                                </ToolTip>
-                            </Border.ToolTip>
-                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                <!-- Crisp vector icon switching between File, Folder, SelectedText, Image, and PastedText -->
-                                <Path Width="12"
-                                      Height="12"
-                                      Stretch="Uniform"
-                                      StrokeThickness="1.2"
-                                      StrokeLineJoin="Round"
-                                      VerticalAlignment="Center"
-                                      Margin="0,0,6,0">
-                                    <Path.Style>
-                                        <Style TargetType="Path">
-                                            <Setter Property="Data" Value="{StaticResource CapsuleIconFile}" />
-                                            <Setter Property="Stroke" Value="{DynamicResource TextSecondary}" />
-                                            <Style.Triggers>
-                                                <DataTrigger Binding="{Binding IsDirectory}" Value="True">
-                                                    <Setter Property="Data" Value="{StaticResource CapsuleIconFolder}" />
-                                                </DataTrigger>
-                                                <DataTrigger Binding="{Binding IsSelectedText}" Value="True">
-                                                    <Setter Property="Data" Value="{StaticResource CapsuleIconSelectedText}" />
-                                                    <Setter Property="Stroke" Value="{DynamicResource TextCode}" />
-                                                </DataTrigger>
-                                                <DataTrigger Binding="{Binding IsImage}" Value="True">
-                                                    <Setter Property="Data" Value="{StaticResource CapsuleIconImage}" />
-                                                </DataTrigger>
-                                                <DataTrigger Binding="{Binding IsPastedText}" Value="True">
-                                                    <Setter Property="Data" Value="{StaticResource CapsuleIconPastedText}" />
-                                                </DataTrigger>
-                                            </Style.Triggers>
-                                        </Style>
-                                    </Path.Style>
-                                </Path>
-                                <TextBlock Text="{Binding DisplayPath}"
-                                           FontFamily="Cascadia Mono, Consolas, Microsoft YaHei UI"
-                                           FontSize="11.5"
-                                           MaxWidth="260"
-                                           TextTrimming="CharacterEllipsis"
-                                           VerticalAlignment="Center">
-                                    <TextBlock.Style>
-                                        <Style TargetType="TextBlock">
-                                            <Setter Property="Foreground" Value="{DynamicResource TextPrimary}" />
-                                            <Style.Triggers>
-                                                <DataTrigger Binding="{Binding IsSelectedText}" Value="True">
-                                                    <Setter Property="Foreground" Value="{DynamicResource TextCode}" />
-                                                </DataTrigger>
-                                            </Style.Triggers>
-                                        </Style>
-                                    </TextBlock.Style>
-                                </TextBlock>
-                                <Button Style="{StaticResource CapsuleCloseButtonStyle}"
-                                        Tag="{Binding Key}"
-                                        ToolTip="{DynamicResource Str_Launcher_RemoveItemToolTip}"
-                                        Click="OnRemoveCapsuleClick">
-                                    <Path Data="M2.5,2.5 L7.5,7.5 M7.5,2.5 L2.5,7.5"
-                                          Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
-                                          StrokeThickness="1.25"
-                                          StrokeStartLineCap="Round"
-                                          StrokeEndLineCap="Round"
-                                          Width="7.5"
-                                          Height="7.5"
-                                          Stretch="Uniform" />
-                                </Button>
-                            </StackPanel>
-                        </Border>
+                            </Grid.Style>
+                            <Border CornerRadius="6"
+                                    BorderThickness="1"
+                                    Padding="8,3,5,3"
+                                    MouseLeftButtonDown="OnCapsuleMouseLeftButtonDown"
+                                    MouseLeftButtonUp="OnCapsuleMouseLeftButtonUp"
+                                    ToolTipOpening="OnCapsuleToolTipOpening">
+                                <Border.Style>
+                                    <Style TargetType="Border">
+                                        <Setter Property="Background" Value="{DynamicResource BgChip}" />
+                                        <Setter Property="BorderBrush" Value="{DynamicResource BorderSubtle}" />
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding IsSelectedText}" Value="True">
+                                                <Setter Property="Background" Value="{DynamicResource BgCodeBadge}" />
+                                                <Setter Property="BorderBrush" Value="{DynamicResource BorderStrong}" />
+                                            </DataTrigger>
+                                            <DataTrigger Binding="{Binding IsPastedText}" Value="True">
+                                                <Setter Property="Cursor" Value="Hand" />
+                                            </DataTrigger>
+                                            <DataTrigger Binding="{Binding IsPendingImage}" Value="True">
+                                                <Setter Property="Background" Value="Transparent" />
+                                                <Setter Property="BorderBrush" Value="Transparent" />
+                                                <Setter Property="Cursor" Value="Hand" />
+                                            </DataTrigger>
+                                            <MultiDataTrigger>
+                                                <MultiDataTrigger.Conditions>
+                                                    <Condition Binding="{Binding IsPastedText}" Value="True" />
+                                                    <Condition Binding="{Binding IsMouseOver, RelativeSource={RelativeSource Self}}" Value="True" />
+                                                </MultiDataTrigger.Conditions>
+                                                <Setter Property="Background" Value="{DynamicResource BgHover}" />
+                                                <Setter Property="BorderBrush" Value="{DynamicResource BorderStrong}" />
+                                            </MultiDataTrigger>
+                                            <MultiDataTrigger>
+                                                <MultiDataTrigger.Conditions>
+                                                    <Condition Binding="{Binding IsPendingImage}" Value="True" />
+                                                    <Condition Binding="{Binding IsMouseOver, RelativeSource={RelativeSource Self}}" Value="True" />
+                                                </MultiDataTrigger.Conditions>
+                                                <Setter Property="Background" Value="{DynamicResource BgHover}" />
+                                            </MultiDataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Border.Style>
+                                <Border.ToolTip>
+                                    <ToolTip MaxWidth="460">
+                                        <StackPanel>
+                                            <Image Source="{Binding Thumbnail}"
+                                                   MaxWidth="320"
+                                                   MaxHeight="240"
+                                                   Margin="0,0,0,5"
+                                                   HorizontalAlignment="Left"
+                                                   Stretch="Uniform"
+                                                   RenderOptions.BitmapScalingMode="HighQuality">
+                                                <Image.Style>
+                                                    <Style TargetType="Image">
+                                                        <Setter Property="Visibility" Value="Collapsed" />
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding ShowsThumbnail}" Value="True">
+                                                                <Setter Property="Visibility" Value="Visible" />
+                                                            </DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </Image.Style>
+                                            </Image>
+                                            <TextBlock Text="{Binding ToolTipText}"
+                                                       TextWrapping="Wrap"
+                                                       FontFamily="Cascadia Mono, Consolas, Microsoft YaHei UI"
+                                                       FontSize="11.5" />
+                                        </StackPanel>
+                                    </ToolTip>
+                                </Border.ToolTip>
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                    <!-- Crisp vector icon switching between File, Folder, SelectedText, Image, and PastedText -->
+                                    <Path Width="12"
+                                          Height="12"
+                                          Stretch="Uniform"
+                                          StrokeThickness="1.2"
+                                          StrokeLineJoin="Round"
+                                          VerticalAlignment="Center"
+                                          Margin="0,0,6,0">
+                                        <Path.Style>
+                                            <Style TargetType="Path">
+                                                <Setter Property="Data" Value="{StaticResource CapsuleIconFile}" />
+                                                <Setter Property="Stroke" Value="{DynamicResource TextSecondary}" />
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding IsDirectory}" Value="True">
+                                                        <Setter Property="Data" Value="{StaticResource CapsuleIconFolder}" />
+                                                    </DataTrigger>
+                                                    <DataTrigger Binding="{Binding IsSelectedText}" Value="True">
+                                                        <Setter Property="Data" Value="{StaticResource CapsuleIconSelectedText}" />
+                                                        <Setter Property="Stroke" Value="{DynamicResource TextCode}" />
+                                                    </DataTrigger>
+                                                    <DataTrigger Binding="{Binding IsImage}" Value="True">
+                                                        <Setter Property="Data" Value="{StaticResource CapsuleIconImage}" />
+                                                    </DataTrigger>
+                                                    <DataTrigger Binding="{Binding IsPendingImage}" Value="True">
+                                                        <Setter Property="Data" Value="{StaticResource CapsuleIconImage}" />
+                                                    </DataTrigger>
+                                                    <DataTrigger Binding="{Binding IsPastedText}" Value="True">
+                                                        <Setter Property="Data" Value="{StaticResource CapsuleIconPastedText}" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </Path.Style>
+                                    </Path>
+                                    <TextBlock Text="{Binding DisplayPath}"
+                                               FontFamily="Cascadia Mono, Consolas, Microsoft YaHei UI"
+                                               FontSize="11.5"
+                                               MaxWidth="260"
+                                               TextTrimming="CharacterEllipsis"
+                                               VerticalAlignment="Center">
+                                        <TextBlock.Style>
+                                            <Style TargetType="TextBlock">
+                                                <Setter Property="Foreground" Value="{DynamicResource TextPrimary}" />
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding IsSelectedText}" Value="True">
+                                                        <Setter Property="Foreground" Value="{DynamicResource TextCode}" />
+                                                    </DataTrigger>
+                                                    <DataTrigger Binding="{Binding IsPendingImage}" Value="True">
+                                                        <Setter Property="Foreground" Value="{DynamicResource TextSecondary}" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </TextBlock.Style>
+                                    </TextBlock>
+                                    <Button Tag="{Binding Key}"
+                                            Click="OnRemoveCapsuleClick">
+                                        <Button.Style>
+                                            <Style TargetType="Button" BasedOn="{StaticResource CapsuleCloseButtonStyle}">
+                                                <Setter Property="ToolTip" Value="{DynamicResource Str_Launcher_RemoveItemToolTip}" />
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding IsPendingImage}" Value="True">
+                                                        <Setter Property="ToolTip" Value="{DynamicResource Str_Launcher_DismissPendingImageToolTip}" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </Button.Style>
+                                        <Path Data="M2.5,2.5 L7.5,7.5 M7.5,2.5 L2.5,7.5"
+                                              Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                                              StrokeThickness="1.25"
+                                              StrokeStartLineCap="Round"
+                                              StrokeEndLineCap="Round"
+                                              Width="7.5"
+                                              Height="7.5"
+                                              Stretch="Uniform" />
+                                    </Button>
+                                </StackPanel>
+                            </Border>
+                            <Rectangle RadiusX="6"
+                                       RadiusY="6"
+                                       StrokeThickness="1"
+                                       StrokeDashArray="3 2"
+                                       SnapsToDevicePixels="True"
+                                       IsHitTestVisible="False">
+                                <Rectangle.Style>
+                                    <Style TargetType="Rectangle">
+                                        <Setter Property="Visibility" Value="Collapsed" />
+                                        <Setter Property="Stroke" Value="{DynamicResource BorderStrong}" />
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding IsPendingImage}" Value="True">
+                                                <Setter Property="Visibility" Value="Visible" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Rectangle.Style>
+                            </Rectangle>
+                        </Grid>
                     </DataTemplate>
                 </ItemsControl.ItemTemplate>
             </ItemsControl>
