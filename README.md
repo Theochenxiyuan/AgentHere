@@ -169,18 +169,7 @@ powershell -ExecutionPolicy Bypass -File .\scripts\uninstall-explorer-integratio
 
 To fully release the shell extension DLL afterwards, restart File Explorer or sign out and back in.
 
-#### 6. Regenerate the README images
-
-The README images are rendered offscreen by `tools/AgentHere.ReadmeImages` (using `ffmpeg` with `libwebp_anim` to encode the animated hero WebP). The launcher is the real WPF UI filled with made-up sample data, and File Explorer, its context menu, and the terminal are mockups; nothing is read from your files or settings. Regenerate them after changing the launcher UI:
-
-```powershell
-dotnet build tools\AgentHere.ReadmeImages\AgentHere.ReadmeImages.csproj --configuration Release
-.\tools\AgentHere.ReadmeImages\bin\Release\net10.0-windows10.0.19041.0\AgentHere.ReadmeImages.exe --out assets\readme
-```
-
-To get an MP4 version of the hero animation for sharing (needs `ffmpeg` with `libx264`), add `--video` and write it outside `assets\readme`, for example `--out artifacts\readme-video --video`.
-
-#### 7. Package the release installer (self-contained + sparse MSIX + Inno Setup)
+#### 6. Package the release installer (self-contained + sparse MSIX + Inno Setup)
 
 With [Inno Setup 6](https://jrsoftware.org/isdl.php) installed (`winget install JRSoftware.InnoSetup`), build the end-user `.exe` installer:
 
@@ -217,10 +206,8 @@ explorer-ai-launcher/
 │   ├── AgentHere.Shim/               # CLI launch shim (reads the temporary payload and runs the target CLI)
 │   ├── AgentHere.ExplorerCommand/    # Native C++ x64 IExplorerCommand COM shell extension
 │   └── AgentHere.Packaging/          # Windows 11 sparse package manifest (Package.appxmanifest)
-├── tests/
-│   └── AgentHere.Core.Tests/         # xUnit unit tests
-└── tools/
-    └── AgentHere.ReadmeImages/       # Offscreen renderer for the README images
+└── tests/
+    └── AgentHere.Core.Tests/         # xUnit unit tests
 ```
 
 ---

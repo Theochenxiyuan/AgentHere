@@ -4,9 +4,6 @@
     <Project Path="src/AgentHere.Shim/AgentHere.Shim.csproj" />
     <Project Path="src/AgentHere.Desktop/AgentHere.Desktop.csproj" />
   </Folder>
-  <Folder Name="/tools/">
-    <Project Path="tools/AgentHere.ReadmeImages/AgentHere.ReadmeImages.csproj" />
-  </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/AgentHere.Core.Tests/AgentHere.Core.Tests.csproj" />
   </Folder>
