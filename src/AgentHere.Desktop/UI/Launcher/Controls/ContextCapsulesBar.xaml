@@ -18,22 +18,9 @@
                 <ItemsControl.ItemTemplate>
                     <DataTemplate>
                         <Grid Margin="0,0,6,6">
-                            <Grid.Style>
-                                <Style TargetType="Grid">
-                                    <Style.Triggers>
-                                        <MultiDataTrigger>
-                                            <MultiDataTrigger.Conditions>
-                                                <Condition Binding="{Binding IsPendingImage}" Value="True" />
-                                                <Condition Binding="{Binding IsMouseOver, RelativeSource={RelativeSource Self}}" Value="False" />
-                                            </MultiDataTrigger.Conditions>
-                                            <Setter Property="Opacity" Value="0.66" />
-                                        </MultiDataTrigger>
-                                    </Style.Triggers>
-                                </Style>
-                            </Grid.Style>
-                            <Border CornerRadius="6"
+                            <Border x:Name="CapsuleBorder"
+                                    CornerRadius="6"
                                     BorderThickness="1"
-                                    Padding="8,3,5,3"
                                     MouseLeftButtonDown="OnCapsuleMouseLeftButtonDown"
                                     MouseLeftButtonUp="OnCapsuleMouseLeftButtonUp"
                                     ToolTipOpening="OnCapsuleToolTipOpening">
@@ -41,35 +28,7 @@
                                     <Style TargetType="Border">
                                         <Setter Property="Background" Value="{DynamicResource BgChip}" />
                                         <Setter Property="BorderBrush" Value="{DynamicResource BorderSubtle}" />
-                                        <Style.Triggers>
-                                            <DataTrigger Binding="{Binding IsSelectedText}" Value="True">
-                                                <Setter Property="Background" Value="{DynamicResource BgCodeBadge}" />
-                                                <Setter Property="BorderBrush" Value="{DynamicResource BorderStrong}" />
-                                            </DataTrigger>
-                                            <DataTrigger Binding="{Binding IsPastedText}" Value="True">
-                                                <Setter Property="Cursor" Value="Hand" />
-                                            </DataTrigger>
-                                            <DataTrigger Binding="{Binding IsPendingImage}" Value="True">
-                                                <Setter Property="Background" Value="Transparent" />
-                                                <Setter Property="BorderBrush" Value="Transparent" />
-                                                <Setter Property="Cursor" Value="Hand" />
-                                            </DataTrigger>
-                                            <MultiDataTrigger>
-                                                <MultiDataTrigger.Conditions>
-                                                    <Condition Binding="{Binding IsPastedText}" Value="True" />
-                                                    <Condition Binding="{Binding IsMouseOver, RelativeSource={RelativeSource Self}}" Value="True" />
-                                                </MultiDataTrigger.Conditions>
-                                                <Setter Property="Background" Value="{DynamicResource BgHover}" />
-                                                <Setter Property="BorderBrush" Value="{DynamicResource BorderStrong}" />
-                                            </MultiDataTrigger>
-                                            <MultiDataTrigger>
-                                                <MultiDataTrigger.Conditions>
-                                                    <Condition Binding="{Binding IsPendingImage}" Value="True" />
-                                                    <Condition Binding="{Binding IsMouseOver, RelativeSource={RelativeSource Self}}" Value="True" />
-                                                </MultiDataTrigger.Conditions>
-                                                <Setter Property="Background" Value="{DynamicResource BgHover}" />
-                                            </MultiDataTrigger>
-                                        </Style.Triggers>
+                                        <Setter Property="Padding" Value="8,3,5,3" />
                                     </Style>
                                 </Border.Style>
                                 <Border.ToolTip>
@@ -101,8 +60,32 @@
                                     </ToolTip>
                                 </Border.ToolTip>
                                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                    <!-- Micro screenshot preview for pending clipboard image -->
+                                    <Border x:Name="PendingThumbnailFrame"
+                                            Width="16"
+                                            Height="16"
+                                            CornerRadius="3"
+                                            BorderThickness="1"
+                                            Margin="0,0,6,0"
+                                            VerticalAlignment="Center">
+                                        <Border.Style>
+                                            <Style TargetType="Border">
+                                                <Setter Property="Visibility" Value="Collapsed" />
+                                                <Setter Property="BorderBrush" Value="{DynamicResource PendingCapsuleBorder}" />
+                                            </Style>
+                                        </Border.Style>
+                                        <Rectangle RadiusX="2"
+                                                   RadiusY="2"
+                                                   RenderOptions.BitmapScalingMode="HighQuality">
+                                            <Rectangle.Fill>
+                                                <ImageBrush ImageSource="{Binding Thumbnail}" Stretch="UniformToFill" />
+                                            </Rectangle.Fill>
+                                        </Rectangle>
+                                    </Border>
+
                                     <!-- Crisp vector icon switching between File, Folder, SelectedText, Image, and PastedText -->
-                                    <Path Width="12"
+                                    <Path x:Name="CapsuleIconPath"
+                                          Width="12"
                                           Height="12"
                                           Stretch="Uniform"
                                           StrokeThickness="1.2"
@@ -111,31 +94,15 @@
                                           Margin="0,0,6,0">
                                         <Path.Style>
                                             <Style TargetType="Path">
+                                                <Setter Property="Visibility" Value="Visible" />
                                                 <Setter Property="Data" Value="{StaticResource CapsuleIconFile}" />
                                                 <Setter Property="Stroke" Value="{DynamicResource TextSecondary}" />
-                                                <Style.Triggers>
-                                                    <DataTrigger Binding="{Binding IsDirectory}" Value="True">
-                                                        <Setter Property="Data" Value="{StaticResource CapsuleIconFolder}" />
-                                                    </DataTrigger>
-                                                    <DataTrigger Binding="{Binding IsSelectedText}" Value="True">
-                                                        <Setter Property="Data" Value="{StaticResource CapsuleIconSelectedText}" />
-                                                        <Setter Property="Stroke" Value="{DynamicResource TextCode}" />
-                                                    </DataTrigger>
-                                                    <DataTrigger Binding="{Binding IsImage}" Value="True">
-                                                        <Setter Property="Data" Value="{StaticResource CapsuleIconImage}" />
-                                                    </DataTrigger>
-                                                    <DataTrigger Binding="{Binding IsPendingImage}" Value="True">
-                                                        <Setter Property="Data" Value="{StaticResource CapsuleIconImage}" />
-                                                    </DataTrigger>
-                                                    <DataTrigger Binding="{Binding IsPastedText}" Value="True">
-                                                        <Setter Property="Data" Value="{StaticResource CapsuleIconPastedText}" />
-                                                    </DataTrigger>
-                                                </Style.Triggers>
                                             </Style>
                                         </Path.Style>
                                     </Path>
-                                    <TextBlock Text="{Binding DisplayPath}"
-                                               FontFamily="Cascadia Mono, Consolas, Microsoft YaHei UI"
+
+                                    <TextBlock x:Name="CapsuleLabelText"
+                                               Text="{Binding DisplayPath}"
                                                FontSize="11.5"
                                                MaxWidth="260"
                                                TextTrimming="CharacterEllipsis"
@@ -143,27 +110,62 @@
                                         <TextBlock.Style>
                                             <Style TargetType="TextBlock">
                                                 <Setter Property="Foreground" Value="{DynamicResource TextPrimary}" />
-                                                <Style.Triggers>
-                                                    <DataTrigger Binding="{Binding IsSelectedText}" Value="True">
-                                                        <Setter Property="Foreground" Value="{DynamicResource TextCode}" />
-                                                    </DataTrigger>
-                                                    <DataTrigger Binding="{Binding IsPendingImage}" Value="True">
-                                                        <Setter Property="Foreground" Value="{DynamicResource TextSecondary}" />
-                                                    </DataTrigger>
-                                                </Style.Triggers>
+                                                <Setter Property="FontFamily" Value="Cascadia Mono, Consolas, Microsoft YaHei UI" />
+                                                <Setter Property="FontWeight" Value="Normal" />
                                             </Style>
                                         </TextBlock.Style>
                                     </TextBlock>
-                                    <Button Tag="{Binding Key}"
+
+                                    <!-- Inline click-to-attach badge for pending clipboard image -->
+                                    <Border x:Name="PendingActionPill"
+                                            CornerRadius="4"
+                                            Padding="5,1,6,1"
+                                            Margin="6,0,1,0"
+                                            VerticalAlignment="Center">
+                                        <Border.Style>
+                                            <Style TargetType="Border">
+                                                <Setter Property="Visibility" Value="Collapsed" />
+                                                <Setter Property="Background" Value="{DynamicResource PendingCapsuleActionBg}" />
+                                            </Style>
+                                        </Border.Style>
+                                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                            <Path x:Name="PendingActionPlusIcon"
+                                                  Data="M4.5,1 L4.5,8 M1,4.5 L8,4.5"
+                                                  StrokeThickness="1.45"
+                                                  StrokeStartLineCap="Round"
+                                                  StrokeEndLineCap="Round"
+                                                  Width="7.5"
+                                                  Height="7.5"
+                                                  Stretch="Uniform"
+                                                  VerticalAlignment="Center"
+                                                  Margin="0,0,3.5,0">
+                                                <Path.Style>
+                                                    <Style TargetType="Path">
+                                                        <Setter Property="Stroke" Value="{DynamicResource PendingCapsuleActionFg}" />
+                                                    </Style>
+                                                </Path.Style>
+                                            </Path>
+                                            <TextBlock x:Name="PendingActionText"
+                                                       Text="{DynamicResource Str_Launcher_PendingImageActionLabel}"
+                                                       FontFamily="Segoe UI, Microsoft YaHei UI"
+                                                       FontSize="10.5"
+                                                       FontWeight="SemiBold"
+                                                       VerticalAlignment="Center">
+                                                <TextBlock.Style>
+                                                    <Style TargetType="TextBlock">
+                                                        <Setter Property="Foreground" Value="{DynamicResource PendingCapsuleActionFg}" />
+                                                    </Style>
+                                                </TextBlock.Style>
+                                            </TextBlock>
+                                        </StackPanel>
+                                    </Border>
+
+                                    <Button x:Name="RemoveButton"
+                                            Tag="{Binding Key}"
                                             Click="OnRemoveCapsuleClick">
                                         <Button.Style>
                                             <Style TargetType="Button" BasedOn="{StaticResource CapsuleCloseButtonStyle}">
                                                 <Setter Property="ToolTip" Value="{DynamicResource Str_Launcher_RemoveItemToolTip}" />
-                                                <Style.Triggers>
-                                                    <DataTrigger Binding="{Binding IsPendingImage}" Value="True">
-                                                        <Setter Property="ToolTip" Value="{DynamicResource Str_Launcher_DismissPendingImageToolTip}" />
-                                                    </DataTrigger>
-                                                </Style.Triggers>
                                             </Style>
                                         </Button.Style>
                                         <Path Data="M2.5,2.5 L7.5,7.5 M7.5,2.5 L2.5,7.5"
@@ -177,25 +179,87 @@
                                     </Button>
                                 </StackPanel>
                             </Border>
-                            <Rectangle RadiusX="6"
+                            <Rectangle x:Name="PendingDashedBorder"
+                                       RadiusX="6"
                                        RadiusY="6"
                                        StrokeThickness="1"
-                                       StrokeDashArray="3 2"
+                                       StrokeDashArray="3.5 2.5"
                                        SnapsToDevicePixels="True"
+                                       UseLayoutRounding="True"
                                        IsHitTestVisible="False">
                                 <Rectangle.Style>
                                     <Style TargetType="Rectangle">
                                         <Setter Property="Visibility" Value="Collapsed" />
-                                        <Setter Property="Stroke" Value="{DynamicResource BorderStrong}" />
-                                        <Style.Triggers>
-                                            <DataTrigger Binding="{Binding IsPendingImage}" Value="True">
-                                                <Setter Property="Visibility" Value="Visible" />
-                                            </DataTrigger>
-                                        </Style.Triggers>
+                                        <Setter Property="Stroke" Value="{DynamicResource PendingCapsuleBorder}" />
                                     </Style>
                                 </Rectangle.Style>
                             </Rectangle>
                         </Grid>
+                        <DataTemplate.Triggers>
+                            <DataTrigger Binding="{Binding IsDirectory}" Value="True">
+                                <Setter TargetName="CapsuleIconPath" Property="Data" Value="{StaticResource CapsuleIconFolder}" />
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding IsSelectedText}" Value="True">
+                                <Setter TargetName="CapsuleBorder" Property="Background" Value="{DynamicResource BgCodeBadge}" />
+                                <Setter TargetName="CapsuleBorder" Property="BorderBrush" Value="{DynamicResource BorderStrong}" />
+                                <Setter TargetName="CapsuleIconPath" Property="Data" Value="{StaticResource CapsuleIconSelectedText}" />
+                                <Setter TargetName="CapsuleIconPath" Property="Stroke" Value="{DynamicResource TextCode}" />
+                                <Setter TargetName="CapsuleLabelText" Property="Foreground" Value="{DynamicResource TextCode}" />
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding IsImage}" Value="True">
+                                <Setter TargetName="CapsuleIconPath" Property="Data" Value="{StaticResource CapsuleIconImage}" />
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding IsPastedText}" Value="True">
+                                <Setter TargetName="CapsuleBorder" Property="Cursor" Value="Hand" />
+                                <Setter TargetName="CapsuleIconPath" Property="Data" Value="{StaticResource CapsuleIconPastedText}" />
+                            </DataTrigger>
+                            <MultiDataTrigger>
+                                <MultiDataTrigger.Conditions>
+                                    <Condition Binding="{Binding IsPastedText}" Value="True" />
+                                    <Condition Binding="{Binding IsMouseOver, ElementName=CapsuleBorder}" Value="True" />
+                                </MultiDataTrigger.Conditions>
+                                <Setter TargetName="CapsuleBorder" Property="Background" Value="{DynamicResource BgHover}" />
+                                <Setter TargetName="CapsuleBorder" Property="BorderBrush" Value="{DynamicResource BorderStrong}" />
+                            </MultiDataTrigger>
+                            <DataTrigger Binding="{Binding IsPendingImage}" Value="True">
+                                <Setter TargetName="CapsuleBorder" Property="Background" Value="{DynamicResource PendingCapsuleBg}" />
+                                <Setter TargetName="CapsuleBorder" Property="BorderBrush" Value="Transparent" />
+                                <Setter TargetName="CapsuleBorder" Property="Padding" Value="5,3,5,3" />
+                                <Setter TargetName="CapsuleBorder" Property="Cursor" Value="Hand" />
+                                <Setter TargetName="CapsuleIconPath" Property="Data" Value="{StaticResource CapsuleIconImage}" />
+                                <Setter TargetName="CapsuleIconPath" Property="Stroke" Value="{DynamicResource PendingCapsuleFg}" />
+                                <Setter TargetName="CapsuleLabelText" Property="Foreground" Value="{DynamicResource PendingCapsuleFg}" />
+                                <Setter TargetName="CapsuleLabelText" Property="FontFamily" Value="Segoe UI, Microsoft YaHei UI" />
+                                <Setter TargetName="CapsuleLabelText" Property="FontWeight" Value="Medium" />
+                                <Setter TargetName="PendingActionPill" Property="Visibility" Value="Visible" />
+                                <Setter TargetName="PendingDashedBorder" Property="Visibility" Value="Visible" />
+                                <Setter TargetName="RemoveButton" Property="ToolTip" Value="{DynamicResource Str_Launcher_DismissPendingImageToolTip}" />
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding HasPendingThumbnail}" Value="True">
+                                <Setter TargetName="PendingThumbnailFrame" Property="Visibility" Value="Visible" />
+                                <Setter TargetName="CapsuleIconPath" Property="Visibility" Value="Collapsed" />
+                            </DataTrigger>
+                            <MultiDataTrigger>
+                                <MultiDataTrigger.Conditions>
+                                    <Condition Binding="{Binding IsPendingImage}" Value="True" />
+                                    <Condition Binding="{Binding IsMouseOver, ElementName=RemoveButton}" Value="False" />
+                                </MultiDataTrigger.Conditions>
+                                <Setter TargetName="RemoveButton" Property="Foreground" Value="{DynamicResource TextSecondary}" />
+                            </MultiDataTrigger>
+                            <MultiDataTrigger>
+                                <MultiDataTrigger.Conditions>
+                                    <Condition Binding="{Binding IsPendingImage}" Value="True" />
+                                    <Condition Binding="{Binding IsMouseOver, ElementName=CapsuleBorder}" Value="True" />
+                                    <Condition Binding="{Binding IsMouseOver, ElementName=RemoveButton}" Value="False" />
+                                </MultiDataTrigger.Conditions>
+                                <Setter TargetName="CapsuleBorder" Property="Background" Value="{DynamicResource PendingCapsuleBgHover}" />
+                                <Setter TargetName="PendingDashedBorder" Property="Stroke" Value="{DynamicResource PendingCapsuleBorderHover}" />
+                                <Setter TargetName="PendingThumbnailFrame" Property="BorderBrush" Value="{DynamicResource PendingCapsuleBorderHover}" />
+                                <Setter TargetName="PendingActionPill" Property="Background" Value="{DynamicResource PendingCapsuleActionBgHover}" />
+                                <Setter TargetName="PendingActionPlusIcon" Property="Stroke" Value="{DynamicResource PendingCapsuleActionFgHover}" />
+                                <Setter TargetName="PendingActionText" Property="Foreground" Value="{DynamicResource PendingCapsuleActionFgHover}" />
+                            </MultiDataTrigger>
+                        </DataTemplate.Triggers>
                     </DataTemplate>
                 </ItemsControl.ItemTemplate>
             </ItemsControl>

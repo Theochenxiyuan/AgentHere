@@ -28,6 +28,7 @@
     <sys:String x:Key="Str_Launcher_SelectionTruncated">选中项过多，已载入前 {0} 项（共 {1} 项）。</sys:String>
     <sys:String x:Key="Str_Launcher_PastedImageCapsuleLabel">图片 {0}</sys:String>
     <sys:String x:Key="Str_Launcher_PendingImageCapsuleLabel">剪贴板图片</sys:String>
+    <sys:String x:Key="Str_Launcher_PendingImageActionLabel">点击附加</sys:String>
     <sys:String x:Key="Str_Launcher_PendingImageToolTip">{0}×{1} · 点击附加</sys:String>
     <sys:String x:Key="Str_Launcher_DismissPendingImageToolTip">忽略</sys:String>
     <sys:String x:Key="Str_Launcher_PasteImageFailed">无法读取剪贴板中的图片。</sys:String>

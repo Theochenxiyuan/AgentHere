@@ -329,6 +329,36 @@ public partial class ContextCapsulesBar : System.Windows.Controls.UserControl
         return new AppendDroppedPathsResult(HasCandidates: true, TruncatedAttemptedTotal: truncatedTotal);
     }
 
+    internal void RefreshLocalizedText()
+    {
+        for (var i = 0; i < _capsules.Count; i++)
+        {
+            var capsule = _capsules[i];
+            if (capsule.IsPendingImage && _pendingImage is not null)
+            {
+                _capsules[i] = capsule with
+                {
+                    DisplayPath = Loc.Get("Str_Launcher_PendingImageCapsuleLabel"),
+                    ToolTipText = Loc.Format("Str_Launcher_PendingImageToolTip", _pendingImage.PixelWidth, _pendingImage.PixelHeight),
+                };
+            }
+            else if (capsule.IsImage)
+            {
+                _capsules[i] = capsule with
+                {
+                    DisplayPath = Loc.Format("Str_Launcher_PastedImageCapsuleLabel", capsule.ImageNumber),
+                };
+            }
+            else if (capsule.IsPastedText && capsule.RawText is not null)
+            {
+                _capsules[i] = capsule with
+                {
+                    DisplayPath = Loc.Format("Str_Launcher_PastedTextCapsuleLabel", capsule.TextNumber, PastedTextPolicy.CountLines(capsule.RawText)),
+                };
+            }
+        }
+    }
+
     internal void RefreshFileDisplayPaths(string workingDirectory, bool isUnboundWorkspace)
     {
         for (var i = 0; i < _capsules.Count; i++)

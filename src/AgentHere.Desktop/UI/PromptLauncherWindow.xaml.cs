@@ -149,6 +149,7 @@ public partial class PromptLauncherWindow : Window
     private void OnLanguageChanged(string _)
     {
         UpdateFolderHeaderDisplay();
+        CapsulesBar.RefreshLocalizedText();
         BottomBar.RebuildAll();
         InlineOutput.RefreshLocalizedText();
     }

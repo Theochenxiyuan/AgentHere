@@ -35,6 +35,8 @@ internal sealed record ContextCapsuleItem(
     /// <summary>A clipboard image offered for attaching; it is never sent until the user accepts it.</summary>
     public bool IsPendingImage => Kind == CapsuleKind.PendingImage;
 
+    public bool HasPendingThumbnail => IsPendingImage && Thumbnail is not null;
+
     public bool IsImageFile => Kind == CapsuleKind.File && ImageFileTypes.IsImagePath(FullPath);
 
     public bool ShowsThumbnail => IsImage || IsPendingImage || IsImageFile;
