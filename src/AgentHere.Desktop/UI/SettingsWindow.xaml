@@ -68,6 +68,10 @@
                             Style="{StaticResource NavButtonStyle}"
                             Content="{DynamicResource Str_Settings_Nav_Launcher}"
                             Click="OnNavLauncherClick" />
+                    <Button x:Name="NavInputPromptButton"
+                            Style="{StaticResource NavButtonStyle}"
+                            Content="{DynamicResource Str_Settings_Nav_InputPrompt}"
+                            Click="OnNavInputPromptClick" />
                     <Button x:Name="NavTerminalButton"
                             Style="{StaticResource NavButtonStyle}"
                             Content="{DynamicResource Str_Settings_Nav_Terminal}"
@@ -110,16 +114,19 @@
             <!-- TAB 3: ACTIVATION -->
             <pages:ActivationPage x:Name="LauncherPanel" Visibility="Collapsed" />
 
-            <!-- TAB 4: TERMINAL -->
+            <!-- TAB 4: INPUT & PROMPT -->
+            <pages:InputPromptPage x:Name="InputPromptPanel" Visibility="Collapsed" />
+
+            <!-- TAB 5: TERMINAL -->
             <pages:TerminalPage x:Name="TerminalPanel" Visibility="Collapsed" />
 
-            <!-- TAB 5: APPEARANCE -->
+            <!-- TAB 6: APPEARANCE -->
             <pages:AppearancePage x:Name="AppearancePanel" Visibility="Collapsed" />
 
-            <!-- TAB 6: GENERAL -->
+            <!-- TAB 7: GENERAL -->
             <pages:GeneralPage x:Name="GeneralPanel" Visibility="Collapsed" />
 
-            <!-- TAB 7: ABOUT -->
+            <!-- TAB 8: ABOUT -->
             <pages:AboutPage x:Name="AboutPanel" Visibility="Collapsed" />
 
             <!-- Floating Status Toast (Bottom-Center of Right Content Area) -->

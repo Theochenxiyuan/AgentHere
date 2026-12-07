@@ -126,6 +126,7 @@ public partial class SettingsWindow : Window, ISettingsPageHost
         AgentsPanel.Initialize(this);
         TemplatesPanel.Initialize(this);
         LauncherPanel.Initialize(this);
+        InputPromptPanel.Initialize(this);
         TerminalPanel.Initialize(this);
         AppearancePanel.Initialize(this);
         AboutPanel.Initialize(this, _updates);
@@ -180,7 +181,7 @@ public partial class SettingsWindow : Window, ISettingsPageHost
     internal void PrewarmAndClose()
     {
         _isPrewarming = true;
-        UIElement[] panels = [HistoryPanel, AgentsPanel, TemplatesPanel, LauncherPanel, TerminalPanel, AppearancePanel, GeneralPanel, AboutPanel];
+        UIElement[] panels = [HistoryPanel, AgentsPanel, TemplatesPanel, LauncherPanel, InputPromptPanel, TerminalPanel, AppearancePanel, GeneralPanel, AboutPanel];
         foreach (var panel in panels)
         {
             panel.Visibility = Visibility.Visible;
@@ -229,6 +230,7 @@ public partial class SettingsWindow : Window, ISettingsPageHost
         EnvironmentHealthModalOverlay.RefreshLocalizedText();
         TemplatesPanel.RefreshLocalizedText();
         LauncherPanel.RefreshLocalizedText();
+        InputPromptPanel.RefreshLocalizedText();
         TerminalPanel.RefreshLocalizedText();
         AppearancePanel.RefreshLocalizedText();
         GeneralPanel.RefreshLocalizedText();
@@ -282,6 +284,7 @@ public partial class SettingsWindow : Window, ISettingsPageHost
         HistoryPanel.Load(snapshot);
         TemplatesPanel.Load(snapshot);
         LauncherPanel.Load(snapshot);
+        InputPromptPanel.Load(snapshot);
         TerminalPanel.Load(snapshot);
         AppearancePanel.Load(snapshot);
         GeneralPanel.Load(snapshot);
@@ -296,6 +299,7 @@ public partial class SettingsWindow : Window, ISettingsPageHost
         AgentsPanel.Visibility = index == SettingsSections.Agents ? Visibility.Visible : Visibility.Collapsed;
         TemplatesPanel.Visibility = index == SettingsSections.Templates ? Visibility.Visible : Visibility.Collapsed;
         LauncherPanel.Visibility = index == SettingsSections.Activation ? Visibility.Visible : Visibility.Collapsed;
+        InputPromptPanel.Visibility = index == SettingsSections.InputPrompt ? Visibility.Visible : Visibility.Collapsed;
         TerminalPanel.Visibility = index == SettingsSections.Terminal ? Visibility.Visible : Visibility.Collapsed;
         AppearancePanel.Visibility = index == SettingsSections.Appearance ? Visibility.Visible : Visibility.Collapsed;
         GeneralPanel.Visibility = index == SettingsSections.General ? Visibility.Visible : Visibility.Collapsed;
@@ -305,6 +309,7 @@ public partial class SettingsWindow : Window, ISettingsPageHost
         NavAgentsButton.Tag = index == SettingsSections.Agents ? "Active" : null;
         NavTemplatesButton.Tag = index == SettingsSections.Templates ? "Active" : null;
         NavLauncherButton.Tag = index == SettingsSections.Activation ? "Active" : null;
+        NavInputPromptButton.Tag = index == SettingsSections.InputPrompt ? "Active" : null;
         NavTerminalButton.Tag = index == SettingsSections.Terminal ? "Active" : null;
         NavAppearanceButton.Tag = index == SettingsSections.Appearance ? "Active" : null;
         NavGeneralButton.Tag = index == SettingsSections.General ? "Active" : null;
@@ -329,6 +334,7 @@ public partial class SettingsWindow : Window, ISettingsPageHost
         settings = AgentsPanel.ApplyToSettings(settings);
         settings = HistoryPanel.ApplyToSettings(settings);
         settings = LauncherPanel.ApplyToSettings(settings);
+        settings = InputPromptPanel.ApplyToSettings(settings);
         settings = TerminalPanel.ApplyToSettings(settings);
         settings = AppearancePanel.ApplyToSettings(settings);
         settings = GeneralPanel.ApplyToSettings(settings);
@@ -390,6 +396,7 @@ public partial class SettingsWindow : Window, ISettingsPageHost
     private void OnNavAgentsClick(object sender, RoutedEventArgs e) => SelectTab(SettingsSections.Agents);
     private void OnNavTemplatesClick(object sender, RoutedEventArgs e) => SelectTab(SettingsSections.Templates);
     private void OnNavLauncherClick(object sender, RoutedEventArgs e) => SelectTab(SettingsSections.Activation);
+    private void OnNavInputPromptClick(object sender, RoutedEventArgs e) => SelectTab(SettingsSections.InputPrompt);
     private void OnNavTerminalClick(object sender, RoutedEventArgs e) => SelectTab(SettingsSections.Terminal);
     private void OnNavAppearanceClick(object sender, RoutedEventArgs e) => SelectTab(SettingsSections.Appearance);
     private void OnNavGeneralClick(object sender, RoutedEventArgs e) => SelectTab(SettingsSections.General);
@@ -569,6 +576,9 @@ public partial class SettingsWindow : Window, ISettingsPageHost
                     break;
                 case SettingsSections.Activation:
                     LauncherPanel.TryHandleSaveShortcut();
+                    break;
+                case SettingsSections.InputPrompt:
+                    InputPromptPanel.TryHandleSaveShortcut();
                     break;
                 case SettingsSections.Terminal:
                     TerminalPanel.TryHandleSaveShortcut();

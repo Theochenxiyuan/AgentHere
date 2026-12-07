@@ -86,6 +86,7 @@
     <sys:String x:Key="Str_Settings_Nav_Agents">Agent 目标</sys:String>
     <sys:String x:Key="Str_Settings_Nav_Templates">快捷模板 (/)</sys:String>
     <sys:String x:Key="Str_Settings_Nav_Launcher">呼出与启动</sys:String>
+    <sys:String x:Key="Str_Settings_Nav_InputPrompt">输入与提示词</sys:String>
     <sys:String x:Key="Str_Settings_Nav_Terminal">终端</sys:String>
     <sys:String x:Key="Str_Settings_Nav_Appearance">外观</sys:String>
     <sys:String x:Key="Str_Settings_Nav_General">通用</sys:String>
@@ -231,6 +232,7 @@
 
     <!-- Settings Window: Launcher, Terminal, Appearance & General Tabs -->
     <sys:String x:Key="Str_Settings_Launcher_Title">呼出与启动</sys:String>
+    <sys:String x:Key="Str_Settings_InputPrompt_Title">输入与提示词</sys:String>
     <sys:String x:Key="Str_Settings_Launcher_Section_QuickLaunch">全局快捷键</sys:String>
     <sys:String x:Key="Str_Settings_Launcher_Section_Defaults">默认目录与 Agent</sys:String>
     <sys:String x:Key="Str_Settings_Launcher_Section_Window">弹出与隐藏</sys:String>

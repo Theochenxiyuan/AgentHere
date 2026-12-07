@@ -49,6 +49,7 @@ public sealed record LaunchArguments(
                     "agents" => SettingsSections.Agents,
                     "templates" => SettingsSections.Templates,
                     "activation" or "launcher" => SettingsSections.Activation,
+                    "input" or "prompt" or "attachments" => SettingsSections.InputPrompt,
                     "terminal" => SettingsSections.Terminal,
                     "appearance" => SettingsSections.Appearance,
                     "general" or "explorer" => SettingsSections.General,
