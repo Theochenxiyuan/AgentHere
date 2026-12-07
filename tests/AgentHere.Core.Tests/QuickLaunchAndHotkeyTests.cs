@@ -218,6 +218,31 @@ public sealed class QuickLaunchAndHotkeyTests
     }
 
     [Fact]
+    public void EntryTargetResolver_RememberSelection_RoundTripsPerEntry()
+    {
+        IReadOnlyList<TargetProfile> activeTargets =
+        [
+            new TargetProfile { Id = "omp", DisplayName = "OMP", Executable = "omp" },
+            new TargetProfile { Id = "pi", DisplayName = "Pi", Executable = "pi" },
+            new TargetProfile { Id = "codex", DisplayName = "Codex", Executable = "codex" },
+        ];
+
+        var settings = new AppSettings { LastTargetId = "omp", LastQuickLaunchTargetId = "omp" };
+
+        var afterExplorer = EntryTargetResolver.RememberSelection(LauncherEntryKind.ExplorerContextMenu, settings, "pi");
+        Assert.Equal("pi", EntryTargetResolver.ResolveInitialTargetId(LauncherEntryKind.ExplorerContextMenu, afterExplorer, activeTargets));
+        Assert.Equal("omp", EntryTargetResolver.ResolveInitialTargetId(LauncherEntryKind.QuickLaunch, afterExplorer, activeTargets));
+
+        var afterQuick = EntryTargetResolver.RememberSelection(LauncherEntryKind.QuickLaunch, afterExplorer, "codex");
+        Assert.Equal("pi", EntryTargetResolver.ResolveInitialTargetId(LauncherEntryKind.ExplorerContextMenu, afterQuick, activeTargets));
+        Assert.Equal("codex", EntryTargetResolver.ResolveInitialTargetId(LauncherEntryKind.QuickLaunch, afterQuick, activeTargets));
+
+        var fixedDefault = afterQuick with { ExplorerDefaultTargetId = "omp" };
+        var afterFixed = EntryTargetResolver.RememberSelection(LauncherEntryKind.ExplorerContextMenu, fixedDefault, "codex");
+        Assert.Equal("omp", EntryTargetResolver.ResolveInitialTargetId(LauncherEntryKind.ExplorerContextMenu, afterFixed, activeTargets));
+    }
+
+    [Fact]
     public void SelectionCapturePolicy_NormalizesClampsAndProtectsTerminals()
     {
         Assert.Null(SelectionCapturePolicy.NormalizeAndClamp(null));

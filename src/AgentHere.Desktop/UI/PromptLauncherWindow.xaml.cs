@@ -257,6 +257,11 @@ public partial class PromptLauncherWindow : Window
         }
     }
 
+    internal void UpdateRuntimeSettings(AppSettings settings)
+    {
+        _settings = settings;
+    }
+
     public void ShowForActivation(ExplorerActivationRequest request)
     {
         var validated = ExplorerActivationValidator.Normalize(request);

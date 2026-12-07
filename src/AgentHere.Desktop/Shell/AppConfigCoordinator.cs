@@ -20,6 +20,11 @@ internal sealed class AppConfigCoordinator
 
     public LauncherConfigSnapshot? Current { get; private set; }
 
+    /// <summary>
+    /// Raised when settings change from launcher interactions without a full snapshot re-apply.
+    /// </summary>
+    public event Action<AppSettings>? RuntimeSettingsChanged;
+
     public string ConfigDirectory => _configStore.ConfigDirectory;
 
     public LauncherConfigSnapshot LoadInitial()
@@ -42,11 +47,10 @@ internal sealed class AppConfigCoordinator
             return;
         }
 
-        var updatedSettings = entryKind == LauncherEntryKind.QuickLaunch
-            ? Current.Settings with { LastQuickLaunchTargetId = targetId }
-            : Current.Settings with { LastTargetId = targetId };
+        var updatedSettings = EntryTargetResolver.RememberSelection(entryKind, Current.Settings, targetId);
         Current = Current with { Settings = updatedSettings };
         SaveSettingsSafe(updatedSettings);
+        RuntimeSettingsChanged?.Invoke(updatedSettings);
     }
 
     public void HandleModelChanged(string targetId, string? modelId)
@@ -103,6 +107,7 @@ internal sealed class AppConfigCoordinator
             Targets = updatedTargets,
         };
         SaveSettingsSafe(updatedSettings);
+        RuntimeSettingsChanged?.Invoke(updatedSettings);
     }
 
     public void HandleLaunchModeChanged(string targetId, string? launchModeId)
@@ -159,6 +164,7 @@ internal sealed class AppConfigCoordinator
             Targets = updatedTargets,
         };
         SaveSettingsSafe(updatedSettings);
+        RuntimeSettingsChanged?.Invoke(updatedSettings);
     }
 
     public void HandleSaveSettingsFromWindow(AppSettings settings)

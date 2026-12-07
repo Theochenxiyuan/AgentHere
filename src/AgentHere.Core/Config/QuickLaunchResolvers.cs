@@ -228,6 +228,18 @@ public static class EntryTargetResolver
             ?? activeTargets[0].Id;
     }
 
+    public static AppSettings RememberSelection(
+        LauncherEntryKind entryKind,
+        AppSettings settings,
+        string targetId)
+    {
+        ArgumentNullException.ThrowIfNull(settings);
+
+        return entryKind == LauncherEntryKind.QuickLaunch
+            ? settings with { LastQuickLaunchTargetId = targetId }
+            : settings with { LastTargetId = targetId };
+    }
+
     private static string? FindMatchingId(string? candidateId, IReadOnlyList<TargetProfile> activeTargets)
     {
         if (string.IsNullOrWhiteSpace(candidateId))

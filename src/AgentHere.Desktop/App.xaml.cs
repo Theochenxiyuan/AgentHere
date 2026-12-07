@@ -175,6 +175,7 @@ public partial class App : System.Windows.Application
                 onRunInline: HandleInlineRunAsync);
             _launcherWindow.LauncherAppearing += () => _clipboardToastWindow?.HideImmediate();
             _launcherWindow.ApplyConfig(config);
+            _configCoordinator.RuntimeSettingsChanged += _launcherWindow.UpdateRuntimeSettings;
             _launcherWindow.PrewarmHidden();
 
             _trayIcon = new TrayIconController(

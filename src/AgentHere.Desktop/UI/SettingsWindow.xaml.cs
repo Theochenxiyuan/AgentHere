@@ -47,8 +47,6 @@ public partial class SettingsWindow : Window, ISettingsPageHost
     private readonly PromptHistoryBindings _promptHistory;
     private readonly UpdateBindings _updates;
 
-    private string? _lastTargetId;
-    private string? _lastQuickLaunchTargetId;
     private double _appliedUiScale = 1d;
     private System.Windows.Size _baseWindowSize;
     private System.Windows.Size _baseMinWindowSize;
@@ -279,9 +277,6 @@ public partial class SettingsWindow : Window, ISettingsPageHost
 
     private void LoadSnapshotIntoUi(LauncherConfigSnapshot snapshot)
     {
-        _lastTargetId = snapshot.Settings.LastTargetId;
-        _lastQuickLaunchTargetId = snapshot.Settings.LastQuickLaunchTargetId;
-
         // AgentsPanel must load first so LauncherPanel sees the current enabled presets when populating agent dropdowns.
         AgentsPanel.Load(snapshot);
         HistoryPanel.Load(snapshot);
@@ -323,10 +318,12 @@ public partial class SettingsWindow : Window, ISettingsPageHost
 
     private AppSettings BuildCurrentSettings()
     {
+        // The launcher updates these while this window stays open, so read the live values.
+        var current = _onGetCurrentSnapshot().Settings;
         var settings = new AppSettings
         {
-            LastTargetId = _lastTargetId,
-            LastQuickLaunchTargetId = AppSettings.NormalizeOptionalId(_lastQuickLaunchTargetId),
+            LastTargetId = current.LastTargetId,
+            LastQuickLaunchTargetId = AppSettings.NormalizeOptionalId(current.LastQuickLaunchTargetId),
         };
 
         settings = AgentsPanel.ApplyToSettings(settings);
@@ -344,7 +341,6 @@ public partial class SettingsWindow : Window, ISettingsPageHost
         try
         {
             var settings = BuildCurrentSettings();
-            _lastTargetId = settings.LastTargetId;
             _onSaveSettings(settings);
             ShowSidebarStatus(successMessage, isError: false);
             return true;
