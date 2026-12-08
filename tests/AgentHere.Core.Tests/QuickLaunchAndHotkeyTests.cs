@@ -272,6 +272,12 @@ public sealed class QuickLaunchAndHotkeyTests
         Assert.True(SelectionCapturePolicy.IsClipboardFallbackBlocked("unknown", "CASCADIA_HOSTING_WINDOW_CLASS"));
         Assert.True(SelectionCapturePolicy.IsClipboardFallbackBlocked("unknown", "ConsoleWindowClass"));
 
+        // File Explorer windows and the desktop never need the Ctrl+C fallback
+        Assert.True(SelectionCapturePolicy.IsClipboardFallbackBlocked("explorer", "CabinetWClass"));
+        Assert.True(SelectionCapturePolicy.IsClipboardFallbackBlocked("explorer", "ExploreWClass"));
+        Assert.True(SelectionCapturePolicy.IsClipboardFallbackBlocked("explorer", "Progman"));
+        Assert.True(SelectionCapturePolicy.IsClipboardFallbackBlocked("explorer", "WorkerW"));
+
         // Regular editor/browser apps are allowed
         Assert.False(SelectionCapturePolicy.IsClipboardFallbackBlocked("Code.exe", "Chrome_WidgetWin_1"));
         Assert.False(SelectionCapturePolicy.IsClipboardFallbackBlocked("notepad", "Notepad"));

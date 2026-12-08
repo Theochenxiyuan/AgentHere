@@ -57,6 +57,11 @@ public static class SelectionCapturePolicy
         "CASCADIA_HOSTING_WINDOW_CLASS",
         "VirtualConsoleClass",
         "mintty",
+        // File Explorer and the desktop expose all selectable text through UIA; Ctrl+C there only copies files.
+        "CabinetWClass",
+        "ExploreWClass",
+        "Progman",
+        "WorkerW",
     };
 
     public static CapturedSelectionText? NormalizeAndClamp(string? rawText)
