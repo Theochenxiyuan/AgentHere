@@ -17,7 +17,8 @@ internal static class PastedFileStorage
         string tempDirectory,
         DateTimeOffset now,
         string prunePattern,
-        Func<int, string> buildFileName)
+        Func<int, string> buildFileName,
+        IReadOnlySet<string>? keepPaths = null)
     {
         if (preferWorkspace &&
             !string.IsNullOrWhiteSpace(workspaceDirectory) &&
@@ -26,7 +27,7 @@ internal static class PastedFileStorage
             try
             {
                 var workspaceTarget = EnsureWorkspaceSubdirectory(workspaceDirectory, subfolder);
-                return WriteAndPrune(workspaceTarget, content, now, prunePattern, buildFileName);
+                return WriteAndPrune(workspaceTarget, content, now, prunePattern, buildFileName, keepPaths);
             }
             catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
             {
@@ -35,10 +36,11 @@ internal static class PastedFileStorage
         }
 
         Directory.CreateDirectory(tempDirectory);
-        return WriteAndPrune(tempDirectory, content, now, prunePattern, buildFileName);
+        return WriteAndPrune(tempDirectory, content, now, prunePattern, buildFileName, keepPaths);
     }
 
-    public static void PruneExpired(string directory, string pattern, DateTimeOffset now)
+    /// <param name="keepPaths">Absolute paths (case-insensitive) that stay regardless of age, such as files history still points to.</param>
+    public static void PruneExpired(string directory, string pattern, DateTimeOffset now, IReadOnlySet<string>? keepPaths = null)
     {
         string[] files;
         try
@@ -55,6 +57,11 @@ internal static class PastedFileStorage
         {
             try
             {
+                if (keepPaths is not null && keepPaths.Contains(Path.GetFullPath(file)))
+                {
+                    continue;
+                }
+
                 if (File.GetLastWriteTimeUtc(file) < cutoff)
                 {
                     File.Delete(file);
@@ -94,9 +101,10 @@ internal static class PastedFileStorage
         byte[] content,
         DateTimeOffset now,
         string prunePattern,
-        Func<int, string> buildFileName)
+        Func<int, string> buildFileName,
+        IReadOnlySet<string>? keepPaths)
     {
-        PruneExpired(directory, prunePattern, now);
+        PruneExpired(directory, prunePattern, now, keepPaths);
 
         for (var attempt = 1; ; attempt++)
         {

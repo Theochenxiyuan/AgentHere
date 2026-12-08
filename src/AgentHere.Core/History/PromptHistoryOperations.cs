@@ -185,6 +185,34 @@ public static class PromptHistoryOperations
             .ToArray();
     }
 
+    /// <summary>
+    /// Absolute paths (case-insensitive) of the files attached to <paramref name="entries"/>, so pasted images and texts
+    /// they point to outlive the 7-day pasted file pruning for as long as the entries are kept.
+    /// </summary>
+    public static IReadOnlySet<string> GetAttachedPaths(IEnumerable<PromptHistoryEntry> entries)
+    {
+        ArgumentNullException.ThrowIfNull(entries);
+
+        var paths = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var path in entries.SelectMany(e => e.SelectedPaths))
+        {
+            if (string.IsNullOrWhiteSpace(path))
+            {
+                continue;
+            }
+
+            try
+            {
+                paths.Add(Path.GetFullPath(path.Trim()));
+            }
+            catch (Exception exception) when (exception is ArgumentException or NotSupportedException or PathTooLongException)
+            {
+            }
+        }
+
+        return paths;
+    }
+
     /// <summary>Drops entries whose <see cref="PromptHistoryEntry.LaunchedAt"/> is older than the retention window.</summary>
     public static IReadOnlyList<PromptHistoryEntry> PruneExpired(
         IReadOnlyList<PromptHistoryEntry> entries,

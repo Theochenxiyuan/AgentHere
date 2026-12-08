@@ -277,6 +277,9 @@ public sealed record AppSettings
     public string? DefaultPromptInstructions { get; init; }
     public string? PromptHistoryRetention { get; init; }
 
+    /// <summary>Also keeps the final text of one-shot runs shown in the launcher with their history entries.</summary>
+    public bool PromptHistorySaveInlineOutput { get; init; }
+
     /// <summary>Legacy boolean toggle from v1.0.x; only read to seed <see cref="PromptHistoryRetention"/> and dropped on save.</summary>
     public bool? PromptHistoryEnabled { get; init; }
 

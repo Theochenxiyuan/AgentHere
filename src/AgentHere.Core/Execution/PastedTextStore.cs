@@ -5,13 +5,15 @@ using System.Text.RegularExpressions;
 namespace AgentHere.Core.Execution;
 
 /// <param name="Sequence">The text number shown on the launcher capsule; it goes into the file name so agents see the same number.</param>
+/// <param name="KeepPaths">Older pasted files that pruning leaves in place, such as files history still points to.</param>
 public sealed record PastedTextSaveRequest(
     string Text,
     int Sequence,
     string? WorkspaceDirectory,
     bool PreferWorkspace,
     string TempDirectory,
-    DateTimeOffset Now);
+    DateTimeOffset Now,
+    IReadOnlySet<string>? KeepPaths = null);
 
 /// <summary>Saves pasted text too long to inline in the prompt as a <c>.txt</c> attachment.</summary>
 public static partial class PastedTextStore
@@ -45,7 +47,8 @@ public static partial class PastedTextStore
             request.TempDirectory,
             request.Now,
             PrunePattern,
-            attempt => BuildFileName(request.Sequence, request.Now, attempt));
+            attempt => BuildFileName(request.Sequence, request.Now, attempt),
+            request.KeepPaths);
     }
 
     public static string BuildFileName(int sequence, DateTimeOffset now, int attempt)
@@ -74,8 +77,8 @@ public static partial class PastedTextStore
 
     public static bool IsPastedTextFile(string? path) => TryParseSequence(path, out _);
 
-    public static void PruneExpired(string directory, DateTimeOffset now) =>
-        PastedFileStorage.PruneExpired(directory, PrunePattern, now);
+    public static void PruneExpired(string directory, DateTimeOffset now, IReadOnlySet<string>? keepPaths = null) =>
+        PastedFileStorage.PruneExpired(directory, PrunePattern, now, keepPaths);
 
     [GeneratedRegex(@"^paste-text-(\d{1,6})-\d{8}-\d{6}-\d{3}(?:-\d+)?\.txt$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex SequenceFileNamePattern();

@@ -481,6 +481,7 @@ public static class DefaultConfigFactory
         InlinePrintOutputEnabled = true,
         DefaultPromptInstructions = null,
         PromptHistoryRetention = PromptHistoryRetentionModes.Default,
+        PromptHistorySaveInlineOutput = false,
         ThemeMode = AppThemeModes.System,
         Language = AppLanguageModes.System,
         ContextMenuPlacementMode = LauncherPlacementModes.DefaultContextMenu,

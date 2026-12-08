@@ -1,7 +1,8 @@
 <UserControl x:Class="AgentHere.Desktop.UI.Settings.Pages.HistoryPage"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:ui="clr-namespace:AgentHere.Desktop.UI">
+             xmlns:ui="clr-namespace:AgentHere.Desktop.UI"
+             xmlns:controls="clr-namespace:AgentHere.Desktop.UI.Settings.Controls">
     <Grid>
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
@@ -203,6 +204,38 @@
                                           Margin="12,0,0,0"
                                           VerticalAlignment="Center"
                                           Visibility="Collapsed" />
+                                </Grid>
+                            </Button>
+
+                            <Border Height="1"
+                                    Background="{DynamicResource DividerBrush}"
+                                    Margin="6,4" />
+
+                            <Button x:Name="SaveOutputMenuItem"
+                                    Style="{StaticResource PopupMenuItemButtonStyle}"
+                                    Padding="10,7"
+                                    AutomationProperties.Name="{DynamicResource Str_Settings_History_SaveOutput}"
+                                    Click="OnSaveOutputToggleClick">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                                        <TextBlock Text="{DynamicResource Str_Settings_History_SaveOutput}"
+                                                   Foreground="{DynamicResource TextPrimary}"
+                                                   FontSize="12.5" />
+                                        <TextBlock Text="{DynamicResource Str_Settings_History_SaveOutputDesc}"
+                                                   Foreground="{DynamicResource TextMuted}"
+                                                   FontSize="11"
+                                                   Margin="0,2,0,0" />
+                                    </StackPanel>
+                                    <CheckBox x:Name="SaveOutputSwitch"
+                                              Grid.Column="1"
+                                              Style="{StaticResource ToggleSwitchStyle}"
+                                              IsHitTestVisible="False"
+                                              Focusable="False"
+                                              Margin="14,0,0,0" />
                                 </Grid>
                             </Button>
 
@@ -463,6 +496,10 @@
                                  VerticalScrollBarVisibility="Auto"
                                  Margin="0,0,0,14"
                                  PreviewMouseWheel="OnInnerTextBoxPreviewMouseWheel" />
+
+                        <controls:HistoryOutputSection x:Name="OutputSection"
+                                                       Margin="0,0,0,14"
+                                                       Visibility="Collapsed" />
 
                         <Grid x:Name="DetailFieldsGrid" Margin="0,0,0,4">
                             <Grid.ColumnDefinitions>

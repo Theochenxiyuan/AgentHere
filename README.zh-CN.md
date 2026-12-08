@@ -223,9 +223,10 @@ explorer-ai-launcher/
   - `settings-window-state.json`：设置窗口尺寸与位置状态
   - `recent-directories.json`：最近使用的工作目录列表
   - `prompt-history.json`：最近 Prompt 历史记录
+  - `prompt-history-outputs\`：保存的单次模式结果（仅在历史记录页开启「保存单次模式结果」后生成）
   - `update-state.json`：上次检查更新的时间与已跳过的版本
   - `onboarding-state.json`：首次启动引导完成状态
-- **剪贴板粘贴图片与超长文本**：默认保存在 `<当前工作目录>\.agenthere\images\` 与 `<当前工作目录>\.agenthere\texts\`（隐藏目录并自带 `.gitignore`；也可在设置中改为 `%TEMP%\AgentHere\`，超过 7 天自动清理）
+- **剪贴板粘贴图片与超长文本**：默认保存在 `<当前工作目录>\.agenthere\images\` 与 `<当前工作目录>\.agenthere\texts\`（隐藏目录并自带 `.gitignore`；也可在设置中改为 `%TEMP%\AgentHere\`，超过 7 天自动清理，历史记录仍在使用的文件除外）
 - **草稿区**：`%USERPROFILE%\AgentHere\`，快速启动时没有资源管理器目录、也没有默认目录时使用（首次使用时创建，不会自动清理）
 - **临时启动载荷**：`%TEMP%\AgentHere\payloads\`
 - **更新安装包下载目录**：`%TEMP%\AgentHere\updates\`

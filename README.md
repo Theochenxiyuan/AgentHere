@@ -223,9 +223,10 @@ explorer-ai-launcher/
   - `settings-window-state.json`: settings window size and position
   - `recent-directories.json`: recently used working folders
   - `prompt-history.json`: recent prompt history
+  - `prompt-history-outputs\`: saved one-shot results (only when **Save one-shot results** is on in the History page)
   - `update-state.json`: last update check time and skipped version
   - `onboarding-state.json`: first-run onboarding completion state
-- **Pasted clipboard images and long text**: Saved under `<working folder>\.agenthere\images\` and `<working folder>\.agenthere\texts\` by default (hidden folder with its own `.gitignore`, configurable to `%TEMP%\AgentHere\`, auto-pruned after 7 days)
+- **Pasted clipboard images and long text**: Saved under `<working folder>\.agenthere\images\` and `<working folder>\.agenthere\texts\` by default (hidden folder with its own `.gitignore`, configurable to `%TEMP%\AgentHere\`, auto-pruned after 7 days unless a history entry still uses them)
 - **Scratch folder**: `%USERPROFILE%\AgentHere\`, used by quick launch when there is no File Explorer folder and no default folder (created on first use, never cleaned automatically)
 - **Temporary launch payloads**: `%TEMP%\AgentHere\payloads\`
 - **Downloaded update installers**: `%TEMP%\AgentHere\updates\`

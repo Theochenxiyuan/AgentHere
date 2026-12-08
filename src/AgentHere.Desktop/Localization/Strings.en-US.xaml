@@ -622,6 +622,13 @@
     <sys:String x:Key="Str_Settings_History_Retention_Opt_30d">30 days</sys:String>
     <sys:String x:Key="Str_Settings_History_Retention_Opt_Forever">Forever</sys:String>
     <sys:String x:Key="Str_Settings_History_ClearAll">Clear all history...</sys:String>
+    <sys:String x:Key="Str_Settings_History_SaveOutput">Save one-shot results</sys:String>
+    <sys:String x:Key="Str_Settings_History_SaveOutputDesc">Also keep the final reply shown in the launcher</sys:String>
+    <sys:String x:Key="Str_Settings_History_Label_Output">Result</sys:String>
+    <sys:String x:Key="Str_Settings_History_Output_Partial">Partial</sys:String>
+    <sys:String x:Key="Str_Settings_History_Output_Truncated">Truncated</sys:String>
+    <sys:String x:Key="Str_Settings_History_Status_SaveOutputOn">History now saves one-shot results</sys:String>
+    <sys:String x:Key="Str_Settings_History_Status_SaveOutputOff">History no longer saves one-shot results</sys:String>
     <sys:String x:Key="Str_Settings_History_SearchPlaceholder">Search prompts or folders</sys:String>
     <sys:String x:Key="Str_Settings_History_AllDirectories">All folders</sys:String>
     <sys:String x:Key="Str_Settings_History_AllAgents">All agents</sys:String>

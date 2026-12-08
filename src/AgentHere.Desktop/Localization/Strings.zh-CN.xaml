@@ -622,6 +622,13 @@
     <sys:String x:Key="Str_Settings_History_Retention_Opt_30d">30 天</sys:String>
     <sys:String x:Key="Str_Settings_History_Retention_Opt_Forever">永久</sys:String>
     <sys:String x:Key="Str_Settings_History_ClearAll">清空全部历史记录...</sys:String>
+    <sys:String x:Key="Str_Settings_History_SaveOutput">保存单次模式结果</sys:String>
+    <sys:String x:Key="Str_Settings_History_SaveOutputDesc">一并保存发射框中显示的最终回复</sys:String>
+    <sys:String x:Key="Str_Settings_History_Label_Output">运行结果</sys:String>
+    <sys:String x:Key="Str_Settings_History_Output_Partial">部分内容</sys:String>
+    <sys:String x:Key="Str_Settings_History_Output_Truncated">已截断</sys:String>
+    <sys:String x:Key="Str_Settings_History_Status_SaveOutputOn">历史记录将保存单次模式结果</sys:String>
+    <sys:String x:Key="Str_Settings_History_Status_SaveOutputOff">历史记录不再保存单次模式结果</sys:String>
     <sys:String x:Key="Str_Settings_History_SearchPlaceholder">搜索提示词或目录</sys:String>
     <sys:String x:Key="Str_Settings_History_AllDirectories">全部目录</sys:String>
     <sys:String x:Key="Str_Settings_History_AllAgents">全部 Agent</sys:String>

@@ -49,7 +49,8 @@ internal sealed class PromptLaunchService
 
     /// <summary>
     /// Runs a one-shot task with its output shown in the launcher. The prompt and context are recorded like a terminal
-    /// launch (the output itself is not stored); a run handed off to the terminal is left to that launch to record.
+    /// launch, plus the final stdout when <see cref="AppSettings.PromptHistorySaveInlineOutput"/> is on; a run handed off
+    /// to the terminal is left to that launch to record.
     /// </summary>
     public async Task<InlinePrintResult> RunInlineAsync(
         TargetProfile target,
@@ -91,7 +92,8 @@ internal sealed class PromptLaunchService
             }
             else
             {
-                Record(target, payload, isUnboundWorkspace, PromptLaunchResult.Succeeded, error: null);
+                var output = InlineOutputPolicy.ResolveHistoryOutput(stage, result.Stdout, result.StdoutTruncated, result.Elapsed);
+                Record(target, payload, isUnboundWorkspace, PromptLaunchResult.Succeeded, error: null, output);
             }
         }
 
@@ -125,7 +127,8 @@ internal sealed class PromptLaunchService
         InvocationPayload payload,
         bool isUnboundWorkspace,
         PromptLaunchResult result,
-        string? error)
+        string? error,
+        PromptHistoryOutputCapture? output = null)
     {
         var settings = _getConfig()?.Settings;
         if (settings?.IsPromptHistoryEnabled != true)
@@ -133,6 +136,13 @@ internal sealed class PromptLaunchService
             return;
         }
 
-        _history.Record(PromptHistoryEntry.FromLaunch(payload, target.DisplayName, isUnboundWorkspace, result, error), settings.PromptHistoryRetention);
+        var entry = PromptHistoryEntry.FromLaunch(payload, target.DisplayName, isUnboundWorkspace, result, error);
+        if (output is not null && settings.PromptHistorySaveInlineOutput)
+        {
+            _history.Record(entry with { Output = output.Info }, settings.PromptHistoryRetention, output.Text);
+            return;
+        }
+
+        _history.Record(entry, settings.PromptHistoryRetention);
     }
 }

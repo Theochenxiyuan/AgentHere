@@ -3,6 +3,7 @@ using System.Windows.Input;
 using AgentHere.Core.Activation;
 using AgentHere.Core.Config;
 using AgentHere.Core.Execution;
+using AgentHere.Core.History;
 using AgentHere.Desktop.Localization;
 using AgentHere.Desktop.Shell;
 
@@ -146,7 +147,8 @@ public partial class PromptLauncherWindow
             WorkspaceDirectory: _isUnboundWorkspace ? null : _workingDirectory,
             PreferWorkspace: PrefersWorkspaceForPastedFiles,
             TempDirectory: PastedImageStore.DefaultTempDirectory,
-            Now: DateTimeOffset.Now));
+            Now: DateTimeOffset.Now,
+            KeepPaths: PromptHistoryOperations.GetAttachedPaths(_history.Entries)));
 
     private string SavePastedText(string text, int textNumber) =>
         PastedTextStore.Save(new PastedTextSaveRequest(
@@ -155,5 +157,6 @@ public partial class PromptLauncherWindow
             WorkspaceDirectory: _isUnboundWorkspace ? null : _workingDirectory,
             PreferWorkspace: PrefersWorkspaceForPastedFiles,
             TempDirectory: PastedTextStore.DefaultTempDirectory,
-            Now: DateTimeOffset.Now));
+            Now: DateTimeOffset.Now,
+            KeepPaths: PromptHistoryOperations.GetAttachedPaths(_history.Entries)));
 }

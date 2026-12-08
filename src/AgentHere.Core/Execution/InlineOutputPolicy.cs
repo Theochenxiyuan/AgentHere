@@ -1,5 +1,6 @@
 using System.Globalization;
 using AgentHere.Core.Config;
+using AgentHere.Core.History;
 
 namespace AgentHere.Core.Execution;
 
@@ -164,6 +165,36 @@ public static class InlineOutputPolicy
         return stage is InlineRunStage.Failed or InlineRunStage.Completed
             ? (stderr ?? string.Empty).Trim()
             : string.Empty;
+    }
+
+    /// <summary>
+    /// Picks what a finished run keeps with its history entry: the stdout of a completed or stopped run, never stderr
+    /// or the output of a failed run. Returns null when there is nothing to keep.
+    /// </summary>
+    public static PromptHistoryOutputCapture? ResolveHistoryOutput(
+        InlineRunStage stage,
+        string? stdout,
+        bool stdoutTruncated,
+        TimeSpan elapsed)
+    {
+        if (stage is not (InlineRunStage.Completed or InlineRunStage.Stopped))
+        {
+            return null;
+        }
+
+        var text = (stdout ?? string.Empty).TrimEnd();
+        if (text.Trim().Length == 0)
+        {
+            return null;
+        }
+
+        var info = new PromptHistoryOutput
+        {
+            Partial = stage == InlineRunStage.Stopped,
+            Truncated = stdoutTruncated,
+            ElapsedMilliseconds = elapsed < TimeSpan.Zero ? 0 : (long)elapsed.TotalMilliseconds,
+        };
+        return new PromptHistoryOutputCapture(info, text);
     }
 
     public static string FormatElapsed(TimeSpan elapsed)

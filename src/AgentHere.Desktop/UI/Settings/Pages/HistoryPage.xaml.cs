@@ -20,6 +20,7 @@ public partial class HistoryPage : System.Windows.Controls.UserControl
     private ISettingsPageHost? _host;
     private PromptHistoryBindings? _bindings;
     private string _retention = PromptHistoryRetentionModes.Default;
+    private bool _saveInlineOutput;
     private bool _suppressFormEvents;
     private bool _isLaunching;
     private string? _pendingSelectId;
@@ -39,6 +40,8 @@ public partial class HistoryPage : System.Windows.Controls.UserControl
         _host = host;
         _bindings = bindings;
         bindings.Store.Changed += OnStoreChanged;
+        OutputSection.CopyFailed += message =>
+            _host?.ShowStatus(Loc.Format("Str_Settings_History_Status_CopyFailed", message), isError: true);
     }
 
     internal void ApplyTheme(bool isDark)
@@ -60,6 +63,7 @@ public partial class HistoryPage : System.Windows.Controls.UserControl
     internal void Load(LauncherConfigSnapshot snapshot)
     {
         _retention = PromptHistoryRetentionModes.Normalize(snapshot.Settings.PromptHistoryRetention);
+        _saveInlineOutput = snapshot.Settings.PromptHistorySaveInlineOutput;
         UpdateRetentionUi();
         RebuildFilters();
         RefreshList();
@@ -68,6 +72,7 @@ public partial class HistoryPage : System.Windows.Controls.UserControl
     internal AppSettings ApplyToSettings(AppSettings settings) => settings with
     {
         PromptHistoryRetention = _retention,
+        PromptHistorySaveInlineOutput = _saveInlineOutput,
         PromptHistoryEnabled = null,
     };
 
@@ -117,6 +122,11 @@ public partial class HistoryPage : System.Windows.Controls.UserControl
         RetentionCheck7d.Visibility = _retention == PromptHistoryRetentionModes.Days7 ? Visibility.Visible : Visibility.Collapsed;
         RetentionCheck30d.Visibility = _retention == PromptHistoryRetentionModes.Days30 ? Visibility.Visible : Visibility.Collapsed;
         RetentionCheckForever.Visibility = _retention == PromptHistoryRetentionModes.Forever ? Visibility.Visible : Visibility.Collapsed;
+
+        // Nothing is recorded while history is off, so the result toggle has no effect then.
+        SaveOutputSwitch.IsChecked = _saveInlineOutput;
+        SaveOutputMenuItem.IsEnabled = IsHistoryEnabled;
+        SaveOutputMenuItem.Opacity = IsHistoryEnabled ? 1 : 0.38;
     }
 
     private static CustomPopupPlacement[] PlacePopupRightAligned(
@@ -276,6 +286,7 @@ public partial class HistoryPage : System.Windows.Controls.UserControl
         DetailEmptyText.Visibility = entry is null && _items.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
         if (entry is null)
         {
+            OutputSection.Hide();
             return;
         }
 
@@ -284,6 +295,7 @@ public partial class HistoryPage : System.Windows.Controls.UserControl
         CopyPromptButton.Visibility = string.IsNullOrEmpty(entry.Prompt) ? Visibility.Collapsed : Visibility.Visible;
         PromptText.Text = entry.Prompt;
         PromptText.ScrollToHome();
+        UpdateOutputSection(entry);
         DetailScrollViewer.ScrollToTop();
 
         ErrorBanner.Visibility = entry.LastLaunchFailed ? Visibility.Visible : Visibility.Collapsed;
@@ -328,6 +340,18 @@ public partial class HistoryPage : System.Windows.Controls.UserControl
             .ToArray();
 
         UpdateReplayActions(entry, targets);
+    }
+
+    private void UpdateOutputSection(PromptHistoryEntry entry)
+    {
+        if (entry.Output is { } info && _bindings?.Store.ReadOutput(entry) is { } text)
+        {
+            OutputSection.Show(text, info, entry.IsUnboundWorkspace ? null : entry.WorkingDirectory);
+        }
+        else
+        {
+            OutputSection.Hide();
+        }
     }
 
     private PromptReplayPlan PlanReplay(PromptHistoryEntry entry, IReadOnlyList<TargetProfile> targets) =>
@@ -487,6 +511,20 @@ public partial class HistoryPage : System.Windows.Controls.UserControl
         _ = _host.PersistSettings(Loc.Get(statusKey));
         _bindings?.Store.PruneExpired(_retention);
         RefreshList();
+    }
+
+    private void OnSaveOutputToggleClick(object sender, RoutedEventArgs e)
+    {
+        if (_host is null || !IsHistoryEnabled)
+        {
+            return;
+        }
+
+        _saveInlineOutput = !_saveInlineOutput;
+        UpdateRetentionUi();
+        _ = _host.PersistSettings(Loc.Get(_saveInlineOutput
+            ? "Str_Settings_History_Status_SaveOutputOn"
+            : "Str_Settings_History_Status_SaveOutputOff"));
     }
 
     private void OnSearchTextChanged(object sender, TextChangedEventArgs e)

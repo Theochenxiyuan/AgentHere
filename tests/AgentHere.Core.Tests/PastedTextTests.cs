@@ -123,6 +123,39 @@ public sealed class PastedTextTests : IDisposable
     }
 
     [Fact]
+    public void Prune_KeepsOldFilesThatHistoryStillPointsTo()
+    {
+        Directory.CreateDirectory(TempDir);
+        var referenced = Path.Combine(TempDir, PastedTextStore.BuildFileName(1, Now.AddDays(-30), 1));
+        var orphan = Path.Combine(TempDir, PastedTextStore.BuildFileName(2, Now.AddDays(-30), 1));
+        var referencedImage = Path.Combine(TempDir, PastedImageStore.BuildFileName(1, Now.AddDays(-30), 1));
+        foreach (var path in new[] { referenced, orphan, referencedImage })
+        {
+            File.WriteAllText(path, "x");
+            File.SetLastWriteTimeUtc(path, Now.UtcDateTime.AddDays(-30));
+        }
+
+        var entry = PromptHistoryEntry.FromLaunch(
+            new InvocationPayload(_root, [referenced.ToUpperInvariant(), referencedImage, @"D:\elsewhere\notes.md"], "review", "codex"),
+            "Codex",
+            isUnboundWorkspace: false,
+            PromptLaunchResult.Succeeded,
+            error: null);
+        var keep = PromptHistoryOperations.GetAttachedPaths([entry]);
+
+        var saved = PastedTextStore.Save(new PastedTextSaveRequest("new", 3, null, PreferWorkspace: false, TempDir, Now, keep));
+        PastedImageStore.PruneExpired(TempDir, Now, keep);
+
+        Assert.True(File.Exists(referenced));
+        Assert.True(File.Exists(referencedImage));
+        Assert.False(File.Exists(orphan));
+        Assert.True(File.Exists(saved));
+
+        PastedTextStore.PruneExpired(TempDir, Now, PromptHistoryOperations.GetAttachedPaths([]));
+        Assert.False(File.Exists(referenced));
+    }
+
+    [Fact]
     public void Prune_KeepsImagesAndTextsApart()
     {
         Directory.CreateDirectory(TempDir);

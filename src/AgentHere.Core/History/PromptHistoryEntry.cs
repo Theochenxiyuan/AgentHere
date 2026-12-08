@@ -9,6 +9,19 @@ public enum PromptLaunchResult
     Failed = 1,
 }
 
+/// <summary>Describes the saved result of a one-shot run; the text itself lives in its own file.</summary>
+public sealed record PromptHistoryOutput
+{
+    /// <summary>The run was stopped before it finished, so the text is what had arrived by then.</summary>
+    public bool Partial { get; init; }
+
+    public bool Truncated { get; init; }
+
+    public long? ElapsedMilliseconds { get; init; }
+}
+
+public sealed record PromptHistoryOutputCapture(PromptHistoryOutput Info, string Text);
+
 public sealed record PromptHistoryEntry
 {
     public string Id { get; init; } = string.Empty;
@@ -28,6 +41,9 @@ public sealed record PromptHistoryEntry
     public IReadOnlyList<PastedTextSnippet> PastedTexts { get; init; } = [];
     public PromptLaunchResult LastResult { get; init; } = PromptLaunchResult.Succeeded;
     public string? LastError { get; init; }
+
+    /// <summary>Set when the final text of a one-shot run was saved with this entry (see <see cref="PromptHistoryOutputFiles"/>).</summary>
+    public PromptHistoryOutput? Output { get; init; }
 
     [JsonIgnore]
     public bool LastLaunchFailed => LastResult == PromptLaunchResult.Failed;
