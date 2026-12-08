@@ -13,9 +13,11 @@ public partial class GeneralPage : System.Windows.Controls.UserControl
     private string _selectedLanguageMode = AppLanguageModes.System;
     private string? _committedContextMenuTitle;
     private bool _suppressFormEvents;
-    private bool _isRepairingExplorerIntegration;
+    private bool _isExplorerOperationBusy;
+    private ExplorerIntegrationAction? _activeExplorerAction;
     private ExplorerIntegrationMode _selectedExplorerMode = ExplorerIntegrationMode.SparsePackage;
     private ExplorerIntegrationMode? _pendingExplorerMode;
+    private ExplorerIntegrationMode? _preferredUnregisteredMode;
     private ExplorerIntegrationStatus? _explorerIntegrationStatus;
 
     public GeneralPage()
@@ -88,6 +90,24 @@ public partial class GeneralPage : System.Windows.Controls.UserControl
             return;
         }
 
+        if (result.Action == ExplorerIntegrationAction.Unregister)
+        {
+            if (result.Success)
+            {
+                _host.ShowStatus(Loc.Get("Str_Settings_Status_ExplorerIntegrationUnregistered"), isError: false);
+            }
+            else if (result.ErrorCode == "timeout")
+            {
+                _host.ShowStatus(Loc.Get("Str_Settings_Status_ExplorerIntegrationUnregisterTimeout"), isError: true);
+            }
+            else
+            {
+                ShowUnregisterFailedStatus(result.ErrorDetail);
+            }
+
+            return;
+        }
+
         if (result.Success)
         {
             _host.ShowStatus(Loc.Get("Str_Settings_Status_ExplorerIntegrationRepaired"), isError: false);
@@ -116,6 +136,15 @@ public partial class GeneralPage : System.Windows.Controls.UserControl
             string.IsNullOrWhiteSpace(detail)
                 ? Loc.Get("Str_Settings_Status_ExplorerIntegrationRepairFailedUnknown")
                 : Loc.Format("Str_Settings_Status_ExplorerIntegrationRepairFailed", detail),
+            isError: true);
+    }
+
+    private void ShowUnregisterFailedStatus(string? detail)
+    {
+        _host?.ShowStatus(
+            string.IsNullOrWhiteSpace(detail)
+                ? Loc.Get("Str_Settings_Status_ExplorerIntegrationUnregisterFailedUnknown")
+                : Loc.Format("Str_Settings_Status_ExplorerIntegrationUnregisterFailed", detail),
             isError: true);
     }
 
@@ -185,9 +214,9 @@ public partial class GeneralPage : System.Windows.Controls.UserControl
             case ExplorerIntegrationState.NotRegistered:
                 badgeKey = "Str_Settings_General_ExplorerIntegration_Badge_NotRegistered";
                 descKey = "Str_Settings_General_ExplorerIntegration_Desc_NotRegistered";
-                bgResource = "WarningBg";
-                borderResource = "WarningBorder";
-                fgResource = "WarningFg";
+                bgResource = "NeutralBadgeBg";
+                borderResource = "NeutralBadgeBorder";
+                fgResource = "NeutralBadgeFg";
                 break;
             default:
                 badgeKey = "Str_Settings_General_ExplorerIntegration_Badge_MissingFiles";
@@ -204,13 +233,15 @@ public partial class GeneralPage : System.Windows.Controls.UserControl
         ExplorerIntegrationBadgeText.Text = Loc.Get(badgeKey);
         ExplorerIntegrationDescText.Text = Loc.Get(descKey);
 
-        _selectedExplorerMode = _pendingExplorerMode ?? status.ActiveMode;
+        _selectedExplorerMode = _pendingExplorerMode
+            ?? (!status.HasAnyRegistration && _preferredUnregisteredMode.HasValue
+                ? _preferredUnregisteredMode.Value
+                : status.ActiveMode);
         ExplorerMenuStyleRow.Visibility = status.SupportsSparsePackage
             ? Visibility.Visible
             : Visibility.Collapsed;
-        var canSwitchMode = !_isRepairingExplorerIntegration && (status.CanRegisterClassic || status.CanRegisterSparse);
-        ExplorerMenuStyleModernRadio.IsEnabled = canSwitchMode;
-        ExplorerMenuStyleClassicRadio.IsEnabled = canSwitchMode;
+        ExplorerMenuStyleModernRadio.IsEnabled = !_isExplorerOperationBusy && status.CanRegisterSparse;
+        ExplorerMenuStyleClassicRadio.IsEnabled = !_isExplorerOperationBusy && status.CanRegisterClassic;
         _suppressFormEvents = true;
         try
         {
@@ -230,19 +261,27 @@ public partial class GeneralPage : System.Windows.Controls.UserControl
             ? new Thickness(11, 6, 11, 6)
             : new Thickness(10, 6, 10, 6);
 
-        RecheckExplorerIntegrationButton.IsEnabled = !_isRepairingExplorerIntegration;
-        RestartExplorerButton.IsEnabled = !_isRepairingExplorerIntegration;
-        RepairExplorerIntegrationButton.IsEnabled = !_isRepairingExplorerIntegration && status.CanRepair;
-        RepairExplorerIntegrationButton.Content = _isRepairingExplorerIntegration
+        RecheckExplorerIntegrationButton.IsEnabled = !_isExplorerOperationBusy;
+        RestartExplorerButton.IsEnabled = !_isExplorerOperationBusy;
+        RepairExplorerIntegrationButton.IsEnabled = !_isExplorerOperationBusy && status.CanRepair;
+        RepairExplorerIntegrationButton.Content = _isExplorerOperationBusy && _activeExplorerAction == ExplorerIntegrationAction.Register
             ? Loc.Get("Str_Settings_General_ExplorerIntegration_Repairing")
             : Loc.Get(status.State == ExplorerIntegrationState.NotRegistered
                 ? "Str_Settings_General_ExplorerIntegration_Register"
                 : "Str_Settings_General_ExplorerIntegration_Repair");
+
+        UnregisterExplorerIntegrationButton.Visibility = status.HasAnyRegistration
+            ? Visibility.Visible
+            : Visibility.Collapsed;
+        UnregisterExplorerIntegrationButton.IsEnabled = !_isExplorerOperationBusy && status.HasAnyRegistration;
+        UnregisterExplorerIntegrationButton.Content = _isExplorerOperationBusy && _activeExplorerAction == ExplorerIntegrationAction.Unregister
+            ? Loc.Get("Str_Settings_General_ExplorerIntegration_Repairing")
+            : Loc.Get("Str_Settings_General_ExplorerIntegration_Unregister");
     }
 
     private void OnExplorerMenuStyleRadioChecked(object sender, RoutedEventArgs e)
     {
-        if (_suppressFormEvents || _host is null || _isRepairingExplorerIntegration)
+        if (_suppressFormEvents || _host is null || _isExplorerOperationBusy)
         {
             return;
         }
@@ -254,6 +293,13 @@ public partial class GeneralPage : System.Windows.Controls.UserControl
         }
 
         var currentStatus = _explorerIntegrationStatus ?? ExplorerIntegrationService.Inspect();
+        if (!currentStatus.HasAnyRegistration)
+        {
+            _preferredUnregisteredMode = targetMode;
+            _selectedExplorerMode = targetMode;
+            return;
+        }
+
         if (currentStatus.State == ExplorerIntegrationState.Registered && currentStatus.ActiveMode == targetMode)
         {
             return;
@@ -276,21 +322,46 @@ public partial class GeneralPage : System.Windows.Controls.UserControl
         await ExecuteExplorerIntegrationRepairAsync(targetMode);
     }
 
-    private async Task ExecuteExplorerIntegrationRepairAsync(ExplorerIntegrationMode targetMode)
+    private void OnUnregisterExplorerIntegrationClick(object sender, RoutedEventArgs e)
     {
-        if (_host is null || _isRepairingExplorerIntegration)
+        if (_host is null || _isExplorerOperationBusy)
         {
             return;
         }
 
-        _isRepairingExplorerIntegration = true;
+        var currentStatus = _explorerIntegrationStatus ?? ExplorerIntegrationService.Inspect();
+        if (!currentStatus.HasAnyRegistration)
+        {
+            RefreshExplorerIntegrationStatus();
+            return;
+        }
+
+        var willRestartApp = currentStatus.SupportsSparsePackage && !string.IsNullOrWhiteSpace(currentStatus.PackageFullName);
+        _host.ShowConfirmModal(
+            title: Loc.Get("Str_Settings_General_ExplorerIntegration_UnregisterConfirmTitle"),
+            message: Loc.Get(willRestartApp
+                ? "Str_Settings_General_ExplorerIntegration_UnregisterConfirmMessageRestart"
+                : "Str_Settings_General_ExplorerIntegration_UnregisterConfirmMessage"),
+            actionText: Loc.Get("Str_Settings_General_ExplorerIntegration_UnregisterConfirmAction"),
+            onConfirm: () => _ = ExecuteExplorerIntegrationUnregisterAsync());
+    }
+
+    private async Task ExecuteExplorerIntegrationRepairAsync(ExplorerIntegrationMode targetMode)
+    {
+        if (_host is null || _isExplorerOperationBusy)
+        {
+            return;
+        }
+
+        _isExplorerOperationBusy = true;
+        _activeExplorerAction = ExplorerIntegrationAction.Register;
         _pendingExplorerMode = targetMode;
         RenderExplorerIntegrationStatus();
         _host.ShowProgress(Loc.Get("Str_Settings_Status_ExplorerIntegrationWorking"));
 
         var progress = new Progress<ExplorerIntegrationProgress>(update =>
         {
-            if (_isRepairingExplorerIntegration)
+            if (_isExplorerOperationBusy && _activeExplorerAction == ExplorerIntegrationAction.Register)
             {
                 _host.ShowProgress(Loc.Format(
                     "Str_Settings_Status_ExplorerIntegrationWorkingProgress",
@@ -320,13 +391,68 @@ public partial class GeneralPage : System.Windows.Controls.UserControl
                 return;
             }
 
+            if (result.Success)
+            {
+                _preferredUnregisteredMode = null;
+            }
+
             RefreshExplorerIntegrationStatus();
             ShowExplorerRepairResultToast(result);
         }
         finally
         {
-            _isRepairingExplorerIntegration = false;
+            _isExplorerOperationBusy = false;
+            _activeExplorerAction = null;
             _pendingExplorerMode = null;
+            RenderExplorerIntegrationStatus();
+        }
+    }
+
+    private async Task ExecuteExplorerIntegrationUnregisterAsync()
+    {
+        if (_host is null || _isExplorerOperationBusy)
+        {
+            return;
+        }
+
+        var previousMode = _explorerIntegrationStatus?.ActiveMode;
+        _isExplorerOperationBusy = true;
+        _activeExplorerAction = ExplorerIntegrationAction.Unregister;
+        RenderExplorerIntegrationStatus();
+        _host.ShowProgress(Loc.Get("Str_Settings_Status_ExplorerIntegrationUnregistering"));
+
+        try
+        {
+            var result = await ExplorerIntegrationService.UnregisterAsync(
+                keepCliAlias: true,
+                allowInProcessPackageRemoval: false);
+            if (result.RequiresDetachedRepair)
+            {
+                _host.ShowProgress(Loc.Get("Str_Settings_Status_ExplorerIntegrationUnregisterRestarting"));
+                await Task.Delay(250);
+                if (ExplorerIntegrationService.TryLaunchDetachedUnregister(out var launchError))
+                {
+                    _host.RequestShutdownForRepair();
+                    return;
+                }
+
+                RefreshExplorerIntegrationStatus();
+                ShowUnregisterFailedStatus(launchError);
+                return;
+            }
+
+            if (result.Success && previousMode.HasValue)
+            {
+                _preferredUnregisteredMode = previousMode.Value;
+            }
+
+            RefreshExplorerIntegrationStatus();
+            ShowExplorerRepairResultToast(result);
+        }
+        finally
+        {
+            _isExplorerOperationBusy = false;
+            _activeExplorerAction = null;
             RenderExplorerIntegrationStatus();
         }
     }
@@ -342,12 +468,13 @@ public partial class GeneralPage : System.Windows.Controls.UserControl
 
     private async Task RestartExplorerCoreAsync()
     {
-        if (_host is null || _isRepairingExplorerIntegration)
+        if (_host is null || _isExplorerOperationBusy)
         {
             return;
         }
 
-        _isRepairingExplorerIntegration = true;
+        _isExplorerOperationBusy = true;
+        _activeExplorerAction = null;
         RenderExplorerIntegrationStatus();
         _host.ShowProgress(Loc.Get("Str_Settings_Status_ExplorerRestarting"));
         try
@@ -361,7 +488,8 @@ public partial class GeneralPage : System.Windows.Controls.UserControl
         }
         finally
         {
-            _isRepairingExplorerIntegration = false;
+            _isExplorerOperationBusy = false;
+            _activeExplorerAction = null;
             RenderExplorerIntegrationStatus();
         }
     }

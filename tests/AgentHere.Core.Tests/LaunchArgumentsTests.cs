@@ -17,6 +17,8 @@ public sealed class LaunchArgumentsTests
         Assert.False(parsed.RegisterExplorer);
         Assert.False(parsed.EnableAutoStart);
         Assert.False(parsed.UnregisterExplorer);
+        Assert.False(parsed.RefreshExplorer);
+        Assert.False(parsed.SyncCliAlias);
         Assert.Null(parsed.ExplorerMode);
         Assert.False(parsed.Welcome);
     }
@@ -205,6 +207,26 @@ public sealed class LaunchArgumentsTests
         Assert.False(unregister.RegisterExplorer);
         Assert.False(unregister.EnableAutoStart);
         Assert.True(unregister.UnregisterExplorer);
+        Assert.False(unregister.RefreshExplorer);
+        Assert.False(unregister.SyncCliAlias);
+    }
+
+    [Fact]
+    public void Parse_RefreshAndSyncCliAliasFlags_AreParsedCaseInsensitivelyAndNotTreatedAsDirectory()
+    {
+        var refresh = LaunchArguments.Parse(["--REFRESH-EXPLORER"]);
+        var syncAlias = LaunchArguments.Parse(["--Sync-Cli-Alias", "--enable-autostart"]);
+
+        Assert.True(refresh.RefreshExplorer);
+        Assert.False(refresh.RegisterExplorer);
+        Assert.False(refresh.SyncCliAlias);
+        Assert.Null(refresh.DirectDirectory);
+
+        Assert.True(syncAlias.SyncCliAlias);
+        Assert.True(syncAlias.EnableAutoStart);
+        Assert.False(syncAlias.RegisterExplorer);
+        Assert.False(syncAlias.RefreshExplorer);
+        Assert.Null(syncAlias.DirectDirectory);
     }
 
     [Fact]

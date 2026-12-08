@@ -63,7 +63,7 @@ internal sealed class EnvironmentHealthService
 
             var explorerSummary = new ExplorerHealthSummary(
                 IsRegistered: explorerStatus.State == ExplorerIntegrationState.Registered,
-                NeedsRepair: explorerStatus.State is ExplorerIntegrationState.PathMismatch or ExplorerIntegrationState.NotRegistered,
+                NeedsRepair: explorerStatus.State == ExplorerIntegrationState.PathMismatch,
                 CanRepair: explorerStatus.CanRepair,
                 ActiveModeName: explorerStatus.ActiveMode == ExplorerIntegrationMode.ClassicRegistry ? "classic" : "modern",
                 RegisteredPath: explorerStatus.RegisteredPath);

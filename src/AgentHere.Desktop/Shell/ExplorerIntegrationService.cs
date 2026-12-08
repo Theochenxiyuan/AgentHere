@@ -17,12 +17,19 @@ internal enum ExplorerIntegrationState
     MissingPackageFiles,
 }
 
+internal enum ExplorerIntegrationAction
+{
+    Register = 0,
+    Unregister = 1,
+}
+
 internal sealed record ExplorerIntegrationStatus(
     ExplorerIntegrationState State,
     ExplorerIntegrationMode ActiveMode,
     bool SupportsSparsePackage,
     bool IsWindowsClassicMenuEnabled,
     bool HasBothModesRegistered,
+    bool HasAnyRegistration,
     string CurrentDirectory,
     string? RegisteredPath,
     bool CanRepair,
@@ -37,7 +44,8 @@ internal sealed record ExplorerIntegrationRepairResult(
     string? ErrorDetail,
     bool RequiresDetachedRepair = false,
     ExplorerIntegrationMode? AppliedMode = null,
-    bool UsedClassicFallback = false);
+    bool UsedClassicFallback = false,
+    ExplorerIntegrationAction Action = ExplorerIntegrationAction.Register);
 
 internal sealed record ExplorerIntegrationProgress(
     int Percentage);
@@ -108,6 +116,7 @@ internal static partial class ExplorerIntegrationService
                 SupportsSparsePackage: supportsSparse,
                 IsWindowsClassicMenuEnabled: isClassicMenuEnabled,
                 HasBothModesRegistered: true,
+                HasAnyRegistration: true,
                 CurrentDirectory: currentDir,
                 RegisteredPath: registeredPath,
                 CanRepair: canRegisterClassic || canRegisterSparse,
@@ -133,6 +142,7 @@ internal static partial class ExplorerIntegrationService
                 SupportsSparsePackage: supportsSparse,
                 IsWindowsClassicMenuEnabled: isClassicMenuEnabled,
                 HasBothModesRegistered: false,
+                HasAnyRegistration: true,
                 CurrentDirectory: currentDir,
                 RegisteredPath: registeredPath,
                 CanRepair: canRegisterSparse,
@@ -159,6 +169,7 @@ internal static partial class ExplorerIntegrationService
                 SupportsSparsePackage: supportsSparse,
                 IsWindowsClassicMenuEnabled: isClassicMenuEnabled,
                 HasBothModesRegistered: false,
+                HasAnyRegistration: true,
                 CurrentDirectory: currentDir,
                 RegisteredPath: registeredPath,
                 CanRepair: canRegisterClassic,
@@ -184,6 +195,7 @@ internal static partial class ExplorerIntegrationService
             SupportsSparsePackage: supportsSparse,
             IsWindowsClassicMenuEnabled: isClassicMenuEnabled,
             HasBothModesRegistered: false,
+            HasAnyRegistration: false,
             CurrentDirectory: currentDir,
             RegisteredPath: null,
             CanRepair: canRepairAny,
@@ -461,6 +473,58 @@ internal static partial class ExplorerIntegrationService
         }
     }
 
+    public static bool TryLaunchDetachedUnregister(out string? errorDetail)
+    {
+        errorDetail = null;
+        try
+        {
+            var currentDir = NormalizeDirectory(AppContext.BaseDirectory);
+            var processPath = Environment.ProcessPath;
+            if (string.IsNullOrWhiteSpace(processPath) || !File.Exists(processPath))
+            {
+                processPath = Path.Combine(currentDir, "AgentHere.Desktop.exe");
+            }
+
+            var repairDir = Path.Combine(Path.GetTempPath(), "AgentHere", "repair");
+            Directory.CreateDirectory(repairDir);
+
+            var id = Guid.NewGuid().ToString("N");
+            var scriptPath = Path.Combine(repairDir, $"unregister-{id}.ps1");
+            var resultPath = Path.Combine(repairDir, $"unregister-result-{id}.txt");
+
+            var script = BuildDetachedUnregisterScript(
+                targetPid: Environment.ProcessId,
+                processPath: processPath,
+                resultPath: resultPath);
+
+            // PowerShell 5.1 requires UTF-8 BOM to decode non-ASCII paths reliably.
+            File.WriteAllText(scriptPath, script, new UTF8Encoding(encoderShouldEmitUTF8Identifier: true));
+
+            var powershellPath = Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.System),
+                @"WindowsPowerShell\v1.0\powershell.exe");
+            if (!File.Exists(powershellPath))
+            {
+                powershellPath = "powershell.exe";
+            }
+
+            Process.Start(new ProcessStartInfo
+            {
+                FileName = powershellPath,
+                Arguments = $"-NoProfile -NonInteractive -ExecutionPolicy Bypass -WindowStyle Hidden -File \"{scriptPath}\"",
+                UseShellExecute = false,
+                CreateNoWindow = true,
+                WindowStyle = ProcessWindowStyle.Hidden,
+            });
+            return true;
+        }
+        catch (Exception exception)
+        {
+            errorDetail = exception.Message;
+            return false;
+        }
+    }
+
     public static ExplorerIntegrationRepairResult? TryConsumeDetachedRepairResult(string? resultPath)
     {
         if (string.IsNullOrWhiteSpace(resultPath) || !File.Exists(resultPath))
@@ -511,9 +575,40 @@ internal static partial class ExplorerIntegrationService
                 AppliedMode: ExplorerIntegrationMode.ClassicRegistry);
         }
 
+        if (string.Equals(raw, "ok:unregistered", StringComparison.OrdinalIgnoreCase))
+        {
+            ClassicExplorerIntegration.Unregister();
+            try
+            {
+                CliAliasRegistration.Sync(NormalizeDirectory(AppContext.BaseDirectory));
+            }
+            catch (Exception exception)
+            {
+                AppLogStore.WriteLog("cli-alias-sync-error.log", exception.ToString());
+            }
+
+            NotifyShellAssociationChanged();
+            return new ExplorerIntegrationRepairResult(
+                Success: true,
+                ErrorCode: null,
+                ErrorDetail: null,
+                Action: ExplorerIntegrationAction.Unregister);
+        }
+
         if (raw.StartsWith("dev-mode-required", StringComparison.OrdinalIgnoreCase))
         {
             return new ExplorerIntegrationRepairResult(false, "dev-mode-required", null);
+        }
+
+        const string unregisterErrorPrefix = "unregister-error:";
+        if (raw.StartsWith(unregisterErrorPrefix, StringComparison.OrdinalIgnoreCase))
+        {
+            var unregisterDetail = raw[unregisterErrorPrefix.Length..].Trim();
+            return new ExplorerIntegrationRepairResult(
+                Success: false,
+                ErrorCode: "unregister-failed",
+                ErrorDetail: unregisterDetail,
+                Action: ExplorerIntegrationAction.Unregister);
         }
 
         const string errorPrefix = "error:";
@@ -523,35 +618,100 @@ internal static partial class ExplorerIntegrationService
         return new ExplorerIntegrationRepairResult(false, "register-failed", detail);
     }
 
-    public static async Task<ExplorerIntegrationRepairResult> UnregisterAsync()
+    public static void SyncCliAliasForCurrentDirectory()
+    {
+        var currentDir = NormalizeDirectory(AppContext.BaseDirectory);
+        var status = Inspect();
+        if (status.State == ExplorerIntegrationState.Registered &&
+            status.ActiveMode == ExplorerIntegrationMode.SparsePackage)
+        {
+            CliAliasRegistration.Unregister();
+            return;
+        }
+
+        CliAliasRegistration.Sync(currentDir);
+    }
+
+    public static async Task<ExplorerIntegrationRepairResult> RefreshIfRegisteredAsync()
+    {
+        var status = Inspect();
+        if (!status.HasAnyRegistration)
+        {
+            try
+            {
+                SyncCliAliasForCurrentDirectory();
+                return new ExplorerIntegrationRepairResult(true, null, null);
+            }
+            catch (Exception exception)
+            {
+                return new ExplorerIntegrationRepairResult(false, "exception", exception.Message);
+            }
+        }
+
+        return await RepairAsync(
+            requestedMode: null,
+            allowInProcessPackageRemoval: true,
+            allowClassicFallback: true);
+    }
+
+    public static async Task<ExplorerIntegrationRepairResult> UnregisterAsync(
+        bool keepCliAlias = false,
+        bool allowInProcessPackageRemoval = true)
     {
         return await Task.Run(async () =>
         {
             try
             {
-                ClassicExplorerIntegration.Unregister();
-                CliAliasRegistration.Unregister();
+                var currentDir = NormalizeDirectory(AppContext.BaseDirectory);
 
                 if (SupportsSparsePackage())
                 {
                     var manager = new PackageManager();
                     var existing = FindRemovablePackages(manager);
-                    var removeError = await RemoveExistingPackagesAsync(manager, existing);
-                    if (removeError is not null)
+                    if (existing.Length > 0)
                     {
-                        return removeError;
+                        if (!allowInProcessPackageRemoval)
+                        {
+                            return new ExplorerIntegrationRepairResult(
+                                Success: false,
+                                ErrorCode: "detached-repair-required",
+                                ErrorDetail: null,
+                                RequiresDetachedRepair: true,
+                                Action: ExplorerIntegrationAction.Unregister);
+                        }
+
+                        var removeError = await RemoveExistingPackagesAsync(manager, existing);
+                        if (removeError is not null)
+                        {
+                            return removeError with { Action = ExplorerIntegrationAction.Unregister };
+                        }
                     }
                 }
 
+                ClassicExplorerIntegration.Unregister();
+                if (keepCliAlias)
+                {
+                    CliAliasRegistration.Sync(currentDir);
+                }
+                else
+                {
+                    CliAliasRegistration.Unregister();
+                }
+
                 NotifyShellAssociationChanged();
-                return new ExplorerIntegrationRepairResult(true, null, null);
+                return new ExplorerIntegrationRepairResult(
+                    Success: true,
+                    ErrorCode: null,
+                    ErrorDetail: null,
+                    Action: ExplorerIntegrationAction.Unregister);
             }
             catch (Exception exception)
             {
                 return new ExplorerIntegrationRepairResult(
                     Success: false,
                     ErrorCode: "exception",
-                    ErrorDetail: exception.Message);
+                    ErrorDetail: exception.Message,
+                    Action: ExplorerIntegrationAction.Unregister);
             }
         });
     }
@@ -872,6 +1032,53 @@ internal static partial class ExplorerIntegrationService
         sb.AppendLine("    } else {");
         sb.AppendLine("        Set-Content -LiteralPath $resultPath -Value \"error:$msg\" -Encoding UTF8");
         sb.AppendLine("    }");
+        sb.AppendLine("}");
+        sb.AppendLine("finally {");
+        sb.AppendLine("    if (Test-Path -LiteralPath $processPath -PathType Leaf) {");
+        sb.AppendLine("        $relaunchArgs = @('--background', '--open-settings=general', ('--explorer-repair-result=\"' + $resultPath + '\"'))");
+        sb.AppendLine("        Start-Process -FilePath $processPath -ArgumentList $relaunchArgs | Out-Null");
+        sb.AppendLine("    }");
+        sb.AppendLine("    Remove-Item -LiteralPath $scriptPath -Force -ErrorAction SilentlyContinue");
+        sb.AppendLine("}");
+        return sb.ToString();
+    }
+
+    private static string BuildDetachedUnregisterScript(
+        int targetPid,
+        string processPath,
+        string resultPath)
+    {
+        static string PsQuote(string value) => "'" + value.Replace("'", "''", StringComparison.Ordinal) + "'";
+
+        var sb = new StringBuilder();
+        sb.AppendLine("$ErrorActionPreference = 'Stop'");
+        sb.AppendLine($"$targetPid = {targetPid}");
+        sb.AppendLine($"$processPath = {PsQuote(processPath)}");
+        sb.AppendLine($"$resultPath = {PsQuote(resultPath)}");
+        sb.AppendLine("$scriptPath = $MyInvocation.MyCommand.Path");
+        sb.AppendLine("$removableNames = @('AgentHere', 'AgentHere.Development', 'ExplorerAiLauncher', 'ExplorerAiLauncher.Development')");
+        sb.AppendLine();
+        sb.AppendLine("try {");
+        sb.AppendLine("    try {");
+        sb.AppendLine("        $proc = Get-Process -Id $targetPid -ErrorAction SilentlyContinue");
+        sb.AppendLine("        if ($proc) { $proc.WaitForExit(15000) | Out-Null }");
+        sb.AppendLine("    } catch { }");
+        sb.AppendLine("    Start-Sleep -Milliseconds 250");
+        sb.AppendLine();
+        sb.AppendLine("    $existing = Get-AppxPackage | Where-Object { $removableNames -contains $_.Name }");
+        sb.AppendLine("    foreach ($pkg in $existing) {");
+        sb.AppendLine("        Remove-AppxPackage -Package $pkg.PackageFullName");
+        sb.AppendLine("    }");
+        sb.AppendLine();
+        sb.AppendLine("    Set-Content -LiteralPath $resultPath -Value 'ok:unregistered' -Encoding UTF8");
+        sb.AppendLine("}");
+        sb.AppendLine("catch {");
+        sb.AppendLine("    $msg = $_.Exception.Message");
+        sb.AppendLine("    if ([string]::IsNullOrWhiteSpace($msg)) { $msg = $_.ToString() }");
+        sb.AppendLine("    $msg = ($msg -replace \"[\\r\\n]+\", ' ').Trim()");
+        sb.AppendLine("    $code = '0x{0:X8}' -f $_.Exception.HResult");
+        sb.AppendLine("    if ($msg -notmatch [regex]::Escape($code)) { $msg = (\"$msg ($code)\").Trim() }");
+        sb.AppendLine("    Set-Content -LiteralPath $resultPath -Value \"unregister-error:$msg\" -Encoding UTF8");
         sb.AppendLine("}");
         sb.AppendLine("finally {");
         sb.AppendLine("    if (Test-Path -LiteralPath $processPath -PathType Leaf) {");

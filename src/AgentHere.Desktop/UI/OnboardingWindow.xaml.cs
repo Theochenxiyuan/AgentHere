@@ -386,8 +386,8 @@ public partial class OnboardingWindow : Window
         var menuTitle = AppSettings.NormalizeContextMenuTitle(snapshot.Settings.ContextMenuTitle)
             ?? AppSettings.DefaultContextMenuTitle;
 
-        var explorerReady = _report?.Explorer is { IsRegistered: true, NeedsRepair: false };
-        if (explorerReady)
+        var explorer = _report?.Explorer;
+        if (explorer is { IsRegistered: true, NeedsRepair: false })
         {
             ExplorerStatusBadge.SetResourceReference(Border.BackgroundProperty, "SuccessBg");
             ExplorerStatusBadge.SetResourceReference(Border.BorderBrushProperty, "SuccessBorder");
@@ -396,13 +396,31 @@ public partial class OnboardingWindow : Window
             ExplorerDescText.Text = Loc.Format("Str_Onboarding_Step2_ExplorerDesc_Ready", menuTitle);
             ExplorerSettingsButton.Visibility = Visibility.Collapsed;
         }
-        else
+        else if (explorer is { NeedsRepair: true })
         {
             ExplorerStatusBadge.SetResourceReference(Border.BackgroundProperty, "WarningBg");
             ExplorerStatusBadge.SetResourceReference(Border.BorderBrushProperty, "WarningBorder");
             ExplorerStatusBadgeText.SetResourceReference(TextBlock.ForegroundProperty, "WarningFg");
             ExplorerStatusBadgeText.Text = Loc.Get("Str_Health_Status_NeedsAttention");
             ExplorerDescText.Text = Loc.Format("Str_Onboarding_Step2_ExplorerDesc_NeedsRepair", menuTitle);
+            ExplorerSettingsButton.Visibility = Visibility.Visible;
+        }
+        else if (explorer is { CanRepair: false })
+        {
+            ExplorerStatusBadge.SetResourceReference(Border.BackgroundProperty, "NeutralBadgeBg");
+            ExplorerStatusBadge.SetResourceReference(Border.BorderBrushProperty, "NeutralBadgeBorder");
+            ExplorerStatusBadgeText.SetResourceReference(TextBlock.ForegroundProperty, "NeutralBadgeFg");
+            ExplorerStatusBadgeText.Text = Loc.Get("Str_Settings_General_ExplorerIntegration_Badge_MissingFiles");
+            ExplorerDescText.Text = Loc.Get("Str_Settings_General_ExplorerIntegration_Desc_MissingFiles");
+            ExplorerSettingsButton.Visibility = Visibility.Collapsed;
+        }
+        else
+        {
+            ExplorerStatusBadge.SetResourceReference(Border.BackgroundProperty, "NeutralBadgeBg");
+            ExplorerStatusBadge.SetResourceReference(Border.BorderBrushProperty, "NeutralBadgeBorder");
+            ExplorerStatusBadgeText.SetResourceReference(TextBlock.ForegroundProperty, "NeutralBadgeFg");
+            ExplorerStatusBadgeText.Text = Loc.Get("Str_Settings_General_ExplorerIntegration_Badge_NotRegistered");
+            ExplorerDescText.Text = Loc.Get("Str_Onboarding_Step2_ExplorerDesc_NotRegistered");
             ExplorerSettingsButton.Visibility = Visibility.Visible;
         }
 

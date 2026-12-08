@@ -328,25 +328,44 @@ public partial class EnvironmentHealthOverlay : System.Windows.Controls.UserCont
         var explorerModeText = report.Explorer.ActiveModeName == "classic"
             ? Loc.Get("Str_Settings_General_ExplorerIntegration_Mode_Classic")
             : Loc.Get("Str_Settings_General_ExplorerIntegration_Mode_Modern");
+        var (explorerStatusText, explorerTone, explorerDetail, showExplorerSettingsAction) = report.Explorer.State switch
+        {
+            EnvironmentItemState.ReadyEnabled => (
+                Loc.Get("Str_Health_Status_Ready"),
+                "Success",
+                report.Explorer.RegisteredPath ?? Loc.Get("Str_Health_Detail_ExplorerReady"),
+                false),
+            EnvironmentItemState.Warning => (
+                Loc.Get("Str_Health_Status_NeedsAttention"),
+                "Warning",
+                Loc.Get("Str_Health_Detail_ExplorerNeedsRepair"),
+                true),
+            EnvironmentItemState.ReadyDisabled => (
+                Loc.Get("Str_Settings_General_ExplorerIntegration_Badge_NotRegistered"),
+                "Neutral",
+                Loc.Get("Str_Health_Detail_ExplorerNotRegistered"),
+                true),
+            _ => (
+                Loc.Get("Str_Settings_General_ExplorerIntegration_Badge_MissingFiles"),
+                "Neutral",
+                Loc.Get("Str_Settings_General_ExplorerIntegration_Desc_MissingFiles"),
+                false),
+        };
         _integrationRows.Add(new HealthRowItem(
             Title: Loc.Get("Str_Health_Item_Explorer"),
             CategoryTag: explorerReady ? explorerModeText : null,
-            StatusText: explorerReady
-                ? Loc.Get("Str_Health_Status_Ready")
-                : Loc.Get("Str_Health_Status_NeedsAttention"),
-            BadgeTone: explorerReady ? "Success" : "Warning",
-            Detail: explorerReady
-                ? report.Explorer.RegisteredPath ?? Loc.Get("Str_Health_Detail_ExplorerReady")
-                : Loc.Get("Str_Health_Detail_ExplorerNeedsRepair"),
-            DetailToolTip: report.Explorer.RegisteredPath,
-            ActionLabel: explorerReady ? null : Loc.Get("Str_Health_Action_OpenSettings"),
-            Action: explorerReady
-                ? null
-                : () =>
+            StatusText: explorerStatusText,
+            BadgeTone: explorerTone,
+            Detail: explorerDetail,
+            DetailToolTip: report.Explorer.RegisteredPath ?? explorerDetail,
+            ActionLabel: showExplorerSettingsAction ? Loc.Get("Str_Health_Action_OpenSettings") : null,
+            Action: showExplorerSettingsAction
+                ? () =>
                 {
                     Close();
                     _onNavigateToSection?.Invoke(Core.Activation.SettingsSections.General);
-                }));
+                }
+                : null));
 
         // 2. Global hotkey
         var (hotkeyStatusText, hotkeyTone, hotkeyDetail) = report.Hotkey.Kind switch

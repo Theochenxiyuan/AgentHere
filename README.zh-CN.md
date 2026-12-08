@@ -112,7 +112,7 @@
 
 ### 直接安装（推荐）
 
-前往 [GitHub Releases](https://github.com/Theochenxiyuan/AgentHere/releases) 下载最新的 `AgentHere-Setup-<version>-win-x64.exe` 安装向导并运行。安装程序会自动导入包签名证书并注册文件资源管理器右键菜单；首次启动时会出现 3 步引导并扫描本机已安装的 Agent 与终端，开箱即可启用。
+前往 [GitHub Releases](https://github.com/Theochenxiyuan/AgentHere/releases) 下载最新的 `AgentHere-Setup-<version>-win-x64.exe` 安装向导并运行。安装程序会自动导入包签名证书，并默认勾选注册文件资源管理器右键菜单（如仅需全局快捷键与 `agenthere` 命令行，可在安装选项中取消勾选，也可随时在设置页「通用」中注册或解除注册）；首次启动时会出现 3 步引导并扫描本机已安装的 Agent 与终端，开箱即可启用。
 
 > [!NOTE]
 > **关于 Windows SmartScreen 与管理员权限提示**：为了在 Windows 11 上接入原生一级右键菜单，安装程序需要管理员权限将 Sparse Package 的开源自签名证书导入本机并注册壳层扩展。由于未使用商业 EV 代码签名证书，首次运行安装包时 Windows SmartScreen 可能会提示「Windows 已保护你的电脑」，点击 **更多信息 → 仍要运行** 即可继续。所有正式安装包均由公开的 [GitHub Actions 工作流](.github/workflows/release.yml) 自动构建，并在 Release 中附带 `SHA256SUMS.txt` 供核对校验。

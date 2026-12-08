@@ -53,6 +53,7 @@ RestartApplications=no
 Name: "english"; MessagesFile: "compiler:Default.isl"
 
 [Tasks]
+Name: "contextmenu"; Description: "Add ""Ask Agent Here"" to the File Explorer context menu"; GroupDescription: "Additional options:"
 Name: "autostart"; Description: "Launch AgentHere in the background at Windows startup"; GroupDescription: "Additional options:"
 
 [Files]
@@ -68,8 +69,12 @@ Filename: "{sys}\WindowsPowerShell\v1.0\powershell.exe"; Parameters: "-NoProfile
 #else
 Filename: "{sys}\certutil.exe"; Parameters: "-addstore TrustedPeople ""{app}\AgentHere.cer"""; StatusMsg: "Installing package signing certificate..."; Flags: runhidden waituntilterminated; MinVersion: 10.0.22000
 #endif
-Filename: "{app}\AgentHere.Desktop.exe"; Parameters: "--register-explorer"; Tasks: not autostart; StatusMsg: "Registering File Explorer context menu..."; Flags: runhidden waituntilterminated runasoriginaluser
-Filename: "{app}\AgentHere.Desktop.exe"; Parameters: "--register-explorer --enable-autostart"; Tasks: autostart; StatusMsg: "Registering File Explorer context menu..."; Flags: runhidden waituntilterminated runasoriginaluser
+Filename: "{app}\AgentHere.Desktop.exe"; Parameters: "--register-explorer"; Tasks: contextmenu and not autostart; StatusMsg: "Registering File Explorer context menu..."; Flags: runhidden waituntilterminated runasoriginaluser; Check: not IsRelaunchRequested
+Filename: "{app}\AgentHere.Desktop.exe"; Parameters: "--register-explorer --enable-autostart"; Tasks: contextmenu and autostart; StatusMsg: "Registering File Explorer context menu..."; Flags: runhidden waituntilterminated runasoriginaluser; Check: not IsRelaunchRequested
+Filename: "{app}\AgentHere.Desktop.exe"; Parameters: "--sync-cli-alias"; Tasks: not contextmenu and not autostart; StatusMsg: "Configuring agenthere command..."; Flags: runhidden waituntilterminated runasoriginaluser; Check: not IsRelaunchRequested
+Filename: "{app}\AgentHere.Desktop.exe"; Parameters: "--sync-cli-alias --enable-autostart"; Tasks: not contextmenu and autostart; StatusMsg: "Configuring AgentHere..."; Flags: runhidden waituntilterminated runasoriginaluser; Check: not IsRelaunchRequested
+; In-app silent updates preserve the user's current context menu state: refresh if registered, otherwise keep the CLI alias synced.
+Filename: "{app}\AgentHere.Desktop.exe"; Parameters: "--refresh-explorer"; StatusMsg: "Updating File Explorer integration..."; Flags: runhidden waituntilterminated runasoriginaluser; Check: IsRelaunchRequested
 Filename: "{app}\AgentHere.Desktop.exe"; Parameters: "--welcome"; Description: "Launch AgentHere"; Flags: nowait postinstall skipifsilent runasoriginaluser
 ; In-app updates run the installer silently with /AGENTHERE_RELAUNCH, where the postinstall entry above is skipped.
 Filename: "{app}\AgentHere.Desktop.exe"; Parameters: "--background --after-update"; Flags: nowait runasoriginaluser; Check: IsRelaunchRequested

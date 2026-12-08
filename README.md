@@ -112,7 +112,7 @@ It is purely a local launcher with **no built-in models or extra subscription**,
 
 ### Install (recommended)
 
-Download the latest `AgentHere-Setup-<version>-win-x64.exe` from [GitHub Releases](https://github.com/Theochenxiyuan/AgentHere/releases) and run it. The installer imports the package signing certificate and registers the File Explorer context menu for you. On first launch, a 3-step onboarding wizard scans your installed agents and terminals so you can enable them right away.
+Download the latest `AgentHere-Setup-<version>-win-x64.exe` from [GitHub Releases](https://github.com/Theochenxiyuan/AgentHere/releases) and run it. The installer imports the package signing certificate and offers an optional (checked by default) task to register the File Explorer context menu—uncheck it if you only need the global hotkey and `agenthere` command, or register/unregister anytime under **General** in Settings. On first launch, a 3-step onboarding wizard scans your installed agents and terminals so you can enable them right away.
 
 > [!NOTE]
 > **Windows SmartScreen and administrator prompt**: To register the Windows 11 native top-level context menu via a Sparse Package, the installer requests administrator privileges and installs an open-source self-signed package certificate. Because the installer is not signed with a commercial EV code-signing certificate, Windows SmartScreen may show *"Windows protected your PC"*—choose **More info → Run anyway** to proceed. All official installers are built transparently by [GitHub Actions](.github/workflows/release.yml) and published alongside `SHA256SUMS.txt` for verification.

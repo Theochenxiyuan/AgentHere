@@ -70,7 +70,9 @@ public sealed record ExplorerHealthSummary(
         ? EnvironmentItemState.ReadyEnabled
         : NeedsRepair
             ? EnvironmentItemState.Warning
-            : EnvironmentItemState.Error;
+            : CanRepair
+                ? EnvironmentItemState.ReadyDisabled
+                : EnvironmentItemState.NotDetected;
 }
 
 public sealed record HotkeyHealthSummary(

@@ -151,4 +151,25 @@ public sealed class EnvironmentHealthTests
 
         Assert.Equal(expected, actual);
     }
+
+    [Theory]
+    [InlineData(true, false, true, EnvironmentItemState.ReadyEnabled)]
+    [InlineData(false, true, true, EnvironmentItemState.Warning)]
+    [InlineData(false, false, true, EnvironmentItemState.ReadyDisabled)]
+    [InlineData(false, false, false, EnvironmentItemState.NotDetected)]
+    public void ExplorerHealthSummary_State_DistinguishesReadyMismatchNotRegisteredAndMissingFiles(
+        bool isRegistered,
+        bool needsRepair,
+        bool canRepair,
+        EnvironmentItemState expected)
+    {
+        var summary = new ExplorerHealthSummary(
+            IsRegistered: isRegistered,
+            NeedsRepair: needsRepair,
+            CanRepair: canRepair,
+            ActiveModeName: "modern",
+            RegisteredPath: isRegistered ? @"C:\Program Files\AgentHere" : null);
+
+        Assert.Equal(expected, summary.State);
+    }
 }

@@ -11,24 +11,14 @@ internal static class Program
     {
         var parsedArgs = LaunchArguments.Parse(args);
 
-        if (parsedArgs.RegisterExplorer)
+        if (parsedArgs.UnregisterExplorer)
         {
-            if (parsedArgs.EnableAutoStart)
-            {
-                EnableAutoStartPreference();
-            }
-
-            var hasExplicitMode = ExplorerIntegrationModeNames.TryParse(
-                parsedArgs.ExplorerMode,
-                out var explicitMode);
-            var result = ExplorerIntegrationService.RepairAsync(
-                requestedMode: hasExplicitMode ? explicitMode : null,
-                allowInProcessPackageRemoval: true,
-                allowClassicFallback: !hasExplicitMode).GetAwaiter().GetResult();
+            AutoStartRegistration.Sync(false);
+            var result = ExplorerIntegrationService.UnregisterAsync(keepCliAlias: false).GetAwaiter().GetResult();
             if (!result.Success)
             {
                 AppLogStore.WriteLog(
-                    "installer-register-error.log",
+                    "installer-unregister-error.log",
                     $"{result.ErrorCode}: {result.ErrorDetail}");
                 return 1;
             }
@@ -36,16 +26,55 @@ internal static class Program
             return 0;
         }
 
-        if (parsedArgs.UnregisterExplorer)
+        if (parsedArgs.RegisterExplorer ||
+            parsedArgs.RefreshExplorer ||
+            parsedArgs.SyncCliAlias ||
+            parsedArgs.EnableAutoStart)
         {
-            AutoStartRegistration.Sync(false);
-            var result = ExplorerIntegrationService.UnregisterAsync().GetAwaiter().GetResult();
-            if (!result.Success)
+            if (parsedArgs.EnableAutoStart)
             {
-                AppLogStore.WriteLog(
-                    "installer-unregister-error.log",
-                    $"{result.ErrorCode}: {result.ErrorDetail}");
-                return 1;
+                EnableAutoStartPreference();
+            }
+
+            if (parsedArgs.RegisterExplorer)
+            {
+                var hasExplicitMode = ExplorerIntegrationModeNames.TryParse(
+                    parsedArgs.ExplorerMode,
+                    out var explicitMode);
+                var result = ExplorerIntegrationService.RepairAsync(
+                    requestedMode: hasExplicitMode ? explicitMode : null,
+                    allowInProcessPackageRemoval: true,
+                    allowClassicFallback: !hasExplicitMode).GetAwaiter().GetResult();
+                if (!result.Success)
+                {
+                    AppLogStore.WriteLog(
+                        "installer-register-error.log",
+                        $"{result.ErrorCode}: {result.ErrorDetail}");
+                    return 1;
+                }
+            }
+            else if (parsedArgs.RefreshExplorer)
+            {
+                var result = ExplorerIntegrationService.RefreshIfRegisteredAsync().GetAwaiter().GetResult();
+                if (!result.Success)
+                {
+                    AppLogStore.WriteLog(
+                        "installer-refresh-error.log",
+                        $"{result.ErrorCode}: {result.ErrorDetail}");
+                    return 1;
+                }
+            }
+            else if (parsedArgs.SyncCliAlias)
+            {
+                try
+                {
+                    ExplorerIntegrationService.SyncCliAliasForCurrentDirectory();
+                }
+                catch (Exception exception)
+                {
+                    AppLogStore.WriteLog("installer-cli-alias-error.log", exception.ToString());
+                    return 1;
+                }
             }
 
             return 0;

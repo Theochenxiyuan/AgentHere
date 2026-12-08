@@ -10,7 +10,9 @@ public sealed record LaunchArguments(
     bool UnregisterExplorer,
     string? ExplorerMode = null,
     bool AfterUpdate = false,
-    bool Welcome = false)
+    bool Welcome = false,
+    bool RefreshExplorer = false,
+    bool SyncCliAlias = false)
 {
     public static LaunchArguments Parse(IReadOnlyList<string> args)
     {
@@ -26,7 +28,9 @@ public sealed record LaunchArguments(
             UnregisterExplorer: ContainsFlag(args, "--unregister-explorer"),
             ExplorerMode: TryParseFlagValue(args, "--explorer-mode="),
             AfterUpdate: ContainsFlag(args, "--after-update"),
-            Welcome: ContainsFlag(args, "--welcome"));
+            Welcome: ContainsFlag(args, "--welcome"),
+            RefreshExplorer: ContainsFlag(args, "--refresh-explorer"),
+            SyncCliAlias: ContainsFlag(args, "--sync-cli-alias"));
     }
 
     public static int? TryParseOpenSettingsTabIndex(IReadOnlyList<string> args)
