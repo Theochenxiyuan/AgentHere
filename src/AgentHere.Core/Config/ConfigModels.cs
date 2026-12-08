@@ -260,6 +260,7 @@ public sealed record AppSettings
     public bool GlobalHotkeyEnabled { get; init; }
     public string GlobalHotkeyGesture { get; init; } = DefaultGlobalHotkeyGesture;
     public string? QuickLaunchDefaultDirectory { get; init; }
+    public IReadOnlyList<string> FavoriteDirectories { get; init; } = [];
     public bool CaptureSelectionOnHotkey { get; init; } = true;
     public bool AllowClipboardFallbackOnHotkey { get; init; }
     public bool CaptureFileSelectionOnHotkey { get; init; } = true;

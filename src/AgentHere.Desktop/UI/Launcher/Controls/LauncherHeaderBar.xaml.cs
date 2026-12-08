@@ -1,8 +1,7 @@
-using System.Collections.ObjectModel;
-using System.IO;
 using System.Windows;
 using System.Windows.Controls.Primitives;
 using System.Windows.Media;
+using System.Windows.Threading;
 using AgentHere.Core.Config;
 using AgentHere.Desktop.Localization;
 using AgentHere.Desktop.UI.Launcher.Models;
@@ -16,7 +15,6 @@ public partial class LauncherHeaderBar : System.Windows.Controls.UserControl
     private static readonly Geometry GlobalContextIconGeometry =
         Geometry.Parse("M7.5,1.5 A6,6 0 1 0 7.5,13.5 A6,6 0 1 0 7.5,1.5 Z M1.8,7.5 L13.2,7.5 M7.5,1.5 C5.6,3.4 5.6,11.6 7.5,13.5 M7.5,1.5 C9.4,3.4 9.4,11.6 7.5,13.5");
 
-    private readonly ObservableCollection<FolderOptionItem> _folderOptions = [];
     private LauncherPopupCoordinator.PopupHandle? _folderPopup;
     private LauncherPopupCoordinator.PopupHandle? _settingsPopup;
     private LauncherPopupCoordinator.PopupHandle? _recentPromptsPopup;
@@ -24,7 +22,12 @@ public partial class LauncherHeaderBar : System.Windows.Controls.UserControl
     public LauncherHeaderBar()
     {
         InitializeComponent();
-        FolderDropdownItems.ItemsSource = _folderOptions;
+        FolderSwitcher.FolderSelected += OnFolderSwitcherSelected;
+        FolderSwitcher.BrowseRequested += OnFolderSwitcherBrowseRequested;
+        FolderSwitcher.FavoriteToggleRequested += path => FavoriteToggleRequested?.Invoke(path);
+        FolderSwitcher.SetDefaultRequested += path => DefaultFolderRequested?.Invoke(path);
+        FolderSwitcher.RevealRequested += OnFolderSwitcherRevealRequested;
+        FolderSwitcher.RemoveRecentRequested += path => RemoveRecentFolderRequested?.Invoke(path);
         SettingsDropdownPopup.CustomPopupPlacementCallback = PlacePopupRightAligned;
         RecentPromptsPopup.CustomPopupPlacementCallback = PlacePopupRightAligned;
         RecentPromptsContent.ItemSelected += id => RecentPromptSelected?.Invoke(id);
@@ -35,6 +38,10 @@ public partial class LauncherHeaderBar : System.Windows.Controls.UserControl
     internal event Action? BeforeFolderDropdownOpen;
     internal event Action<string>? FolderSelected;
     internal event Action? BrowseFolderRequested;
+    internal event Action<string>? FavoriteToggleRequested;
+    internal event Action<string>? DefaultFolderRequested;
+    internal event Action<string>? RevealFolderRequested;
+    internal event Action<string>? RemoveRecentFolderRequested;
     internal event Action? OpenSettingsRequested;
     internal event Action? OpenHistoryRequested;
     internal event Action? BeforeRecentPromptsOpen;
@@ -47,8 +54,14 @@ public partial class LauncherHeaderBar : System.Windows.Controls.UserControl
     internal void RegisterPopups(LauncherPopupCoordinator popupCoordinator)
     {
         _folderPopup = popupCoordinator.Register(FolderDropdownPopup, FolderPopupShadowEffect);
+        FolderSwitcher.RegisterPopups(popupCoordinator);
         _settingsPopup = popupCoordinator.Register(SettingsDropdownPopup, SettingsPopupShadowEffect);
         _recentPromptsPopup = popupCoordinator.Register(RecentPromptsPopup, RecentPromptsPopupShadowEffect);
+
+        // Repeated clicks on a dropdown trigger alternate open and close, so the global repeat guard must not drop them.
+        ClickGuard.SetAllowRapidClicks(FolderHeaderButton, true);
+        ClickGuard.SetAllowRapidClicks(SettingsMenuButton, true);
+        ClickGuard.SetAllowRapidClicks(RecentPromptsButton, true);
     }
 
     internal bool IsRecentPromptsOpen => _recentPromptsPopup?.IsOpen == true;
@@ -65,7 +78,7 @@ public partial class LauncherHeaderBar : System.Windows.Controls.UserControl
         FolderPathText.MaxWidth = maxWidth;
     }
 
-    internal void UpdateFolderHeaderDisplay(string workingDirectory, bool isUnboundWorkspace)
+    internal void UpdateFolderHeaderDisplay(string workingDirectory, bool isUnboundWorkspace, bool isScratch)
     {
         if (isUnboundWorkspace)
         {
@@ -77,11 +90,9 @@ public partial class LauncherHeaderBar : System.Windows.Controls.UserControl
         }
 
         FolderIconPath.Data = FolderIconGeometry;
-        var folderName = Path.GetFileName(Path.TrimEndingDirectorySeparator(workingDirectory));
-        if (string.IsNullOrWhiteSpace(folderName))
-        {
-            folderName = workingDirectory;
-        }
+        var folderName = isScratch
+            ? Loc.Get("Str_Launcher_ScratchName")
+            : DirectoryPaths.GetDisplayName(workingDirectory);
 
         FolderNameText.Text = folderName;
         FolderPathText.Text = string.Equals(folderName, workingDirectory, StringComparison.OrdinalIgnoreCase)
@@ -90,71 +101,24 @@ public partial class LauncherHeaderBar : System.Windows.Controls.UserControl
         FolderHeaderButton.ToolTip = Loc.Format("Str_Launcher_CurrentDirectoryToolTip", workingDirectory);
     }
 
-    internal void RebuildFolderOptions(
-        string? configuredDefaultDirectory,
-        string workingDirectory,
-        bool isUnboundWorkspace,
-        IReadOnlyList<string> recentDirectories)
+    internal bool IsFolderDropdownOpen => _folderPopup?.IsOpen == true;
+
+    internal Func<string?, FolderSwitcherList>? FolderListProvider
     {
-        _folderOptions.Clear();
-
-        var hasValidDefault = !string.IsNullOrWhiteSpace(configuredDefaultDirectory) && Directory.Exists(configuredDefaultDirectory);
-        var normalizedDefault = hasValidDefault
-            ? WorkingDirectoryResolver.NormalizeDirectoryPath(configuredDefaultDirectory!)
-            : null;
-
-        var addedPaths = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        if (normalizedDefault is not null && addedPaths.Add(normalizedDefault))
-        {
-            var isSelected = !isUnboundWorkspace &&
-                string.Equals(workingDirectory, normalizedDefault, StringComparison.OrdinalIgnoreCase);
-            _folderOptions.Add(new FolderOptionItem(
-                DisplayName: FormatFolderDisplayName(normalizedDefault),
-                FullPath: normalizedDefault,
-                DefaultBadgeVisibility: Visibility.Visible,
-                IsSelected: isSelected,
-                CheckVisibility: isSelected ? Visibility.Visible : Visibility.Collapsed));
-        }
-
-        foreach (var path in recentDirectories.Take(8))
-        {
-            if (!addedPaths.Add(path))
-            {
-                continue;
-            }
-
-            var isSelected = !isUnboundWorkspace &&
-                string.Equals(workingDirectory, path, StringComparison.OrdinalIgnoreCase);
-            _folderOptions.Add(new FolderOptionItem(
-                DisplayName: FormatFolderDisplayName(path),
-                FullPath: path,
-                DefaultBadgeVisibility: Visibility.Collapsed,
-                IsSelected: isSelected,
-                CheckVisibility: isSelected ? Visibility.Visible : Visibility.Collapsed));
-        }
-
-        if (!isUnboundWorkspace &&
-            Directory.Exists(workingDirectory) &&
-            addedPaths.Add(workingDirectory))
-        {
-            _folderOptions.Add(new FolderOptionItem(
-                DisplayName: FormatFolderDisplayName(workingDirectory),
-                FullPath: workingDirectory,
-                DefaultBadgeVisibility: Visibility.Collapsed,
-                IsSelected: true,
-                CheckVisibility: Visibility.Visible));
-        }
-
-        FolderDropdownDivider.Visibility = _folderOptions.Count > 0
-            ? Visibility.Visible
-            : Visibility.Collapsed;
+        get => FolderSwitcher.ListProvider;
+        set => FolderSwitcher.ListProvider = value;
     }
 
-    private static string FormatFolderDisplayName(string path)
+    internal void RefreshFolderList()
     {
-        var name = Path.GetFileName(Path.TrimEndingDirectorySeparator(path));
-        return string.IsNullOrWhiteSpace(name) ? path : name;
+        if (IsFolderDropdownOpen)
+        {
+            FolderSwitcher.Refresh();
+        }
     }
+
+    internal bool TryHandleFolderDropdownKey(System.Windows.Input.KeyEventArgs e) =>
+        IsFolderDropdownOpen && FolderSwitcher.TryHandleKey(e);
 
     private static CustomPopupPlacement[] PlacePopupRightAligned(
         System.Windows.Size popupSize,
@@ -175,29 +139,48 @@ public partial class LauncherHeaderBar : System.Windows.Controls.UserControl
 
     private void OnFolderHeaderButtonClick(object sender, RoutedEventArgs e)
     {
-        _folderPopup?.Toggle(beforeOpen: () => BeforeFolderDropdownOpen?.Invoke());
+        _folderPopup?.Toggle(beforeOpen: () =>
+        {
+            BeforeFolderDropdownOpen?.Invoke();
+            FolderSwitcher.PrepareForOpen();
+        });
+    }
+
+    private void OnFolderDropdownOpened(object? sender, EventArgs e)
+    {
+        if (FolderSwitcher.IsFilterVisible)
+        {
+            _ = Dispatcher.BeginInvoke(DispatcherPriority.Input, FolderSwitcher.FocusFilter);
+        }
     }
 
     private void OnFolderDropdownClosed(object? sender, EventArgs e)
     {
-        _folderPopup?.NotifyClosed();
+        var filterHadFocus = FolderSwitcher.IsFilterFocused;
+        FolderSwitcher.HandleHostClosed();
+        if (filterHadFocus)
+        {
+            FocusPromptRequested?.Invoke();
+        }
     }
 
-    private void OnFolderOptionClick(object sender, RoutedEventArgs e)
+    private void OnFolderSwitcherSelected(string folderPath)
     {
         _folderPopup?.Close();
-        if (sender is System.Windows.Controls.Button { Tag: string folderPath })
-        {
-            FolderSelected?.Invoke(folderPath);
-        }
-
+        FolderSelected?.Invoke(folderPath);
         FocusPromptRequested?.Invoke();
     }
 
-    private void OnBrowseFolderMenuClick(object sender, RoutedEventArgs e)
+    private void OnFolderSwitcherBrowseRequested()
     {
         _folderPopup?.Close();
         BrowseFolderRequested?.Invoke();
+    }
+
+    private void OnFolderSwitcherRevealRequested(string folderPath)
+    {
+        _folderPopup?.Close();
+        RevealFolderRequested?.Invoke(folderPath);
     }
 
     private void OnRecentPromptsButtonClick(object sender, RoutedEventArgs e)
@@ -208,7 +191,6 @@ public partial class LauncherHeaderBar : System.Windows.Controls.UserControl
     private void OnRecentPromptsPopupClosed(object? sender, EventArgs e)
     {
         RecentPromptsContent.HideReplaceConfirm();
-        _recentPromptsPopup?.NotifyClosed();
     }
 
     private void OnViewAllHistoryRequested()
@@ -226,11 +208,6 @@ public partial class LauncherHeaderBar : System.Windows.Controls.UserControl
     private void OnSettingsMenuButtonClick(object sender, RoutedEventArgs e)
     {
         _settingsPopup?.Toggle();
-    }
-
-    private void OnSettingsDropdownClosed(object? sender, EventArgs e)
-    {
-        _settingsPopup?.NotifyClosed();
     }
 
     private void OnOpenSettingsMenuClick(object sender, RoutedEventArgs e)

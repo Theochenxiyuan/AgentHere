@@ -487,7 +487,6 @@ public partial class ContextCapsulesBar : System.Windows.Controls.UserControl
 
     private void OnPastedTextPopupClosed(object? sender, EventArgs e)
     {
-        _pastedTextPopup?.NotifyClosed();
         PastedTextPreviewContent.Clear();
     }
 

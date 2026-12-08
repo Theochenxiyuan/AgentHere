@@ -90,6 +90,45 @@ internal static class RecentDirectoryStore
         }
     }
 
+    public static void Remove(string? directory)
+    {
+        if (string.IsNullOrWhiteSpace(directory))
+        {
+            return;
+        }
+
+        try
+        {
+            var existing = LoadExisting();
+            var updated = existing.Where(item => !DirectoryPaths.AreSame(item, directory)).ToArray();
+            if (updated.Length != existing.Count)
+            {
+                Save(updated);
+            }
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+        }
+    }
+
+    public static bool Clear()
+    {
+        try
+        {
+            if (File.Exists(StoreFilePath))
+            {
+                File.Delete(StoreFilePath);
+            }
+
+            return true;
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            AppLogStore.WriteLog("recent-directories-error.log", exception.ToString());
+            return false;
+        }
+    }
+
     private static void Save(IReadOnlyList<string> directories)
     {
         var dir = Path.GetDirectoryName(StoreFilePath);

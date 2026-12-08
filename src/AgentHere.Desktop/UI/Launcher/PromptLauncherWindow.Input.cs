@@ -106,6 +106,12 @@ public partial class PromptLauncherWindow
 
     private void OnWindowPreviewKeyDown(object sender, System.Windows.Input.KeyEventArgs e)
     {
+        if (HeaderBar.TryHandleFolderDropdownKey(e))
+        {
+            e.Handled = true;
+            return;
+        }
+
         if (TryHandleInlineKey(e))
         {
             e.Handled = true;

@@ -18,6 +18,9 @@ internal interface ISettingsPageHost
     bool PersistSettings(string successMessage);
     bool PersistTemplates(IReadOnlyList<PromptTemplate> templates, string? successMessage);
 
+    /// <summary>Saves a favorite / default folder change immediately and returns the updated settings.</summary>
+    AppSettings UpdateDirectorySettings(Func<AppSettings, AppSettings> update);
+
     void ShowStatus(string message, bool isError);
     void ShowProgress(string message);
     void ShowConfirmModal(string title, string message, string actionText, Action onConfirm);

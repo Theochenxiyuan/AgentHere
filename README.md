@@ -12,7 +12,7 @@ It is purely a local launcher with **no built-in models or extra subscription**,
 
 ## Features
 
-- **Native context menu and global quick launch**: A C++ `IExplorerCommand` COM extension appears in the modern top-level context menu on Windows 11 and falls back to the classic context menu on Windows 10 (you can also switch menu styles on Windows 11 in Settings). It supports multi-selection, a custom menu title, and near-instant activation over a named pipe. You can also summon the launcher anywhere via the **global hotkey** (default `Alt + Space`, with optional capture of selected text or of the files selected in File Explorer or on the desktop, plus a custom default folder), the system tray, Start Menu, or the `agenthere` CLI alias.
+- **Native context menu and global quick launch**: A C++ `IExplorerCommand` COM extension appears in the modern top-level context menu on Windows 11 and falls back to the classic context menu on Windows 10 (you can also switch menu styles on Windows 11 in Settings). It supports multi-selection, a custom menu title, and near-instant activation over a named pipe. You can also summon the launcher anywhere via the **global hotkey** (default `Alt + Space`, with optional capture of selected text or of the files selected in File Explorer or on the desktop, plus favorite folders, a default folder, and a Scratch folder for quick tasks outside any project), the system tray, Start Menu, or the `agenthere` CLI alias.
 - **Many agents**: Built-in presets for terminal CLIs and desktop apps. Enable, disable, reorder, override paths, append arguments, and configure favorite models in Settings, or add your own targets with `custom-targets.json`.
 - **Drag-and-drop context, clipboard images, and `/` templates**: Drop files or folders onto the launcher to attach them, with hover thumbnails for images. **Freshly copied clipboard images** appear in a floating suggestion bubble above the launcher (hover to preview, click or press `Ctrl+V` to attach, or auto-attach within a configurable time window), and long pasted text collapses into neat capsules. Type `/` to bring up template suggestions with `{{files}}`, `{{cwd}}`, and `{{input}}` placeholders—six templates ship by default (`/resize`, `/convert`, `/rename`, `/compress`, `/script`, `/explain`) and are fully customizable.
 - **Launch modes and models**: Switch CLIs between interactive and one-shot modes (such as `Interactive`, `Print`, `TUI`, `Mini`, `Run`, `Exec`). Sync available models from a local server or CLI (OpenCode, Pi, OMP, Antigravity, Codex, Devin, Droid, Grok Build), and pick from preset official model aliases for Claude Code.
@@ -34,7 +34,7 @@ It is purely a local launcher with **no built-in models or extra subscription**,
 | --- | --- | --- |
 | **Pi** | `pi` | `Interactive`, `Print` (`pi --print`) |
 | **OpenCode CLI** | `opencode` | `TUI`, `Mini` (`opencode mini`), `Run` (`opencode run`) |
-| **Codex CLI** | `codex` | `Interactive`, `Exec` (`codex exec`) |
+| **Codex CLI** | `codex` | `Interactive`, `Exec` (`codex exec --skip-git-repo-check`) |
 | **Claude Code** | `claude` | `Interactive`, `Print` (`claude -p`) |
 | **Antigravity CLI** | `agy` | `Interactive` (`--prompt-interactive`), `Print` (`--print`) |
 | **OMP** | `omp` | `Interactive`, `Print` (`omp --print`) |
@@ -226,6 +226,7 @@ explorer-ai-launcher/
   - `update-state.json`: last update check time and skipped version
   - `onboarding-state.json`: first-run onboarding completion state
 - **Pasted clipboard images and long text**: Saved under `<working folder>\.agenthere\images\` and `<working folder>\.agenthere\texts\` by default (hidden folder with its own `.gitignore`, configurable to `%TEMP%\AgentHere\`, auto-pruned after 7 days)
+- **Scratch folder**: `%USERPROFILE%\AgentHere\`, used by quick launch when there is no File Explorer folder and no default folder (created on first use, never cleaned automatically)
 - **Temporary launch payloads**: `%TEMP%\AgentHere\payloads\`
 - **Downloaded update installers**: `%TEMP%\AgentHere\updates\`
 

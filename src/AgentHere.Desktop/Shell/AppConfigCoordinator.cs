@@ -167,6 +167,25 @@ internal sealed class AppConfigCoordinator
         RuntimeSettingsChanged?.Invoke(updatedSettings);
     }
 
+    /// <summary>Applies a favorite / default folder change made from the launcher folder switcher.</summary>
+    public void HandleDirectorySettingsChanged(Func<AppSettings, AppSettings> update)
+    {
+        if (Current is null)
+        {
+            return;
+        }
+
+        var updatedSettings = update(Current.Settings);
+        if (ReferenceEquals(updatedSettings, Current.Settings))
+        {
+            return;
+        }
+
+        Current = Current with { Settings = updatedSettings };
+        SaveSettingsSafe(updatedSettings);
+        RuntimeSettingsChanged?.Invoke(updatedSettings);
+    }
+
     public void HandleSaveSettingsFromWindow(AppSettings settings)
     {
         var presetsUnchanged = Current is not null && ArePresetConfigsEqual(Current.Settings.Presets, settings.Presets);

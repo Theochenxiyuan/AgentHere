@@ -17,6 +17,16 @@
     <sys:String x:Key="Str_Launcher_ChooseFolder">选择文件夹…</sys:String>
     <sys:String x:Key="Str_Launcher_ChooseFolderTitle">选择工作目录</sys:String>
     <sys:String x:Key="Str_Launcher_DefaultDirectoryBadge">默认</sys:String>
+    <sys:String x:Key="Str_Launcher_ScratchName">草稿区</sys:String>
+    <sys:String x:Key="Str_Launcher_FolderGroup_Favorites">收藏</sys:String>
+    <sys:String x:Key="Str_Launcher_FolderGroup_Recent">最近</sys:String>
+    <sys:String x:Key="Str_Launcher_FolderFilterPlaceholder">筛选文件夹</sys:String>
+    <sys:String x:Key="Str_Launcher_FolderFilterEmpty">没有匹配的文件夹</sys:String>
+    <sys:String x:Key="Str_Launcher_FolderMenu_SetDefault">设为默认</sys:String>
+    <sys:String x:Key="Str_Launcher_FolderMenu_AddFavorite">收藏</sys:String>
+    <sys:String x:Key="Str_Launcher_FolderMenu_RemoveFavorite">取消收藏</sys:String>
+    <sys:String x:Key="Str_Launcher_FolderMenu_Reveal">在资源管理器中打开</sys:String>
+    <sys:String x:Key="Str_Launcher_FolderMenu_RemoveRecent">从最近中移除</sys:String>
     <sys:String x:Key="Str_Launcher_SelectedTextCapsuleLabel">选中文本 · {0} 行 / {1} 字</sys:String>
     <sys:String x:Key="Str_Launcher_SelectedTextTruncated">选中文本过长，已截取前 {0} 个字符。</sys:String>
     <sys:String x:Key="Str_Launcher_MoreOptionsToolTip">更多选项</sys:String>
@@ -87,6 +97,7 @@
     <sys:String x:Key="Str_Settings_Nav_Agents">Agent 目标</sys:String>
     <sys:String x:Key="Str_Settings_Nav_Templates">快捷模板 (/)</sys:String>
     <sys:String x:Key="Str_Settings_Nav_Launcher">呼出与启动</sys:String>
+    <sys:String x:Key="Str_Settings_Nav_Folders">目录</sys:String>
     <sys:String x:Key="Str_Settings_Nav_InputPrompt">输入与提示词</sys:String>
     <sys:String x:Key="Str_Settings_Nav_Terminal">终端</sys:String>
     <sys:String x:Key="Str_Settings_Nav_Appearance">外观</sys:String>
@@ -363,11 +374,26 @@
     <sys:String x:Key="Str_Settings_General_ClipboardFallback_Desc">在常规应用中暂借剪贴板读取选区并自动还原；终端窗口始终跳过。</sys:String>
     <sys:String x:Key="Str_Settings_General_CaptureFileSelection_Title">热键呼出时附带选中的文件</sys:String>
     <sys:String x:Key="Str_Settings_General_CaptureFileSelection_Desc">从资源管理器或桌面呼出时，把文件列表中选中的文件加入上下文。</sys:String>
-    <sys:String x:Key="Str_Settings_General_QuickLaunchDir_Title">快速启动默认目录</sys:String>
-    <sys:String x:Key="Str_Settings_General_QuickLaunchDir_Desc">未处于资源管理器窗口时默认使用的目录；留空则使用用户主目录。</sys:String>
-    <sys:String x:Key="Str_Settings_General_QuickLaunchDir_Placeholder">留空使用用户主目录</sys:String>
-    <sys:String x:Key="Str_Settings_General_QuickLaunchDir_BrowseTitle">选择快速启动默认目录</sys:String>
-    <sys:String x:Key="Str_Settings_General_QuickLaunchDir_NotFound">找不到指定的文件夹路径，请检查后重试。</sys:String>
+    <sys:String x:Key="Str_Settings_Folders_Title">目录</sys:String>
+    <sys:String x:Key="Str_Settings_Folders_Favorites_Title">收藏目录</sys:String>
+    <sys:String x:Key="Str_Settings_Folders_Favorites_Desc">固定显示在发射框目录列表顶部。不在资源管理器中呼出时，快速启动使用默认目录。</sys:String>
+    <sys:String x:Key="Str_Settings_Folders_SetDefault">设为默认</sys:String>
+    <sys:String x:Key="Str_Settings_Folders_Open">打开</sys:String>
+    <sys:String x:Key="Str_Settings_Folders_MoveUpToolTip">上移</sys:String>
+    <sys:String x:Key="Str_Settings_Folders_MoveDownToolTip">下移</sys:String>
+    <sys:String x:Key="Str_Settings_Folders_RemoveToolTip">取消收藏</sys:String>
+    <sys:String x:Key="Str_Settings_Folders_Missing">找不到文件夹</sys:String>
+    <sys:String x:Key="Str_Settings_Folders_Add">添加文件夹…</sys:String>
+    <sys:String x:Key="Str_Settings_Folders_AddTitle">选择要收藏的文件夹</sys:String>
+    <sys:String x:Key="Str_Settings_Folders_Status_AlreadyAdded">该文件夹已在列表中</sys:String>
+    <sys:String x:Key="Str_Settings_Folders_Recent_Title">最近目录</sys:String>
+    <sys:String x:Key="Str_Settings_Folders_Recent_Desc">发射框会记住最近用过的目录，方便再次切换。</sys:String>
+    <sys:String x:Key="Str_Settings_Folders_Recent_Clear">清空最近目录</sys:String>
+    <sys:String x:Key="Str_Settings_Folders_Recent_ConfirmTitle">清空最近目录？</sys:String>
+    <sys:String x:Key="Str_Settings_Folders_Recent_ConfirmMessage">收藏目录不受影响。</sys:String>
+    <sys:String x:Key="Str_Settings_Folders_Recent_ConfirmAction">清空</sys:String>
+    <sys:String x:Key="Str_Settings_Folders_Status_RecentCleared">✓ 已清空最近目录</sys:String>
+    <sys:String x:Key="Str_Settings_Folders_Status_ClearFailed">清空失败，请稍后重试。</sys:String>
     <sys:String x:Key="Str_Settings_General_ExplorerDefaultAgent_Title">右键默认 Agent</sys:String>
     <sys:String x:Key="Str_Settings_General_ExplorerDefaultAgent_Desc">从资源管理器右键呼出时默认选中的 Agent。</sys:String>
     <sys:String x:Key="Str_Settings_General_QuickLaunchDefaultAgent_Title">快速启动默认 Agent</sys:String>
@@ -379,8 +405,6 @@
     <sys:String x:Key="Str_Settings_Status_HotkeyDisabled">✓ 已关闭全局快捷键</sys:String>
     <sys:String x:Key="Str_Settings_Status_HotkeyConflict">快捷键 {0} 已被其他应用占用，请更换其他组合。</sys:String>
     <sys:String x:Key="Str_Settings_Status_HotkeyFailed">无法注册快捷键 {0}，请更换其他组合。</sys:String>
-    <sys:String x:Key="Str_Settings_Status_QuickLaunchDirSaved">✓ 已保存快速启动默认目录</sys:String>
-    <sys:String x:Key="Str_Settings_Status_QuickLaunchDirDiscarded">已还原默认目录修改</sys:String>
     <sys:String x:Key="Str_Settings_Status_DefaultPromptSaved">✓ 已保存默认提示词</sys:String>
     <sys:String x:Key="Str_Settings_Status_DefaultPromptDiscarded">已还原默认提示词修改</sys:String>
     <sys:String x:Key="Str_Settings_General_ExplorerIntegration_Title">右键菜单集成</sys:String>
@@ -738,7 +762,11 @@
     <sys:String x:Key="Str_Onboarding_Step2_HotkeyFeedback_Failed">快捷键 {0} 注册失败，请点击上方输入框重新录制其他组合键。</sys:String>
     <sys:String x:Key="Str_Onboarding_Step2_HotkeyResetDefault">恢复默认</sys:String>
     <sys:String x:Key="Str_Onboarding_Step2_HotkeySavedDisabled">快捷键已改为 {0}，开启右侧开关即可生效。</sys:String>
-    <sys:String x:Key="Str_Onboarding_Step2_DefaultDirPlaceholder">默认：{0}</sys:String>
+    <sys:String x:Key="Str_Onboarding_Step2_DefaultDirTitle">默认目录</sys:String>
+    <sys:String x:Key="Str_Onboarding_Step2_DefaultDirDesc">不在资源管理器中呼出时使用。草稿区是 AgentHere 自带的文件夹，适合随手提问。</sys:String>
+    <sys:String x:Key="Str_Onboarding_Step2_DefaultDirChoose">选择文件夹…</sys:String>
+    <sys:String x:Key="Str_Onboarding_Step2_DefaultDirUseScratch">使用草稿区</sys:String>
+    <sys:String x:Key="Str_Onboarding_Step2_DefaultDirBrowseTitle">选择默认目录</sys:String>
     <sys:String x:Key="Str_Onboarding_Step2_TemplatesTitle">快捷模板</sys:String>
     <sys:String x:Key="Str_Onboarding_Step2_TemplatesDesc">在输入框中输入 / 即可快速套用常用指令模板。</sys:String>
     <sys:String x:Key="Str_Onboarding_Step3_Title">准备就绪</sys:String>
@@ -751,7 +779,6 @@
     <sys:String x:Key="Str_Onboarding_Step3_Summary_TerminalNotUsed">不使用（未启用 CLI）</sys:String>
     <sys:String x:Key="Str_Onboarding_Step3_Summary_Hotkey">全局快捷键</sys:String>
     <sys:String x:Key="Str_Onboarding_Step3_Summary_DefaultDir">默认目录</sys:String>
-    <sys:String x:Key="Str_Onboarding_Step3_Summary_UserHome">用户主目录（{0}）</sys:String>
     <sys:String x:Key="Str_Onboarding_Step3_Summary_NoAgent">暂未选择</sys:String>
 
     <!-- Inline One-shot Output -->

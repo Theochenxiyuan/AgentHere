@@ -253,7 +253,7 @@ public partial class PromptLauncherWindow
         }
         else
         {
-            cwd = Directory.Exists(_workingDirectory) ? _workingDirectory : userProfile;
+            cwd = Directory.Exists(_workingDirectory) ? _workingDirectory : ScratchWorkspace.EnsureCreated();
             isUnbound = _isUnboundWorkspace;
             warnings.Add(Loc.Format("Str_Launcher_History_DirectoryMissing", entry.WorkingDirectory));
         }
@@ -295,7 +295,9 @@ public partial class PromptLauncherWindow
         BottomBar.ApplySelection(target.Id, payload.CliLaunchModeId, payload.ModelId);
 
         var cwd = string.IsNullOrWhiteSpace(payload.Cwd)
-            ? Environment.GetFolderPath(Environment.SpecialFolder.UserProfile)
+            ? isUnboundWorkspace
+                ? Environment.GetFolderPath(Environment.SpecialFolder.UserProfile)
+                : ScratchWorkspace.EnsureCreated()
             : payload.Cwd;
         PrepareContext(cwd, payload.SelectedPaths ?? [], isUnboundWorkspace);
         RestoreSelectedTextCapsule(payload.SelectedText);

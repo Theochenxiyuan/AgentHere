@@ -174,67 +174,6 @@
             <TextBlock Style="{StaticResource SettingsSectionLabelStyle}"
                        Text="{DynamicResource Str_Settings_Launcher_Section_Defaults}" />
 
-            <!-- Quick Launch Default Directory Card -->
-            <Border Background="{DynamicResource BgElevated}"
-                    BorderBrush="{DynamicResource BorderSubtle}"
-                    BorderThickness="1"
-                    CornerRadius="8"
-                    Padding="16,13"
-                    Margin="0,0,0,10">
-                <StackPanel>
-                    <TextBlock Text="{DynamicResource Str_Settings_General_QuickLaunchDir_Title}"
-                               FontSize="13"
-                               FontWeight="Medium"
-                               Foreground="{DynamicResource TextPrimary}" />
-                    <TextBlock Text="{DynamicResource Str_Settings_General_QuickLaunchDir_Desc}"
-                               Foreground="{DynamicResource TextSecondary}"
-                               FontSize="12"
-                               TextWrapping="Wrap"
-                               Margin="0,3,0,10" />
-                    <Grid>
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="8" />
-                            <ColumnDefinition Width="Auto" />
-                            <ColumnDefinition Width="6" />
-                            <ColumnDefinition Width="Auto" />
-                            <ColumnDefinition Width="6" />
-                            <ColumnDefinition Width="Auto" />
-                        </Grid.ColumnDefinitions>
-                        <Grid Grid.Column="0">
-                            <TextBox x:Name="QuickLaunchDefaultDirBox"
-                                     Style="{StaticResource InputTextBoxStyle}"
-                                     FontFamily="Cascadia Mono, Consolas, Microsoft YaHei UI"
-                                     TextChanged="OnQuickLaunchDefaultDirDraftChanged" />
-                            <TextBlock x:Name="QuickLaunchDefaultDirPlaceholder"
-                                       Text="{DynamicResource Str_Settings_General_QuickLaunchDir_Placeholder}"
-                                       Foreground="{DynamicResource TextMuted}"
-                                       FontSize="12"
-                                       Margin="10,0,0,0"
-                                       VerticalAlignment="Center"
-                                       IsHitTestVisible="False" />
-                        </Grid>
-                        <Button Grid.Column="2"
-                                Style="{StaticResource SecondaryButtonStyle}"
-                                Content="{DynamicResource Str_Settings_Terminal_Browse}"
-                                Padding="11,6"
-                                Click="OnBrowseQuickLaunchDefaultDirClick" />
-                        <Button x:Name="DiscardQuickLaunchDefaultDirButton"
-                                Grid.Column="4"
-                                Style="{StaticResource SecondaryButtonStyle}"
-                                Content="{DynamicResource Str_Settings_Btn_Revert}"
-                                Padding="11,6"
-                                Click="OnDiscardQuickLaunchDefaultDirClick" />
-                        <Button x:Name="SaveQuickLaunchDefaultDirButton"
-                                Grid.Column="6"
-                                Style="{StaticResource PrimaryButtonStyle}"
-                                Content="{DynamicResource Str_Settings_Terminal_Save}"
-                                Padding="13,6"
-                                Click="OnSaveQuickLaunchDefaultDirClick" />
-                    </Grid>
-                </StackPanel>
-            </Border>
-
             <!-- Per-Entry Default Agent Card -->
             <Border Background="{DynamicResource BgElevated}"
                     BorderBrush="{DynamicResource BorderSubtle}"

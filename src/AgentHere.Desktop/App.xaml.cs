@@ -177,10 +177,12 @@ public partial class App : System.Windows.Application
                 onOpenHistory: OpenHistoryAfterMenuHidden,
                 onExitApp: ExitApplication,
                 onRunInline: HandleInlineRunAsync,
-                clipboardImageMonitor: _clipboardImageMonitor);
+                clipboardImageMonitor: _clipboardImageMonitor,
+                onDirectorySettingsChanged: _configCoordinator.HandleDirectorySettingsChanged);
             _launcherWindow.LauncherAppearing += () => _clipboardToastWindow?.HideImmediate();
             _launcherWindow.ApplyConfig(config);
             _configCoordinator.RuntimeSettingsChanged += _launcherWindow.UpdateRuntimeSettings;
+            _configCoordinator.RuntimeSettingsChanged += settings => _settingsWindow?.RefreshFolderSettings(settings);
             _launcherWindow.PrewarmHidden();
 
             _trayIcon = new TrayIconController(
@@ -450,6 +452,7 @@ public partial class App : System.Windows.Application
             environmentHealthService: _environmentHealthService!,
             onGetCurrentSnapshot: () => _configCoordinator?.Current ?? ReloadConfigurationFromDisk(),
             onSaveSettings: _configCoordinator.HandleSaveSettingsFromWindow,
+            onUpdateDirectorySettings: _configCoordinator.HandleDirectorySettingsChanged,
             onSaveTemplates: _configCoordinator.HandleSaveTemplatesFromWindow,
             onReloadFromDisk: ReloadConfigurationFromDisk,
             onOpenConfigDirectory: _configCoordinator.OpenConfigDirectory,

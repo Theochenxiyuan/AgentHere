@@ -50,7 +50,7 @@ public sealed class QuickLaunchAndHotkeyTests
         var captured = WorkingDirectoryResolver.Resolve(
             capturedDirectory: @"D:\Work\captured\",
             configuredDefaultDirectory: @"D:\Work\default",
-            userProfileDirectory: @"C:\Users\alice",
+            scratchDirectory: @"C:\Users\alice\AgentHere",
             requiresWorkingDirectory: false,
             directoryExists: Exists);
         Assert.False(captured.IsUnbound);
@@ -61,7 +61,7 @@ public sealed class QuickLaunchAndHotkeyTests
         var unbound = WorkingDirectoryResolver.Resolve(
             capturedDirectory: null,
             configuredDefaultDirectory: @"D:\Work\default",
-            userProfileDirectory: @"C:\Users\alice",
+            scratchDirectory: @"C:\Users\alice\AgentHere",
             requiresWorkingDirectory: false,
             directoryExists: Exists);
         Assert.True(unbound.IsUnbound);
@@ -72,30 +72,30 @@ public sealed class QuickLaunchAndHotkeyTests
         var configured = WorkingDirectoryResolver.Resolve(
             capturedDirectory: @"D:\Missing",
             configuredDefaultDirectory: @"D:\Work\default",
-            userProfileDirectory: @"C:\Users\alice",
+            scratchDirectory: @"C:\Users\alice\AgentHere",
             requiresWorkingDirectory: true,
             directoryExists: Exists);
         Assert.Equal(WorkingDirectorySource.ConfiguredDefault, configured.Source);
         Assert.Equal(@"D:\Work\default", configured.Directory);
 
-        // 4. Empty or stale default falls back directly to user profile
+        // 4. Empty or stale default falls back to the scratch folder
         var emptyDefault = WorkingDirectoryResolver.Resolve(
             capturedDirectory: null,
             configuredDefaultDirectory: null,
-            userProfileDirectory: @"C:\Users\alice",
+            scratchDirectory: @"C:\Users\alice\AgentHere",
             requiresWorkingDirectory: true,
             directoryExists: Exists);
-        Assert.Equal(WorkingDirectorySource.UserProfile, emptyDefault.Source);
-        Assert.Equal(@"C:\Users\alice", emptyDefault.Directory);
+        Assert.Equal(WorkingDirectorySource.Scratch, emptyDefault.Source);
+        Assert.Equal(@"C:\Users\alice\AgentHere", emptyDefault.Directory);
 
         var staleDefault = WorkingDirectoryResolver.Resolve(
             capturedDirectory: null,
             configuredDefaultDirectory: @"D:\DeletedDefault",
-            userProfileDirectory: @"C:\Users\alice",
+            scratchDirectory: @"C:\Users\alice\AgentHere",
             requiresWorkingDirectory: true,
             directoryExists: Exists);
-        Assert.Equal(WorkingDirectorySource.UserProfile, staleDefault.Source);
-        Assert.Equal(@"C:\Users\alice", staleDefault.Directory);
+        Assert.Equal(WorkingDirectorySource.Scratch, staleDefault.Source);
+        Assert.Equal(@"C:\Users\alice\AgentHere", staleDefault.Directory);
     }
 
     [Fact]

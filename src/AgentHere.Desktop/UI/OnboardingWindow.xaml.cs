@@ -42,8 +42,6 @@ public partial class OnboardingWindow : Window
     private EnvironmentHealthReport? _report;
     private int _stepIndex;
     private bool _suppressTerminalSelection;
-    private bool _suppressDefaultDirEvents;
-    private bool _hasDefaultDirError;
     private bool _hasUserEditedSelections;
     private bool _isRecordingHotkey;
     private System.Windows.Size _baseWindowSize;
@@ -436,20 +434,7 @@ public partial class OnboardingWindow : Window
         HotkeyToggle.IsChecked = snapshot.Settings.GlobalHotkeyEnabled;
         RenderHotkeyFeedback(_getHotkeyStatus());
 
-        QuickLaunchDefaultDirPlaceholder.Text = Loc.Format(
-            "Str_Onboarding_Step2_DefaultDirPlaceholder",
-            Environment.GetFolderPath(Environment.SpecialFolder.UserProfile));
-        if (!QuickLaunchDefaultDirBox.IsKeyboardFocusWithin && !_hasDefaultDirError)
-        {
-            SetQuickLaunchDefaultDirBoxText(snapshot.Settings.QuickLaunchDefaultDirectory ?? string.Empty);
-        }
-
-        if (_hasDefaultDirError)
-        {
-            QuickLaunchDefaultDirErrorText.Text = Loc.Get("Str_Settings_General_QuickLaunchDir_NotFound");
-        }
-
-        UpdateQuickLaunchDefaultDirControls(snapshot.Settings.QuickLaunchDefaultDirectory);
+        RenderDefaultDirectory(snapshot.Settings);
     }
 
     private void RenderHotkeyFeedback(HotkeyRegistrationResult status)
@@ -529,10 +514,11 @@ public partial class OnboardingWindow : Window
 
         var configuredDefaultDir = _getSnapshot().Settings.QuickLaunchDefaultDirectory;
         SummaryDefaultDirText.Text = !string.IsNullOrWhiteSpace(configuredDefaultDir)
+            ? DirectoryPaths.GetDisplayName(configuredDefaultDir)
+            : Loc.Get("Str_Launcher_ScratchName");
+        SummaryDefaultDirText.ToolTip = !string.IsNullOrWhiteSpace(configuredDefaultDir)
             ? configuredDefaultDir
-            : Loc.Format(
-                "Str_Onboarding_Step3_Summary_UserHome",
-                Environment.GetFolderPath(Environment.SpecialFolder.UserProfile));
+            : ScratchWorkspace.DirectoryPath;
     }
 
     private void PersistStep1Choices()
@@ -748,139 +734,53 @@ public partial class OnboardingWindow : Window
     private void OnOpenGeneralSettingsClick(object sender, RoutedEventArgs e) =>
         _onOpenSettingsSection(SettingsSections.General);
 
-    private void SetQuickLaunchDefaultDirBoxText(string value)
+    private void RenderDefaultDirectory(AppSettings settings)
     {
-        _suppressDefaultDirEvents = true;
-        try
-        {
-            QuickLaunchDefaultDirBox.Text = value;
-        }
-        finally
-        {
-            _suppressDefaultDirEvents = false;
-        }
+        var defaultDir = settings.QuickLaunchDefaultDirectory;
+        var isScratch = string.IsNullOrWhiteSpace(defaultDir);
+        var path = isScratch ? ScratchWorkspace.DirectoryPath : defaultDir!;
+        DefaultDirNameText.Text = isScratch
+            ? Loc.Get("Str_Launcher_ScratchName")
+            : DirectoryPaths.GetDisplayName(path);
+        DefaultDirPathText.Text = path;
+        DefaultDirDisplay.ToolTip = path;
+        UseScratchDefaultDirButton.IsEnabled = !isScratch;
     }
 
-    private void UpdateQuickLaunchDefaultDirControls(string? savedDirectory)
+    private void SaveDefaultDirectory(string? path)
     {
-        QuickLaunchDefaultDirPlaceholder.Visibility = string.IsNullOrEmpty(QuickLaunchDefaultDirBox.Text)
-            ? Visibility.Visible
-            : Visibility.Collapsed;
-        ResetQuickLaunchDefaultDirButton.IsEnabled =
-            !string.IsNullOrWhiteSpace(QuickLaunchDefaultDirBox.Text) ||
-            !string.IsNullOrWhiteSpace(savedDirectory);
-        QuickLaunchDefaultDirErrorBanner.Visibility = _hasDefaultDirError
-            ? Visibility.Visible
-            : Visibility.Collapsed;
-    }
-
-    private void SaveQuickLaunchDefaultDir(string? normalizedDirectory)
-    {
-        var snapshot = _getSnapshot();
-        if (!string.Equals(snapshot.Settings.QuickLaunchDefaultDirectory, normalizedDirectory, StringComparison.OrdinalIgnoreCase))
+        var current = _getSnapshot().Settings;
+        var updated = FavoriteDirectoryList.SetDefault(current, path, ScratchWorkspace.DirectoryPath);
+        var sameDefault = updated.QuickLaunchDefaultDirectory is null
+            ? current.QuickLaunchDefaultDirectory is null
+            : DirectoryPaths.AreSame(updated.QuickLaunchDefaultDirectory, current.QuickLaunchDefaultDirectory);
+        if (!sameDefault || updated.FavoriteDirectories.Count != current.FavoriteDirectories.Count)
         {
-            _onSaveSettings(snapshot.Settings with { QuickLaunchDefaultDirectory = normalizedDirectory });
+            _onSaveSettings(updated);
         }
 
-        UpdateQuickLaunchDefaultDirControls(normalizedDirectory);
+        RenderDefaultDirectory(_getSnapshot().Settings);
         RenderStep3Summary();
     }
 
-    private bool TryCommitQuickLaunchDefaultDir(bool focusOnError)
+    private void OnChooseDefaultDirClick(object sender, RoutedEventArgs e)
     {
-        var normalized = AppSettings.NormalizeOptionalDirectory(QuickLaunchDefaultDirBox.Text);
-        if (normalized is not null && !Directory.Exists(normalized))
-        {
-            _hasDefaultDirError = true;
-            QuickLaunchDefaultDirErrorText.Text = Loc.Get("Str_Settings_General_QuickLaunchDir_NotFound");
-            UpdateQuickLaunchDefaultDirControls(_getSnapshot().Settings.QuickLaunchDefaultDirectory);
-            if (focusOnError)
-            {
-                QuickLaunchDefaultDirBox.Focus();
-                QuickLaunchDefaultDirBox.SelectAll();
-            }
-
-            return false;
-        }
-
-        _hasDefaultDirError = false;
-        SetQuickLaunchDefaultDirBoxText(normalized ?? string.Empty);
-        SaveQuickLaunchDefaultDir(normalized);
-        return true;
-    }
-
-    private void OnQuickLaunchDefaultDirTextChanged(object sender, TextChangedEventArgs e)
-    {
-        if (_suppressDefaultDirEvents)
-        {
-            return;
-        }
-
-        _hasDefaultDirError = false;
-        UpdateQuickLaunchDefaultDirControls(_getSnapshot().Settings.QuickLaunchDefaultDirectory);
-    }
-
-    private void OnQuickLaunchDefaultDirLostFocus(object sender, KeyboardFocusChangedEventArgs e)
-    {
-        _ = TryCommitQuickLaunchDefaultDir(focusOnError: false);
-    }
-
-    private void OnQuickLaunchDefaultDirPreviewKeyDown(object sender, System.Windows.Input.KeyEventArgs e)
-    {
-        if (e.Key == Key.Enter)
-        {
-            e.Handled = true;
-            if (TryCommitQuickLaunchDefaultDir(focusOnError: false))
-            {
-                Keyboard.ClearFocus();
-                Focus();
-            }
-
-            return;
-        }
-
-        if (e.Key == Key.Escape)
-        {
-            e.Handled = true;
-            var saved = _getSnapshot().Settings.QuickLaunchDefaultDirectory;
-            _hasDefaultDirError = false;
-            SetQuickLaunchDefaultDirBoxText(saved ?? string.Empty);
-            UpdateQuickLaunchDefaultDirControls(saved);
-            Keyboard.ClearFocus();
-            Focus();
-        }
-    }
-
-    private void OnBrowseQuickLaunchDefaultDirClick(object sender, RoutedEventArgs e)
-    {
-        var initialDir = AppSettings.NormalizeOptionalDirectory(QuickLaunchDefaultDirBox.Text);
-        if (string.IsNullOrWhiteSpace(initialDir) || !Directory.Exists(initialDir))
-        {
-            initialDir = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
-        }
-
+        var current = _getSnapshot().Settings.QuickLaunchDefaultDirectory;
         var dialog = new Microsoft.Win32.OpenFolderDialog
         {
-            Title = Loc.Get("Str_Settings_General_QuickLaunchDir_BrowseTitle"),
-            InitialDirectory = initialDir,
+            Title = Loc.Get("Str_Onboarding_Step2_DefaultDirBrowseTitle"),
+            InitialDirectory = !string.IsNullOrWhiteSpace(current) && Directory.Exists(current)
+                ? current
+                : Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
         };
 
         if (dialog.ShowDialog(this) == true && !string.IsNullOrWhiteSpace(dialog.FolderName))
         {
-            var normalized = AppSettings.NormalizeOptionalDirectory(dialog.FolderName);
-            _hasDefaultDirError = false;
-            SetQuickLaunchDefaultDirBoxText(normalized ?? string.Empty);
-            SaveQuickLaunchDefaultDir(normalized);
+            SaveDefaultDirectory(dialog.FolderName);
         }
     }
 
-    private void OnResetQuickLaunchDefaultDirClick(object sender, RoutedEventArgs e)
-    {
-        _hasDefaultDirError = false;
-        SetQuickLaunchDefaultDirBoxText(string.Empty);
-        SaveQuickLaunchDefaultDir(null);
-    }
-
+    private void OnUseScratchDefaultDirClick(object sender, RoutedEventArgs e) => SaveDefaultDirectory(null);
     private void OnBackClick(object sender, RoutedEventArgs e)
     {
         if (_stepIndex > 0)
@@ -895,10 +795,6 @@ public partial class OnboardingWindow : Window
         if (_stepIndex == 0)
         {
             PersistStep1Choices();
-        }
-        else if (_stepIndex == 1 && !TryCommitQuickLaunchDefaultDir(focusOnError: true))
-        {
-            return;
         }
 
         if (_stepIndex < 2)
@@ -935,7 +831,7 @@ public partial class OnboardingWindow : Window
     {
         if (e.Key == Key.Escape)
         {
-            if (_isRecordingHotkey || QuickLaunchDefaultDirBox.IsKeyboardFocusWithin)
+            if (_isRecordingHotkey)
             {
                 return;
             }

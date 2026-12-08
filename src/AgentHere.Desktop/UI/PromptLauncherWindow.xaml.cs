@@ -31,6 +31,7 @@ public partial class PromptLauncherWindow : Window
     private readonly Action<string, string?> _onModelChanged;
     private readonly Action<string, string?> _onLaunchModeChanged;
     private readonly Action<string>? _onWorkingDirectoryChanged;
+    private readonly Action<Func<AppSettings, AppSettings>>? _onDirectorySettingsChanged;
     private readonly Action _onOpenSettings;
     private readonly Action _onOpenHistory;
     private readonly Action _onExitApp;
@@ -70,7 +71,8 @@ public partial class PromptLauncherWindow : Window
         Action onOpenHistory,
         Action onExitApp,
         Func<TargetProfile, InvocationPayload, bool, IProgress<InlinePrintSnapshot>, InlineRunControl, Task<InlinePrintResult>>? onRunInline = null,
-        ClipboardImageMonitor? clipboardImageMonitor = null)
+        ClipboardImageMonitor? clipboardImageMonitor = null,
+        Action<Func<AppSettings, AppSettings>>? onDirectorySettingsChanged = null)
     {
         _themeManager = themeManager;
         _languageManager = languageManager;
@@ -85,14 +87,13 @@ public partial class PromptLauncherWindow : Window
         _onExitApp = onExitApp;
         _onRunInline = onRunInline;
         _clipboardImageMonitor = clipboardImageMonitor;
+        _onDirectorySettingsChanged = onDirectorySettingsChanged;
 
         InitializeComponent();
         Icon = AppIconFactory.CreateWpfIcon(32);
 
         HeaderBar.RegisterPopups(_popupCoordinator);
-        HeaderBar.BeforeFolderDropdownOpen += OnBeforeFolderDropdownOpen;
-        HeaderBar.FolderSelected += SwitchWorkingDirectory;
-        HeaderBar.BrowseFolderRequested += OnBrowseFolderRequested;
+        InitializeFolderSwitcher();
         HeaderBar.OpenSettingsRequested += OnOpenSettingsRequested;
         HeaderBar.OpenHistoryRequested += OnOpenHistoryRequested;
         HeaderBar.BeforeRecentPromptsOpen += RebuildRecentPrompts;
@@ -324,11 +325,13 @@ public partial class PromptLauncherWindow : Window
         var resolvedDir = WorkingDirectoryResolver.Resolve(
             capturedDirectory: context.CapturedDirectory,
             configuredDefaultDirectory: context.ConfiguredDefaultDirectory,
-            userProfileDirectory: Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
+            scratchDirectory: ScratchWorkspace.DirectoryPath,
             requiresWorkingDirectory: requiresWorkingDir);
 
         _isUnboundWorkspace = resolvedDir.IsUnbound;
-        var initialCwd = resolvedDir.Directory ?? Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+        var initialCwd = resolvedDir.Source == WorkingDirectorySource.Scratch
+            ? ScratchWorkspace.EnsureCreated()
+            : resolvedDir.Directory ?? Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
         var capturedFiles = resolvedDir.Source == WorkingDirectorySource.Captured ? context.CapturedFiles : null;
 
         if (capturedFiles is not null)

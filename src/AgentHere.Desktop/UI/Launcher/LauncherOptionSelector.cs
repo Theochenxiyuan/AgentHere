@@ -32,6 +32,8 @@ internal sealed class LauncherOptionSelector<TOption>
     {
         _triggerButton = triggerButton;
         _popupHandle = popupHandle;
+        // Repeated clicks on a dropdown trigger alternate open and close, so the global repeat guard must not drop them.
+        ClickGuard.SetAllowRapidClicks(triggerButton, true);
         _hideWhenUnavailable = hideWhenUnavailable;
         _getOptionId = getOptionId;
         _isOptionSelected = isOptionSelected;
@@ -107,8 +109,6 @@ internal sealed class LauncherOptionSelector<TOption>
     }
 
     public void HandleTriggerClick() => _popupHandle.Toggle();
-
-    public void HandlePopupClosed() => _popupHandle.NotifyClosed();
 
     public void HandleOptionClick(object sender)
     {

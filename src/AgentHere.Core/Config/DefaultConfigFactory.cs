@@ -140,7 +140,7 @@ public static class DefaultConfigFactory
                         Id = "exec",
                         Label = "Exec",
                         Description = zh ? "单次非交互执行 (codex exec)" : "One-shot run (codex exec)",
-                        PrefixArgs = ["exec"],
+                        PrefixArgs = ["exec", "--skip-git-repo-check"],
                         SupportsOpenAgent = false,
                         HoldOnExit = true,
                     },

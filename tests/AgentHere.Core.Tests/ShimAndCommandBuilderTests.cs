@@ -428,7 +428,7 @@ public sealed class ShimAndCommandBuilderTests
         var codexExec = builder.Build(
             presets.Single(t => t.Id == "codex"),
             new InvocationPayload(@"D:\Work\demo", [], "explain", "codex", CliLaunchModeId: "exec"));
-        Assert.Equal(["exec", "--", "explain"], codexExec.Arguments);
+        Assert.Equal(["exec", "--skip-git-repo-check", "--", "explain"], codexExec.Arguments);
         Assert.True(codexExec.HoldOnExit);
 
         var claudePrint = builder.Build(
@@ -676,7 +676,7 @@ public sealed class ShimAndCommandBuilderTests
         var codexExec = builder.Build(
             codex,
             new InvocationPayload(@"D:\Work\demo", [], "review diff", "codex", LaunchMode.SendTask, ModelId: "gpt-6.1-sol", CliLaunchModeId: "exec"));
-        Assert.Equal(["exec", "--model", "gpt-6.1-sol", "--", "review diff"], codexExec.Arguments);
+        Assert.Equal(["exec", "--skip-git-repo-check", "--model", "gpt-6.1-sol", "--", "review diff"], codexExec.Arguments);
 
         var codexOpenOnly = builder.Build(
             codex,

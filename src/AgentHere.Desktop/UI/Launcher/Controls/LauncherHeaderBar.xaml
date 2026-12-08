@@ -132,10 +132,9 @@
                StaysOpen="False"
                AllowsTransparency="True"
                PopupAnimation="Fade"
+               Opened="OnFolderDropdownOpened"
                Closed="OnFolderDropdownClosed">
             <Border Margin="8"
-                    MinWidth="280"
-                    MaxWidth="440"
                     Background="{DynamicResource BgPopup}"
                     BorderBrush="{DynamicResource BorderOuter}"
                     BorderThickness="1"
@@ -148,105 +147,7 @@
                                       Opacity="0.44"
                                       Color="#000000" />
                 </Border.Effect>
-                <StackPanel>
-                    <Button Style="{StaticResource PopupMenuItemButtonStyle}"
-                            Click="OnBrowseFolderMenuClick">
-                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                            <Path Data="M1.5,3.5 C1.5,2.67 2.17,2 3,2 L6.1,2 L7.5,3.6 L13,3.6 C13.83,3.6 14.5,4.27 14.5,5.1 L14.5,11.5 C14.5,12.33 13.83,13 13,13 L3,13 C2.17,13 1.5,12.33 1.5,11.5 Z"
-                                  Stroke="{DynamicResource TextSecondary}"
-                                  StrokeThickness="1.2"
-                                  StrokeLineJoin="Round"
-                                  Width="12.5"
-                                  Height="12.5"
-                                  Stretch="Uniform"
-                                  VerticalAlignment="Center"
-                                  Margin="0,0,8,0" />
-                            <TextBlock Text="{DynamicResource Str_Launcher_ChooseFolder}"
-                                       VerticalAlignment="Center" />
-                        </StackPanel>
-                    </Button>
-
-                    <Border x:Name="FolderDropdownDivider"
-                            Height="1"
-                            Background="{DynamicResource DividerBrush}"
-                            Margin="6,4"
-                            Visibility="Collapsed" />
-
-                    <ScrollViewer MaxHeight="220"
-                                  VerticalScrollBarVisibility="Auto"
-                                  HorizontalScrollBarVisibility="Disabled">
-                        <ItemsControl x:Name="FolderDropdownItems">
-                            <ItemsControl.ItemTemplate>
-                                <DataTemplate>
-                                    <Button Style="{StaticResource PopupMenuItemButtonStyle}"
-                                            Tag="{Binding FullPath}"
-                                            ToolTip="{Binding FullPath}"
-                                            Click="OnFolderOptionClick">
-                                        <Grid>
-                                            <Grid.ColumnDefinitions>
-                                                <ColumnDefinition Width="*" />
-                                                <ColumnDefinition Width="Auto" />
-                                            </Grid.ColumnDefinitions>
-                                            <StackPanel Grid.Column="0" VerticalAlignment="Center">
-                                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                                    <TextBlock Text="{Binding DisplayName}"
-                                                               MaxWidth="260"
-                                                               TextTrimming="CharacterEllipsis"
-                                                               VerticalAlignment="Center">
-                                                        <TextBlock.Style>
-                                                            <Style TargetType="TextBlock">
-                                                                <Setter Property="Foreground" Value="{DynamicResource TextSecondary}" />
-                                                                <Setter Property="FontWeight" Value="Normal" />
-                                                                <Style.Triggers>
-                                                                    <DataTrigger Binding="{Binding IsSelected}" Value="True">
-                                                                        <Setter Property="Foreground" Value="{DynamicResource TextPrimary}" />
-                                                                        <Setter Property="FontWeight" Value="SemiBold" />
-                                                                    </DataTrigger>
-                                                                </Style.Triggers>
-                                                            </Style>
-                                                        </TextBlock.Style>
-                                                    </TextBlock>
-                                                    <Border Background="{DynamicResource BgCodeBadge}"
-                                                            BorderBrush="{DynamicResource BorderSubtle}"
-                                                            BorderThickness="1"
-                                                            CornerRadius="4"
-                                                            Padding="4,0.5"
-                                                            Margin="6,0,0,0"
-                                                            Visibility="{Binding DefaultBadgeVisibility}">
-                                                        <TextBlock Text="{DynamicResource Str_Launcher_DefaultDirectoryBadge}"
-                                                                   Foreground="{DynamicResource TextCode}"
-                                                                   FontSize="10"
-                                                                   FontWeight="Medium" />
-                                                    </Border>
-                                                </StackPanel>
-                                                <TextBlock Text="{Binding FullPath}"
-                                                           Foreground="{DynamicResource TextMuted}"
-                                                           FontFamily="Cascadia Mono, Consolas, Microsoft YaHei UI"
-                                                           FontSize="10.5"
-                                                           MaxWidth="340"
-                                                           TextTrimming="CharacterEllipsis"
-                                                           Margin="0,1,0,0" />
-                                            </StackPanel>
-                                            <Path Grid.Column="1"
-                                                  Data="M1.5,5.5 L4.5,8.5 L10.5,2"
-                                                  Stroke="{DynamicResource TextPrimary}"
-                                                  StrokeThickness="1.5"
-                                                  StrokeStartLineCap="Round"
-                                                  StrokeEndLineCap="Round"
-                                                  StrokeLineJoin="Round"
-                                                  Width="10"
-                                                  Height="10"
-                                                  Stretch="Uniform"
-                                                  Visibility="{Binding CheckVisibility}"
-                                                  Margin="12,0,2,0"
-                                                  VerticalAlignment="Center" />
-                                        </Grid>
-                                    </Button>
-                                </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                        </ItemsControl>
-                    </ScrollViewer>
-                </StackPanel>
+                <local:FolderSwitcherPanel x:Name="FolderSwitcher" />
             </Border>
         </Popup>
 
@@ -281,8 +182,7 @@
                Placement="Custom"
                StaysOpen="False"
                AllowsTransparency="True"
-               PopupAnimation="Fade"
-               Closed="OnSettingsDropdownClosed">
+               PopupAnimation="Fade">
             <Border Margin="8"
                     MinWidth="150"
                     Background="{DynamicResource BgPopup}"

@@ -15,7 +15,6 @@ public partial class ActivationPage : System.Windows.Controls.UserControl
     private string _committedGlobalHotkeyGesture = AppSettings.DefaultGlobalHotkeyGesture;
     private string _draftGlobalHotkeyGesture = AppSettings.DefaultGlobalHotkeyGesture;
     private bool _isRecordingGlobalHotkey;
-    private string? _committedQuickLaunchDefaultDir;
     private string _selectedContextMenuPlacementMode = LauncherPlacementModes.DefaultContextMenu;
     private string _selectedQuickLaunchPlacementMode = LauncherPlacementModes.DefaultQuickLaunch;
     private bool _suppressFormEvents;
@@ -41,7 +40,6 @@ public partial class ActivationPage : System.Windows.Controls.UserControl
             _selectedQuickLaunchDefaultTargetId = AppSettings.NormalizeOptionalId(snapshot.Settings.QuickLaunchDefaultTargetId);
             _committedGlobalHotkeyGesture = GlobalHotkeySpec.NormalizeGesture(snapshot.Settings.GlobalHotkeyGesture);
             _draftGlobalHotkeyGesture = _committedGlobalHotkeyGesture;
-            _committedQuickLaunchDefaultDir = AppSettings.NormalizeOptionalDirectory(snapshot.Settings.QuickLaunchDefaultDirectory);
             _selectedContextMenuPlacementMode = snapshot.Settings.ResolvePlacementMode(LauncherEntryKind.ExplorerContextMenu);
             _selectedQuickLaunchPlacementMode = snapshot.Settings.ResolvePlacementMode(LauncherEntryKind.QuickLaunch);
 
@@ -53,7 +51,6 @@ public partial class ActivationPage : System.Windows.Controls.UserControl
             CaptureSelectionOnHotkeyToggle.IsChecked = snapshot.Settings.CaptureSelectionOnHotkey;
             AllowClipboardFallbackToggle.IsChecked = snapshot.Settings.AllowClipboardFallbackOnHotkey;
             CaptureFileSelectionOnHotkeyToggle.IsChecked = snapshot.Settings.CaptureFileSelectionOnHotkey;
-            QuickLaunchDefaultDirBox.Text = _committedQuickLaunchDefaultDir ?? string.Empty;
             HideOnDeactivateToggle.IsChecked = snapshot.Settings.HideOnDeactivate;
 
             RefreshEntryDefaultAgentComboBoxes();
@@ -64,7 +61,6 @@ public partial class ActivationPage : System.Windows.Controls.UserControl
         }
 
         UpdateGlobalHotkeyControls();
-        UpdateQuickLaunchDefaultDirControls();
     }
 
     internal AppSettings ApplyToSettings(AppSettings settings) => settings with
@@ -73,7 +69,6 @@ public partial class ActivationPage : System.Windows.Controls.UserControl
         QuickLaunchDefaultTargetId = AppSettings.NormalizeOptionalId(_selectedQuickLaunchDefaultTargetId),
         GlobalHotkeyEnabled = GlobalHotkeyEnabledToggle.IsChecked == true,
         GlobalHotkeyGesture = GlobalHotkeySpec.NormalizeGesture(_committedGlobalHotkeyGesture),
-        QuickLaunchDefaultDirectory = AppSettings.NormalizeOptionalDirectory(_committedQuickLaunchDefaultDir),
         CaptureSelectionOnHotkey = CaptureSelectionOnHotkeyToggle.IsChecked == true,
         AllowClipboardFallbackOnHotkey = AllowClipboardFallbackToggle.IsChecked == true,
         CaptureFileSelectionOnHotkey = CaptureFileSelectionOnHotkeyToggle.IsChecked == true,
@@ -105,11 +100,6 @@ public partial class ActivationPage : System.Windows.Controls.UserControl
         if (SaveGlobalHotkeyButton.IsEnabled)
         {
             OnSaveGlobalHotkeyClick(this, new RoutedEventArgs());
-        }
-
-        if (SaveQuickLaunchDefaultDirButton.IsEnabled)
-        {
-            OnSaveQuickLaunchDefaultDirClick(this, new RoutedEventArgs());
         }
     }
 
@@ -336,96 +326,6 @@ public partial class ActivationPage : System.Windows.Controls.UserControl
         ClipboardFallbackRow.Opacity = captureEnabled ? 1.0 : 0.52;
 
         RefreshGlobalHotkeyStatusBadge();
-    }
-
-    private void OnQuickLaunchDefaultDirDraftChanged(object sender, TextChangedEventArgs e)
-    {
-        if (_suppressFormEvents)
-        {
-            return;
-        }
-
-        UpdateQuickLaunchDefaultDirControls();
-    }
-
-    private void OnBrowseQuickLaunchDefaultDirClick(object sender, RoutedEventArgs e)
-    {
-        if (_host is null)
-        {
-            return;
-        }
-
-        var initialDir = QuickLaunchDefaultDirBox.Text.Trim();
-        if (!System.IO.Directory.Exists(initialDir))
-        {
-            initialDir = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
-        }
-
-        var selected = _host.BrowseForFolder(
-            Loc.Get("Str_Settings_General_QuickLaunchDir_BrowseTitle"),
-            initialDir);
-        if (!string.IsNullOrWhiteSpace(selected))
-        {
-            QuickLaunchDefaultDirBox.Text = selected;
-            UpdateQuickLaunchDefaultDirControls();
-        }
-    }
-
-    private void OnDiscardQuickLaunchDefaultDirClick(object sender, RoutedEventArgs e)
-    {
-        _suppressFormEvents = true;
-        try
-        {
-            QuickLaunchDefaultDirBox.Text = _committedQuickLaunchDefaultDir ?? string.Empty;
-        }
-        finally
-        {
-            _suppressFormEvents = false;
-        }
-
-        UpdateQuickLaunchDefaultDirControls();
-        _host?.ShowStatus(Loc.Get("Str_Settings_Status_QuickLaunchDirDiscarded"), isError: false);
-    }
-
-    private void OnSaveQuickLaunchDefaultDirClick(object sender, RoutedEventArgs e)
-    {
-        if (_host is null)
-        {
-            return;
-        }
-
-        var normalized = AppSettings.NormalizeOptionalDirectory(QuickLaunchDefaultDirBox.Text);
-        if (normalized is not null && !System.IO.Directory.Exists(normalized))
-        {
-            _host.ShowStatus(Loc.Get("Str_Settings_General_QuickLaunchDir_NotFound"), isError: true);
-            return;
-        }
-
-        _committedQuickLaunchDefaultDir = normalized;
-        _suppressFormEvents = true;
-        try
-        {
-            QuickLaunchDefaultDirBox.Text = _committedQuickLaunchDefaultDir ?? string.Empty;
-        }
-        finally
-        {
-            _suppressFormEvents = false;
-        }
-
-        UpdateQuickLaunchDefaultDirControls();
-        _ = _host.PersistSettings(Loc.Get("Str_Settings_Status_QuickLaunchDirSaved"));
-    }
-
-    private void UpdateQuickLaunchDefaultDirControls()
-    {
-        var draftNormalized = AppSettings.NormalizeOptionalDirectory(QuickLaunchDefaultDirBox.Text);
-        QuickLaunchDefaultDirPlaceholder.Visibility = string.IsNullOrEmpty(QuickLaunchDefaultDirBox.Text)
-            ? Visibility.Visible
-            : Visibility.Collapsed;
-
-        var isDirty = !string.Equals(draftNormalized, _committedQuickLaunchDefaultDir, StringComparison.OrdinalIgnoreCase);
-        DiscardQuickLaunchDefaultDirButton.IsEnabled = isDirty;
-        SaveQuickLaunchDefaultDirButton.IsEnabled = isDirty;
     }
 
     private void OnEntryDefaultAgentSelectionChanged(object sender, SelectionChangedEventArgs e)

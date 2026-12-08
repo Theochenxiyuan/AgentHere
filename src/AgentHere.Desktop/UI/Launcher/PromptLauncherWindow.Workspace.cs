@@ -7,9 +7,28 @@ namespace AgentHere.Desktop.UI;
 
 public partial class PromptLauncherWindow
 {
+    private IReadOnlyList<string> _folderSwitcherRecents = [];
+
+    private void InitializeFolderSwitcher()
+    {
+        HeaderBar.FolderListProvider = BuildFolderSwitcherList;
+        HeaderBar.BeforeFolderDropdownOpen += OnBeforeFolderDropdownOpen;
+        HeaderBar.FolderSelected += SwitchWorkingDirectory;
+        HeaderBar.BrowseFolderRequested += OnBrowseFolderRequested;
+        HeaderBar.FavoriteToggleRequested += path =>
+            UpdateDirectorySettings(settings => FavoriteDirectoryList.Toggle(settings, path, ScratchWorkspace.DirectoryPath));
+        HeaderBar.DefaultFolderRequested += path =>
+            UpdateDirectorySettings(settings => FavoriteDirectoryList.SetDefault(settings, path, ScratchWorkspace.DirectoryPath));
+        HeaderBar.RevealFolderRequested += OnRevealFolderRequested;
+        HeaderBar.RemoveRecentFolderRequested += OnRemoveRecentFolderRequested;
+    }
+
     private void UpdateFolderHeaderDisplay()
     {
-        HeaderBar.UpdateFolderHeaderDisplay(_workingDirectory, _isUnboundWorkspace);
+        HeaderBar.UpdateFolderHeaderDisplay(
+            _workingDirectory,
+            _isUnboundWorkspace,
+            ScratchWorkspace.IsScratch(_workingDirectory));
     }
 
     private void SyncWorkspaceBindingForCurrentTarget()
@@ -27,11 +46,15 @@ public partial class PromptLauncherWindow
         var resolved = WorkingDirectoryResolver.Resolve(
             capturedDirectory: null,
             configuredDefaultDirectory: _settings.QuickLaunchDefaultDirectory,
-            userProfileDirectory: Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
+            scratchDirectory: ScratchWorkspace.DirectoryPath,
             requiresWorkingDirectory: requiresWorkingDir);
 
         _isUnboundWorkspace = resolved.IsUnbound;
-        if (!string.IsNullOrWhiteSpace(resolved.Directory))
+        if (resolved.Source == WorkingDirectorySource.Scratch)
+        {
+            _workingDirectory = ScratchWorkspace.EnsureCreated();
+        }
+        else if (!string.IsNullOrWhiteSpace(resolved.Directory))
         {
             _workingDirectory = resolved.Directory;
         }
@@ -42,7 +65,13 @@ public partial class PromptLauncherWindow
 
     private void SwitchWorkingDirectory(string newDirectory)
     {
-        if (string.IsNullOrWhiteSpace(newDirectory) || !Directory.Exists(newDirectory))
+        if (string.IsNullOrWhiteSpace(newDirectory))
+        {
+            return;
+        }
+
+        newDirectory = ScratchWorkspace.EnsureCreatedIfScratch(newDirectory);
+        if (!Directory.Exists(newDirectory))
         {
             return;
         }
@@ -69,12 +98,45 @@ public partial class PromptLauncherWindow
 
     private void OnBeforeFolderDropdownOpen()
     {
-        var recentList = RecentDirectoryStore.LoadExisting();
-        HeaderBar.RebuildFolderOptions(
-            _settings.QuickLaunchDefaultDirectory,
-            _workingDirectory,
-            _isUnboundWorkspace,
-            recentList);
+        _folderSwitcherRecents = RecentDirectoryStore.LoadExisting();
+    }
+
+    private FolderSwitcherList BuildFolderSwitcherList(string? filter) =>
+        FolderSwitcherListBuilder.Build(new FolderSwitcherInput(
+            ScratchDirectory: ScratchWorkspace.DirectoryPath,
+            ScratchDisplayName: Loc.Get("Str_Launcher_ScratchName"),
+            Favorites: _settings.FavoriteDirectories,
+            DefaultDirectory: _settings.QuickLaunchDefaultDirectory,
+            RecentDirectories: _folderSwitcherRecents,
+            CurrentDirectory: _workingDirectory,
+            IsUnbound: _isUnboundWorkspace,
+            Filter: filter));
+
+    private void UpdateDirectorySettings(Func<AppSettings, AppSettings> update)
+    {
+        if (_onDirectorySettingsChanged is null)
+        {
+            _settings = update(_settings);
+        }
+        else
+        {
+            // Raises RuntimeSettingsChanged synchronously, which refreshes _settings before the list is rebuilt.
+            _onDirectorySettingsChanged(update);
+        }
+
+        HeaderBar.RefreshFolderList();
+    }
+
+    private void OnRemoveRecentFolderRequested(string path)
+    {
+        RecentDirectoryStore.Remove(path);
+        _folderSwitcherRecents = RecentDirectoryStore.LoadExisting();
+        HeaderBar.RefreshFolderList();
+    }
+
+    private void OnRevealFolderRequested(string path)
+    {
+        LocalPathOpener.Open(ScratchWorkspace.EnsureCreatedIfScratch(path));
     }
 
     private void OnBrowseFolderRequested()

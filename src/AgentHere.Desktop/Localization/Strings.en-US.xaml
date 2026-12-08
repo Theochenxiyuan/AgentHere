@@ -17,6 +17,16 @@
     <sys:String x:Key="Str_Launcher_ChooseFolder">Choose folder…</sys:String>
     <sys:String x:Key="Str_Launcher_ChooseFolderTitle">Select working directory</sys:String>
     <sys:String x:Key="Str_Launcher_DefaultDirectoryBadge">Default</sys:String>
+    <sys:String x:Key="Str_Launcher_ScratchName">Scratch</sys:String>
+    <sys:String x:Key="Str_Launcher_FolderGroup_Favorites">Favorites</sys:String>
+    <sys:String x:Key="Str_Launcher_FolderGroup_Recent">Recent</sys:String>
+    <sys:String x:Key="Str_Launcher_FolderFilterPlaceholder">Filter folders</sys:String>
+    <sys:String x:Key="Str_Launcher_FolderFilterEmpty">No matching folders</sys:String>
+    <sys:String x:Key="Str_Launcher_FolderMenu_SetDefault">Set as default</sys:String>
+    <sys:String x:Key="Str_Launcher_FolderMenu_AddFavorite">Add to favorites</sys:String>
+    <sys:String x:Key="Str_Launcher_FolderMenu_RemoveFavorite">Remove from favorites</sys:String>
+    <sys:String x:Key="Str_Launcher_FolderMenu_Reveal">Open in File Explorer</sys:String>
+    <sys:String x:Key="Str_Launcher_FolderMenu_RemoveRecent">Remove from recent</sys:String>
     <sys:String x:Key="Str_Launcher_SelectedTextCapsuleLabel">Selected text · {0} lines / {1} chars</sys:String>
     <sys:String x:Key="Str_Launcher_SelectedTextTruncated">Selected text was truncated to the first {0} characters.</sys:String>
     <sys:String x:Key="Str_Launcher_MoreOptionsToolTip">More options</sys:String>
@@ -87,6 +97,7 @@
     <sys:String x:Key="Str_Settings_Nav_Agents">Agents</sys:String>
     <sys:String x:Key="Str_Settings_Nav_Templates">Templates (/)</sys:String>
     <sys:String x:Key="Str_Settings_Nav_Launcher">Activation</sys:String>
+    <sys:String x:Key="Str_Settings_Nav_Folders">Folders</sys:String>
     <sys:String x:Key="Str_Settings_Nav_InputPrompt">Input &amp; Prompt</sys:String>
     <sys:String x:Key="Str_Settings_Nav_Terminal">Terminal</sys:String>
     <sys:String x:Key="Str_Settings_Nav_Appearance">Appearance</sys:String>
@@ -363,11 +374,26 @@
     <sys:String x:Key="Str_Settings_General_ClipboardFallback_Desc">Temporarily reads selection via clipboard in regular apps and restores it; always skipped in terminals.</sys:String>
     <sys:String x:Key="Str_Settings_General_CaptureFileSelection_Title">Attach selected files on hotkey</sys:String>
     <sys:String x:Key="Str_Settings_General_CaptureFileSelection_Desc">When opened from File Explorer or the desktop, adds the files selected in the file list as context.</sys:String>
-    <sys:String x:Key="Str_Settings_General_QuickLaunchDir_Title">Quick launch default folder</sys:String>
-    <sys:String x:Key="Str_Settings_General_QuickLaunchDir_Desc">Used when invoked outside File Explorer; leave blank to use your home folder.</sys:String>
-    <sys:String x:Key="Str_Settings_General_QuickLaunchDir_Placeholder">Leave blank to use home folder</sys:String>
-    <sys:String x:Key="Str_Settings_General_QuickLaunchDir_BrowseTitle">Select default quick launch folder</sys:String>
-    <sys:String x:Key="Str_Settings_General_QuickLaunchDir_NotFound">The specified folder was not found. Please check and try again.</sys:String>
+    <sys:String x:Key="Str_Settings_Folders_Title">Folders</sys:String>
+    <sys:String x:Key="Str_Settings_Folders_Favorites_Title">Favorite folders</sys:String>
+    <sys:String x:Key="Str_Settings_Folders_Favorites_Desc">Pinned to the top of the launcher's folder list. Quick launch uses the default folder when it isn't opened from File Explorer.</sys:String>
+    <sys:String x:Key="Str_Settings_Folders_SetDefault">Set as default</sys:String>
+    <sys:String x:Key="Str_Settings_Folders_Open">Open</sys:String>
+    <sys:String x:Key="Str_Settings_Folders_MoveUpToolTip">Move up</sys:String>
+    <sys:String x:Key="Str_Settings_Folders_MoveDownToolTip">Move down</sys:String>
+    <sys:String x:Key="Str_Settings_Folders_RemoveToolTip">Remove from favorites</sys:String>
+    <sys:String x:Key="Str_Settings_Folders_Missing">Not found</sys:String>
+    <sys:String x:Key="Str_Settings_Folders_Add">Add folder…</sys:String>
+    <sys:String x:Key="Str_Settings_Folders_AddTitle">Choose a folder to add</sys:String>
+    <sys:String x:Key="Str_Settings_Folders_Status_AlreadyAdded">This folder is already in the list</sys:String>
+    <sys:String x:Key="Str_Settings_Folders_Recent_Title">Recent folders</sys:String>
+    <sys:String x:Key="Str_Settings_Folders_Recent_Desc">The launcher remembers folders you used recently so you can switch back quickly.</sys:String>
+    <sys:String x:Key="Str_Settings_Folders_Recent_Clear">Clear recent folders</sys:String>
+    <sys:String x:Key="Str_Settings_Folders_Recent_ConfirmTitle">Clear recent folders?</sys:String>
+    <sys:String x:Key="Str_Settings_Folders_Recent_ConfirmMessage">Favorite folders are not affected.</sys:String>
+    <sys:String x:Key="Str_Settings_Folders_Recent_ConfirmAction">Clear</sys:String>
+    <sys:String x:Key="Str_Settings_Folders_Status_RecentCleared">✓ Recent folders cleared</sys:String>
+    <sys:String x:Key="Str_Settings_Folders_Status_ClearFailed">Couldn't clear recent folders. Try again later.</sys:String>
     <sys:String x:Key="Str_Settings_General_ExplorerDefaultAgent_Title">Context menu default Agent</sys:String>
     <sys:String x:Key="Str_Settings_General_ExplorerDefaultAgent_Desc">Default Agent selected when launched from the File Explorer context menu.</sys:String>
     <sys:String x:Key="Str_Settings_General_QuickLaunchDefaultAgent_Title">Quick launch default Agent</sys:String>
@@ -379,8 +405,6 @@
     <sys:String x:Key="Str_Settings_Status_HotkeyDisabled">✓ Global shortcut disabled</sys:String>
     <sys:String x:Key="Str_Settings_Status_HotkeyConflict">Shortcut {0} is already used by another app. Please choose another.</sys:String>
     <sys:String x:Key="Str_Settings_Status_HotkeyFailed">Unable to register shortcut {0}. Please choose another.</sys:String>
-    <sys:String x:Key="Str_Settings_Status_QuickLaunchDirSaved">✓ Saved quick launch default folder</sys:String>
-    <sys:String x:Key="Str_Settings_Status_QuickLaunchDirDiscarded">Discarded default folder edits</sys:String>
     <sys:String x:Key="Str_Settings_Status_DefaultPromptSaved">✓ Saved default instructions</sys:String>
     <sys:String x:Key="Str_Settings_Status_DefaultPromptDiscarded">Discarded default instruction edits</sys:String>
     <sys:String x:Key="Str_Settings_General_ExplorerIntegration_Title">Context menu integration</sys:String>
@@ -738,7 +762,11 @@
     <sys:String x:Key="Str_Onboarding_Step2_HotkeyFeedback_Failed">Could not register {0}. Click the field above to record another shortcut.</sys:String>
     <sys:String x:Key="Str_Onboarding_Step2_HotkeyResetDefault">Reset Default</sys:String>
     <sys:String x:Key="Str_Onboarding_Step2_HotkeySavedDisabled">Shortcut set to {0}. Turn on the switch above to activate it.</sys:String>
-    <sys:String x:Key="Str_Onboarding_Step2_DefaultDirPlaceholder">Default: {0}</sys:String>
+    <sys:String x:Key="Str_Onboarding_Step2_DefaultDirTitle">Default folder</sys:String>
+    <sys:String x:Key="Str_Onboarding_Step2_DefaultDirDesc">Used when the launcher isn't opened from File Explorer. Scratch is a folder AgentHere keeps for quick questions.</sys:String>
+    <sys:String x:Key="Str_Onboarding_Step2_DefaultDirChoose">Choose folder…</sys:String>
+    <sys:String x:Key="Str_Onboarding_Step2_DefaultDirUseScratch">Use Scratch</sys:String>
+    <sys:String x:Key="Str_Onboarding_Step2_DefaultDirBrowseTitle">Choose default folder</sys:String>
     <sys:String x:Key="Str_Onboarding_Step2_TemplatesTitle">Prompt Templates</sys:String>
     <sys:String x:Key="Str_Onboarding_Step2_TemplatesDesc">Type / in the prompt box to insert a reusable template.</sys:String>
     <sys:String x:Key="Str_Onboarding_Step3_Title">You're Ready</sys:String>
@@ -751,7 +779,6 @@
     <sys:String x:Key="Str_Onboarding_Step3_Summary_TerminalNotUsed">Not used (no CLI enabled)</sys:String>
     <sys:String x:Key="Str_Onboarding_Step3_Summary_Hotkey">Global Hotkey</sys:String>
     <sys:String x:Key="Str_Onboarding_Step3_Summary_DefaultDir">Default Folder</sys:String>
-    <sys:String x:Key="Str_Onboarding_Step3_Summary_UserHome">Home folder ({0})</sys:String>
     <sys:String x:Key="Str_Onboarding_Step3_Summary_NoAgent">None selected</sys:String>
 
     <!-- Inline One-shot Output -->

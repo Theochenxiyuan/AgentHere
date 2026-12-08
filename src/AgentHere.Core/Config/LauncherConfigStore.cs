@@ -322,14 +322,13 @@ public sealed class LauncherConfigStore
                 return DefaultConfigFactory.CreateDefaultSettings();
             }
 
-            return parsed with
+            var normalized = parsed with
             {
                 LastTargetId = AppSettings.NormalizeOptionalId(parsed.LastTargetId),
                 LastQuickLaunchTargetId = AppSettings.NormalizeOptionalId(parsed.LastQuickLaunchTargetId),
                 ExplorerDefaultTargetId = AppSettings.NormalizeOptionalId(parsed.ExplorerDefaultTargetId),
                 QuickLaunchDefaultTargetId = AppSettings.NormalizeOptionalId(parsed.QuickLaunchDefaultTargetId),
                 GlobalHotkeyGesture = GlobalHotkeySpec.NormalizeGesture(parsed.GlobalHotkeyGesture),
-                QuickLaunchDefaultDirectory = AppSettings.NormalizeOptionalDirectory(parsed.QuickLaunchDefaultDirectory),
                 DefaultPromptInstructions = AppSettings.NormalizeDefaultPromptInstructions(parsed.DefaultPromptInstructions),
                 ClipboardImageAutoAttachSeconds = ClipboardImageAutoAttachWindows.Normalize(parsed.ClipboardImageAutoAttachSeconds),
                 PromptHistoryRetention = PromptHistoryRetentionModes.Normalize(
@@ -357,6 +356,7 @@ public sealed class LauncherConfigStore
                     ? new Dictionary<string, PresetTargetConfig>(parsed.Presets, StringComparer.OrdinalIgnoreCase)
                     : new Dictionary<string, PresetTargetConfig>(StringComparer.OrdinalIgnoreCase),
             };
+            return FavoriteDirectoryList.Normalize(normalized, ScratchDirectory.GetDefaultPath());
         }
         catch (Exception exception) when (exception is IOException or JsonException or UnauthorizedAccessException)
         {

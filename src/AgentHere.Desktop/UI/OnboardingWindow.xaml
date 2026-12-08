@@ -499,7 +499,7 @@
                     </StackPanel>
                 </Border>
 
-                <!-- Quick Launch Default Directory Card -->
+                <!-- Default Folder Card -->
                 <Border Background="{DynamicResource BgElevated}"
                         BorderBrush="{DynamicResource BorderSubtle}"
                         BorderThickness="1"
@@ -507,11 +507,11 @@
                         Padding="15,13"
                         Margin="0,0,0,10">
                     <StackPanel>
-                        <TextBlock Text="{DynamicResource Str_Settings_General_QuickLaunchDir_Title}"
+                        <TextBlock Text="{DynamicResource Str_Onboarding_Step2_DefaultDirTitle}"
                                    FontSize="13"
                                    FontWeight="Medium"
                                    Foreground="{DynamicResource TextPrimary}" />
-                        <TextBlock Text="{DynamicResource Str_Settings_General_QuickLaunchDir_Desc}"
+                        <TextBlock Text="{DynamicResource Str_Onboarding_Step2_DefaultDirDesc}"
                                    FontSize="12"
                                    Foreground="{DynamicResource TextSecondary}"
                                    TextWrapping="Wrap"
@@ -525,50 +525,48 @@
                                 <ColumnDefinition Width="6" />
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
-                            <Grid Grid.Column="0">
-                                <TextBox x:Name="QuickLaunchDefaultDirBox"
-                                         Style="{StaticResource InputTextBoxStyle}"
-                                         FontFamily="Cascadia Mono, Consolas, Microsoft YaHei UI"
-                                         TextChanged="OnQuickLaunchDefaultDirTextChanged"
-                                         LostKeyboardFocus="OnQuickLaunchDefaultDirLostFocus"
-                                         PreviewKeyDown="OnQuickLaunchDefaultDirPreviewKeyDown" />
-                                <TextBlock x:Name="QuickLaunchDefaultDirPlaceholder"
-                                           Foreground="{DynamicResource TextMuted}"
-                                           FontSize="11.5"
-                                           Margin="10,0,10,0"
-                                           VerticalAlignment="Center"
-                                           TextTrimming="CharacterEllipsis"
-                                           IsHitTestVisible="False" />
-                            </Grid>
+                            <Border x:Name="DefaultDirDisplay"
+                                    Grid.Column="0"
+                                    Background="{DynamicResource BgInput}"
+                                    BorderBrush="{DynamicResource BorderSubtle}"
+                                    BorderThickness="1"
+                                    CornerRadius="6"
+                                    Padding="10,7">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock x:Name="DefaultDirNameText"
+                                               Grid.Column="0"
+                                               FontSize="12.5"
+                                               FontWeight="Medium"
+                                               Foreground="{DynamicResource TextPrimary}"
+                                               VerticalAlignment="Center" />
+                                    <TextBlock x:Name="DefaultDirPathText"
+                                               Grid.Column="1"
+                                               FontFamily="Cascadia Mono, Consolas, Microsoft YaHei UI"
+                                               FontSize="11"
+                                               Foreground="{DynamicResource TextMuted}"
+                                               Margin="8,1,0,0"
+                                               TextTrimming="CharacterEllipsis"
+                                               VerticalAlignment="Center" />
+                                </Grid>
+                            </Border>
                             <Button Grid.Column="2"
                                     Style="{StaticResource SecondaryButtonStyle}"
-                                    Content="{DynamicResource Str_Settings_Terminal_Browse}"
+                                    Content="{DynamicResource Str_Onboarding_Step2_DefaultDirChoose}"
                                     Padding="11,6"
-                                    Click="OnBrowseQuickLaunchDefaultDirClick" />
-                            <Button x:Name="ResetQuickLaunchDefaultDirButton"
+                                    Click="OnChooseDefaultDirClick" />
+                            <Button x:Name="UseScratchDefaultDirButton"
                                     Grid.Column="4"
                                     Style="{StaticResource SecondaryButtonStyle}"
-                                    Content="{DynamicResource Str_Onboarding_Step2_HotkeyResetDefault}"
+                                    Content="{DynamicResource Str_Onboarding_Step2_DefaultDirUseScratch}"
                                     Padding="11,6"
-                                    Click="OnResetQuickLaunchDefaultDirClick" />
+                                    Click="OnUseScratchDefaultDirClick" />
                         </Grid>
-
-                        <Border x:Name="QuickLaunchDefaultDirErrorBanner"
-                                Visibility="Collapsed"
-                                Background="{DynamicResource DangerBg}"
-                                BorderBrush="{DynamicResource DangerBorder}"
-                                BorderThickness="1"
-                                CornerRadius="6"
-                                Padding="10,7"
-                                Margin="0,8,0,0">
-                            <TextBlock x:Name="QuickLaunchDefaultDirErrorText"
-                                       FontSize="11.5"
-                                       Foreground="{DynamicResource DangerFg}"
-                                       TextWrapping="Wrap" />
-                        </Border>
                     </StackPanel>
                 </Border>
-
                 <!-- Slash Templates Card -->
                 <Border Background="{DynamicResource BgElevated}"
                         BorderBrush="{DynamicResource BorderSubtle}"

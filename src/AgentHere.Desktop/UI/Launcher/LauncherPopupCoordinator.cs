@@ -1,12 +1,22 @@
+using System.Windows;
 using System.Windows.Controls.Primitives;
+using System.Windows.Input;
 using System.Windows.Media.Effects;
+using System.Windows.Threading;
 
 namespace AgentHere.Desktop.UI.Launcher;
 
 internal sealed class LauncherPopupCoordinator
 {
-    private const long ReopenDebounceMs = 180;
     private readonly List<PopupHandle> _entries = [];
+
+    public LauncherPopupCoordinator()
+    {
+        // Watched at the input manager level because an open StaysOpen=False popup holds mouse capture
+        // and closes itself while the press is routed, before the trigger button sees it.
+        InputManager.Current.PreProcessInput += OnPreProcessInput;
+        InputManager.Current.PostProcessInput += OnPostProcessInput;
+    }
 
     public bool HasOpenPopup => _entries.Any(entry => entry.IsOpen);
 
@@ -45,11 +55,44 @@ internal sealed class LauncherPopupCoordinator
         }
     }
 
+    private void OnPreProcessInput(object sender, PreProcessInputEventArgs e)
+    {
+        if (IsLeftButtonEvent(e.StagingItem.Input, Mouse.PreviewMouseDownEvent))
+        {
+            foreach (var entry in _entries)
+            {
+                entry.PressStartedWhileOpen = entry.IsOpen;
+            }
+        }
+    }
+
+    private void OnPostProcessInput(object sender, ProcessInputEventArgs e)
+    {
+        if (IsLeftButtonEvent(e.StagingItem.Input, Mouse.MouseUpEvent))
+        {
+            // Click is raised while the release is routed; clear afterwards so later keyboard toggles behave normally.
+            _ = Dispatcher.CurrentDispatcher.BeginInvoke(DispatcherPriority.Input, () =>
+            {
+                foreach (var entry in _entries)
+                {
+                    entry.PressStartedWhileOpen = false;
+                }
+            });
+        }
+    }
+
+    private static bool IsLeftButtonEvent(InputEventArgs input, RoutedEvent routedEvent) =>
+        input is MouseButtonEventArgs { ChangedButton: MouseButton.Left } args &&
+        ReferenceEquals(args.RoutedEvent, routedEvent);
+
     private void Toggle(PopupHandle entry, Action? beforeOpen)
     {
-        // Prevent immediately re-opening a StaysOpen=False popup when its trigger button was clicked to dismiss it.
-        if (Environment.TickCount64 - entry.ClosedTick < ReopenDebounceMs)
+        // The press that started while the popup was open already dismissed it; the Click that follows
+        // on release must not open it again.
+        if (entry.PressStartedWhileOpen)
         {
+            entry.PressStartedWhileOpen = false;
+            entry.Close();
             return;
         }
 
@@ -75,7 +118,7 @@ internal sealed class LauncherPopupCoordinator
 
         internal Popup Popup { get; }
         internal DropShadowEffect ShadowEffect { get; }
-        internal long ClosedTick { get; private set; }
+        internal bool PressStartedWhileOpen { get; set; }
 
         public bool IsOpen => Popup.IsOpen;
 
@@ -88,7 +131,5 @@ internal sealed class LauncherPopupCoordinator
             _coordinator.CloseOthers(Popup);
             Popup.IsOpen = true;
         }
-
-        public void NotifyClosed() => ClosedTick = Environment.TickCount64;
     }
 }

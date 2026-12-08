@@ -80,7 +80,7 @@ internal sealed class QuickLaunchCoordinator : IDisposable
         RequestId: Guid.NewGuid(),
         WorkingDirectory: !string.IsNullOrWhiteSpace(capturedDirectory) && Directory.Exists(capturedDirectory)
             ? capturedDirectory
-            : Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
+            : ScratchWorkspace.EnsureCreated(),
         SelectedPaths: [],
         CursorPosition: null,
         ExplorerWindowHandle: 0,

@@ -592,19 +592,13 @@ public partial class LauncherBottomBar : System.Windows.Controls.UserControl
 
     private void OnTargetDropdownButtonClick(object sender, RoutedEventArgs e) => _targetSelector?.HandleTriggerClick();
 
-    private void OnTargetDropdownClosed(object? sender, EventArgs e) => _targetSelector?.HandlePopupClosed();
-
     private void OnTargetOptionClick(object sender, RoutedEventArgs e) => _targetSelector?.HandleOptionClick(sender);
 
     private void OnLaunchModeDropdownButtonClick(object sender, RoutedEventArgs e) => _launchModeSelector?.HandleTriggerClick();
 
-    private void OnLaunchModeDropdownClosed(object? sender, EventArgs e) => _launchModeSelector?.HandlePopupClosed();
-
     private void OnLaunchModeOptionClick(object sender, RoutedEventArgs e) => _launchModeSelector?.HandleOptionClick(sender);
 
     private void OnModelDropdownButtonClick(object sender, RoutedEventArgs e) => _modelSelector?.HandleTriggerClick();
-
-    private void OnModelDropdownClosed(object? sender, EventArgs e) => _modelSelector?.HandlePopupClosed();
 
     private void OnModelOptionClick(object sender, RoutedEventArgs e) => _modelSelector?.HandleOptionClick(sender);
 

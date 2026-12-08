@@ -5,7 +5,7 @@ public enum WorkingDirectorySource
     Captured = 0,
     Unbound = 1,
     ConfiguredDefault = 2,
-    UserProfile = 3,
+    Scratch = 3,
 }
 
 public sealed record ResolvedWorkingDirectory(
@@ -20,7 +20,7 @@ public static class WorkingDirectoryResolver
     public static ResolvedWorkingDirectory Resolve(
         string? capturedDirectory,
         string? configuredDefaultDirectory,
-        string userProfileDirectory,
+        string scratchDirectory,
         bool requiresWorkingDirectory = true,
         Func<string, bool>? directoryExists = null)
     {
@@ -41,8 +41,8 @@ public static class WorkingDirectoryResolver
             return new ResolvedWorkingDirectory(normalizedDefault, WorkingDirectorySource.ConfiguredDefault, IsUnbound: false);
         }
 
-        var normalizedProfile = NormalizeDirectoryPath(userProfileDirectory);
-        return new ResolvedWorkingDirectory(normalizedProfile, WorkingDirectorySource.UserProfile, IsUnbound: false);
+        var normalizedScratch = NormalizeDirectoryPath(scratchDirectory);
+        return new ResolvedWorkingDirectory(normalizedScratch, WorkingDirectorySource.Scratch, IsUnbound: false);
     }
 
     public static string? ResolveDirectLaunchDirectory(

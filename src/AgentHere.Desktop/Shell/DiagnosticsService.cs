@@ -113,7 +113,8 @@ internal static class DiagnosticsReportService
         sb.AppendLine($"LauncherBackgroundOpacity: {config.Settings.LauncherBackgroundOpacity}");
         sb.AppendLine($"GlobalHotkeyEnabled: {config.Settings.GlobalHotkeyEnabled}");
         sb.AppendLine($"GlobalHotkeyGesture: {config.Settings.GlobalHotkeyGesture}");
-        sb.AppendLine($"QuickLaunchDefaultDirectory: {DiagnosticsSanitizer.SanitizePath(config.Settings.QuickLaunchDefaultDirectory)}");
+        sb.AppendLine($"QuickLaunchDefaultDirectory: {(string.IsNullOrWhiteSpace(config.Settings.QuickLaunchDefaultDirectory) ? "(scratch)" : DiagnosticsSanitizer.SanitizePath(config.Settings.QuickLaunchDefaultDirectory))}");
+        sb.AppendLine($"FavoriteDirectories: {config.Settings.FavoriteDirectories.Count}");
         sb.AppendLine($"CaptureSelectionOnHotkey: {config.Settings.CaptureSelectionOnHotkey}");
         sb.AppendLine($"AllowClipboardFallbackOnHotkey: {config.Settings.AllowClipboardFallbackOnHotkey}");
         sb.AppendLine($"CaptureFileSelectionOnHotkey: {config.Settings.CaptureFileSelectionOnHotkey}");

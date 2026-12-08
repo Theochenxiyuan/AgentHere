@@ -137,8 +137,7 @@
                    HorizontalOffset="-8"
                    StaysOpen="False"
                    AllowsTransparency="True"
-                   PopupAnimation="Fade"
-                   Closed="OnTargetDropdownClosed">
+                   PopupAnimation="Fade">
                 <Border Margin="8"
                         MinWidth="196"
                         Background="{DynamicResource BgPopup}"
@@ -216,8 +215,7 @@
                    HorizontalOffset="-8"
                    StaysOpen="False"
                    AllowsTransparency="True"
-                   PopupAnimation="Fade"
-                   Closed="OnLaunchModeDropdownClosed">
+                   PopupAnimation="Fade">
                 <Border Margin="8"
                         MinWidth="246"
                         MaxWidth="348"
@@ -295,8 +293,7 @@
                    HorizontalOffset="-8"
                    StaysOpen="False"
                    AllowsTransparency="True"
-                   PopupAnimation="Fade"
-                   Closed="OnModelDropdownClosed">
+                   PopupAnimation="Fade">
                 <Border Margin="8"
                         MinWidth="228"
                         MaxWidth="352"

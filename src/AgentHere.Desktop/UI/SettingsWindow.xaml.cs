@@ -34,6 +34,7 @@ public partial class SettingsWindow : Window, ISettingsPageHost
     private readonly EnvironmentHealthService _environmentHealthService;
     private readonly Func<LauncherConfigSnapshot> _onGetCurrentSnapshot;
     private readonly Action<AppSettings> _onSaveSettings;
+    private readonly Action<Func<AppSettings, AppSettings>> _onUpdateDirectorySettings;
     private readonly Action<IReadOnlyList<PromptTemplate>> _onSaveTemplates;
     private readonly Func<LauncherConfigSnapshot> _onReloadFromDisk;
     private readonly Action _onOpenConfigDirectory;
@@ -65,6 +66,7 @@ public partial class SettingsWindow : Window, ISettingsPageHost
         EnvironmentHealthService environmentHealthService,
         Func<LauncherConfigSnapshot> onGetCurrentSnapshot,
         Action<AppSettings> onSaveSettings,
+        Action<Func<AppSettings, AppSettings>> onUpdateDirectorySettings,
         Action<IReadOnlyList<PromptTemplate>> onSaveTemplates,
         Func<LauncherConfigSnapshot> onReloadFromDisk,
         Action onOpenConfigDirectory,
@@ -89,6 +91,7 @@ public partial class SettingsWindow : Window, ISettingsPageHost
         _environmentHealthService = environmentHealthService;
         _onGetCurrentSnapshot = onGetCurrentSnapshot;
         _onSaveSettings = onSaveSettings;
+        _onUpdateDirectorySettings = onUpdateDirectorySettings;
         _onSaveTemplates = onSaveTemplates;
         _onReloadFromDisk = onReloadFromDisk;
         _onOpenConfigDirectory = onOpenConfigDirectory;
@@ -126,6 +129,7 @@ public partial class SettingsWindow : Window, ISettingsPageHost
         AgentsPanel.Initialize(this);
         TemplatesPanel.Initialize(this);
         LauncherPanel.Initialize(this);
+        FoldersPanel.Initialize(this);
         InputPromptPanel.Initialize(this);
         TerminalPanel.Initialize(this);
         AppearancePanel.Initialize(this);
@@ -181,7 +185,7 @@ public partial class SettingsWindow : Window, ISettingsPageHost
     internal void PrewarmAndClose()
     {
         _isPrewarming = true;
-        UIElement[] panels = [HistoryPanel, AgentsPanel, TemplatesPanel, LauncherPanel, InputPromptPanel, TerminalPanel, AppearancePanel, GeneralPanel, AboutPanel];
+        UIElement[] panels = [HistoryPanel, AgentsPanel, TemplatesPanel, LauncherPanel, FoldersPanel, InputPromptPanel, TerminalPanel, AppearancePanel, GeneralPanel, AboutPanel];
         foreach (var panel in panels)
         {
             panel.Visibility = Visibility.Visible;
@@ -230,6 +234,7 @@ public partial class SettingsWindow : Window, ISettingsPageHost
         EnvironmentHealthModalOverlay.RefreshLocalizedText();
         TemplatesPanel.RefreshLocalizedText();
         LauncherPanel.RefreshLocalizedText();
+        FoldersPanel.RefreshLocalizedText();
         InputPromptPanel.RefreshLocalizedText();
         TerminalPanel.RefreshLocalizedText();
         AppearancePanel.RefreshLocalizedText();
@@ -284,6 +289,7 @@ public partial class SettingsWindow : Window, ISettingsPageHost
         HistoryPanel.Load(snapshot);
         TemplatesPanel.Load(snapshot);
         LauncherPanel.Load(snapshot);
+        FoldersPanel.Load(snapshot);
         InputPromptPanel.Load(snapshot);
         TerminalPanel.Load(snapshot);
         AppearancePanel.Load(snapshot);
@@ -299,6 +305,7 @@ public partial class SettingsWindow : Window, ISettingsPageHost
         AgentsPanel.Visibility = index == SettingsSections.Agents ? Visibility.Visible : Visibility.Collapsed;
         TemplatesPanel.Visibility = index == SettingsSections.Templates ? Visibility.Visible : Visibility.Collapsed;
         LauncherPanel.Visibility = index == SettingsSections.Activation ? Visibility.Visible : Visibility.Collapsed;
+        FoldersPanel.Visibility = index == SettingsSections.Folders ? Visibility.Visible : Visibility.Collapsed;
         InputPromptPanel.Visibility = index == SettingsSections.InputPrompt ? Visibility.Visible : Visibility.Collapsed;
         TerminalPanel.Visibility = index == SettingsSections.Terminal ? Visibility.Visible : Visibility.Collapsed;
         AppearancePanel.Visibility = index == SettingsSections.Appearance ? Visibility.Visible : Visibility.Collapsed;
@@ -309,6 +316,7 @@ public partial class SettingsWindow : Window, ISettingsPageHost
         NavAgentsButton.Tag = index == SettingsSections.Agents ? "Active" : null;
         NavTemplatesButton.Tag = index == SettingsSections.Templates ? "Active" : null;
         NavLauncherButton.Tag = index == SettingsSections.Activation ? "Active" : null;
+        NavFoldersButton.Tag = index == SettingsSections.Folders ? "Active" : null;
         NavInputPromptButton.Tag = index == SettingsSections.InputPrompt ? "Active" : null;
         NavTerminalButton.Tag = index == SettingsSections.Terminal ? "Active" : null;
         NavAppearanceButton.Tag = index == SettingsSections.Appearance ? "Active" : null;
@@ -329,6 +337,8 @@ public partial class SettingsWindow : Window, ISettingsPageHost
         {
             LastTargetId = current.LastTargetId,
             LastQuickLaunchTargetId = AppSettings.NormalizeOptionalId(current.LastQuickLaunchTargetId),
+            FavoriteDirectories = current.FavoriteDirectories,
+            QuickLaunchDefaultDirectory = current.QuickLaunchDefaultDirectory,
         };
 
         settings = AgentsPanel.ApplyToSettings(settings);
@@ -396,6 +406,7 @@ public partial class SettingsWindow : Window, ISettingsPageHost
     private void OnNavAgentsClick(object sender, RoutedEventArgs e) => SelectTab(SettingsSections.Agents);
     private void OnNavTemplatesClick(object sender, RoutedEventArgs e) => SelectTab(SettingsSections.Templates);
     private void OnNavLauncherClick(object sender, RoutedEventArgs e) => SelectTab(SettingsSections.Activation);
+    private void OnNavFoldersClick(object sender, RoutedEventArgs e) => SelectTab(SettingsSections.Folders);
     private void OnNavInputPromptClick(object sender, RoutedEventArgs e) => SelectTab(SettingsSections.InputPrompt);
     private void OnNavTerminalClick(object sender, RoutedEventArgs e) => SelectTab(SettingsSections.Terminal);
     private void OnNavAppearanceClick(object sender, RoutedEventArgs e) => SelectTab(SettingsSections.Appearance);
@@ -602,6 +613,21 @@ public partial class SettingsWindow : Window, ISettingsPageHost
     bool ISettingsPageHost.PersistTemplates(IReadOnlyList<PromptTemplate> templates, string? successMessage) =>
         PersistTemplates(templates, successMessage);
 
+    AppSettings ISettingsPageHost.UpdateDirectorySettings(Func<AppSettings, AppSettings> update)
+    {
+        try
+        {
+            _onUpdateDirectorySettings(update);
+            ShowSidebarStatus(Loc.Get("Str_Settings_Status_Saved"), isError: false);
+        }
+        catch (Exception exception)
+        {
+            ShowSidebarStatus(Loc.Format("Str_Settings_Status_SaveFailed", exception.Message), isError: true);
+        }
+
+        return _onGetCurrentSnapshot().Settings;
+    }
+
     void ISettingsPageHost.ShowStatus(string message, bool isError) => ShowSidebarStatus(message, isError);
     void ISettingsPageHost.ShowProgress(string message) => ShowSidebarProgress(message);
     void ISettingsPageHost.ShowConfirmModal(string title, string message, string actionText, Action onConfirm) =>
@@ -660,6 +686,8 @@ public partial class SettingsWindow : Window, ISettingsPageHost
     internal void OpenEnvironmentHealthOverlay() => EnvironmentHealthModalOverlay.Open();
 
     internal void ReloadFromSnapshot(LauncherConfigSnapshot snapshot) => LoadSnapshotIntoUi(snapshot);
+
+    internal void RefreshFolderSettings(AppSettings settings) => FoldersPanel.Refresh(settings);
 
     void ISettingsPageHost.OpenConfigDirectory() => _onOpenConfigDirectory();
     void ISettingsPageHost.OpenLogDirectory() => _onOpenLogDirectory();
