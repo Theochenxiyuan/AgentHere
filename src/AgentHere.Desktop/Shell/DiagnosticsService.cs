@@ -116,6 +116,7 @@ internal static class DiagnosticsReportService
         sb.AppendLine($"QuickLaunchDefaultDirectory: {DiagnosticsSanitizer.SanitizePath(config.Settings.QuickLaunchDefaultDirectory)}");
         sb.AppendLine($"CaptureSelectionOnHotkey: {config.Settings.CaptureSelectionOnHotkey}");
         sb.AppendLine($"AllowClipboardFallbackOnHotkey: {config.Settings.AllowClipboardFallbackOnHotkey}");
+        sb.AppendLine($"CaptureFileSelectionOnHotkey: {config.Settings.CaptureFileSelectionOnHotkey}");
         sb.AppendLine($"ExplorerDefaultTargetId: {config.Settings.ExplorerDefaultTargetId ?? "(remember-last)"}");
         sb.AppendLine($"QuickLaunchDefaultTargetId: {config.Settings.QuickLaunchDefaultTargetId ?? "(remember-last)"}");
         sb.AppendLine($"HideOnDeactivate: {config.Settings.HideOnDeactivate}");

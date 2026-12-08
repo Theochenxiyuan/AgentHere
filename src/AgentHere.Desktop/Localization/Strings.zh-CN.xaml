@@ -361,6 +361,8 @@
     <sys:String x:Key="Str_Settings_General_CaptureSelection_Desc">优先直接读取原窗口选区，作为独立上下文附带进入发射框。</sys:String>
     <sys:String x:Key="Str_Settings_General_ClipboardFallback_Title">无法直接读取时允许剪贴板兜底</sys:String>
     <sys:String x:Key="Str_Settings_General_ClipboardFallback_Desc">在常规应用中暂借剪贴板读取选区并自动还原；终端窗口始终跳过。</sys:String>
+    <sys:String x:Key="Str_Settings_General_CaptureFileSelection_Title">热键呼出时附带选中的文件</sys:String>
+    <sys:String x:Key="Str_Settings_General_CaptureFileSelection_Desc">从资源管理器或桌面呼出时，把文件列表中选中的文件加入上下文。</sys:String>
     <sys:String x:Key="Str_Settings_General_QuickLaunchDir_Title">快速启动默认目录</sys:String>
     <sys:String x:Key="Str_Settings_General_QuickLaunchDir_Desc">未处于资源管理器窗口时默认使用的目录；留空则使用用户主目录。</sys:String>
     <sys:String x:Key="Str_Settings_General_QuickLaunchDir_Placeholder">留空使用用户主目录</sys:String>

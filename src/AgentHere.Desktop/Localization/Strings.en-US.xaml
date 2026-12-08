@@ -361,6 +361,8 @@
     <sys:String x:Key="Str_Settings_General_CaptureSelection_Desc">Reads the active selection from the previous window and attaches it as context.</sys:String>
     <sys:String x:Key="Str_Settings_General_ClipboardFallback_Title">Allow clipboard fallback when needed</sys:String>
     <sys:String x:Key="Str_Settings_General_ClipboardFallback_Desc">Temporarily reads selection via clipboard in regular apps and restores it; always skipped in terminals.</sys:String>
+    <sys:String x:Key="Str_Settings_General_CaptureFileSelection_Title">Attach selected files on hotkey</sys:String>
+    <sys:String x:Key="Str_Settings_General_CaptureFileSelection_Desc">When opened from File Explorer or the desktop, adds the files selected in the file list as context.</sys:String>
     <sys:String x:Key="Str_Settings_General_QuickLaunchDir_Title">Quick launch default folder</sys:String>
     <sys:String x:Key="Str_Settings_General_QuickLaunchDir_Desc">Used when invoked outside File Explorer; leave blank to use your home folder.</sys:String>
     <sys:String x:Key="Str_Settings_General_QuickLaunchDir_Placeholder">Leave blank to use home folder</sys:String>

@@ -42,6 +42,7 @@ internal sealed class QuickLaunchCoordinator : IDisposable
         TriggerQuickLaunch(
             capturedDirectory: capturedDirectory,
             capturedSelection: capturedSelection,
+            capturedFiles: null,
             sessionId: Interlocked.Increment(ref _quickLaunchSequence));
     }
 
@@ -93,7 +94,8 @@ internal sealed class QuickLaunchCoordinator : IDisposable
     private void TriggerQuickLaunch(
         string? capturedDirectory,
         CapturedSelectionText? capturedSelection,
-        long sessionId)
+        long sessionId,
+        CapturedFileSelection? capturedFiles = null)
     {
         var config = _getConfig();
         if (config is null)
@@ -105,6 +107,7 @@ internal sealed class QuickLaunchCoordinator : IDisposable
             CapturedDirectory: capturedDirectory,
             ConfiguredDefaultDirectory: config.Settings.QuickLaunchDefaultDirectory,
             CapturedSelection: capturedSelection,
+            CapturedFiles: capturedFiles,
             SessionId: sessionId));
     }
 
@@ -123,8 +126,17 @@ internal sealed class QuickLaunchCoordinator : IDisposable
         }
 
         var foregroundSnapshot = SelectedTextCaptureService.CaptureForegroundSnapshot();
-        var capturedExplorerDir = ForegroundExplorerPathResolver.TryGetActiveFolderPath(foregroundSnapshot.WindowHandle);
+        var shellContext = ForegroundShellContextResolver.TryCapture(
+            foregroundSnapshot.WindowHandle,
+            captureSelection: config.Settings.CaptureFileSelectionOnHotkey);
+        var capturedExplorerDir = shellContext?.FolderPath;
         var sessionId = Interlocked.Increment(ref _quickLaunchSequence);
+
+        if (shellContext?.Selection is { } capturedFiles)
+        {
+            TriggerQuickLaunch(capturedExplorerDir, capturedSelection: null, sessionId: sessionId, capturedFiles: capturedFiles);
+            return;
+        }
 
         if (!config.Settings.CaptureSelectionOnHotkey ||
             foregroundSnapshot.WindowHandle == IntPtr.Zero ||

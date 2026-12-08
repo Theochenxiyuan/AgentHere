@@ -468,6 +468,7 @@ public static class DefaultConfigFactory
         QuickLaunchDefaultDirectory = null,
         CaptureSelectionOnHotkey = true,
         AllowClipboardFallbackOnHotkey = false,
+        CaptureFileSelectionOnHotkey = true,
         ShowTrayIcon = true,
         AutoStart = false,
         AutoCheckUpdates = true,

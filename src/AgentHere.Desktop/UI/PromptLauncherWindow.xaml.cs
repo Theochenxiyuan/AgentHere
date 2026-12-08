@@ -18,7 +18,8 @@ internal sealed record QuickLaunchContext(
     string? CapturedDirectory,
     string? ConfiguredDefaultDirectory,
     CapturedSelectionText? CapturedSelection,
-    long SessionId);
+    long SessionId,
+    CapturedFileSelection? CapturedFiles = null);
 
 public partial class PromptLauncherWindow : Window
 {
@@ -328,8 +329,24 @@ public partial class PromptLauncherWindow : Window
 
         _isUnboundWorkspace = resolvedDir.IsUnbound;
         var initialCwd = resolvedDir.Directory ?? Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+        var capturedFiles = resolvedDir.Source == WorkingDirectorySource.Captured ? context.CapturedFiles : null;
 
-        PrepareContext(initialCwd, [], isUnbound: resolvedDir.IsUnbound);
+        if (capturedFiles is not null)
+        {
+            var normalized = ContextSelectionNormalizer.Normalize(initialCwd, capturedFiles.Paths);
+            PrepareContext(normalized.WorkingDirectory, normalized.SelectedPaths, isUnbound: false);
+
+            if (HotkeyFileSelectionPolicy.IsTruncated(capturedFiles))
+            {
+                ShowStatusBanner(
+                    Loc.Format("Str_Launcher_SelectionTruncated", capturedFiles.Paths.Count, capturedFiles.TotalSelectedCount),
+                    isWarning: true);
+            }
+        }
+        else
+        {
+            PrepareContext(initialCwd, [], isUnbound: resolvedDir.IsUnbound);
+        }
 
         if (context.CapturedSelection is not null)
         {

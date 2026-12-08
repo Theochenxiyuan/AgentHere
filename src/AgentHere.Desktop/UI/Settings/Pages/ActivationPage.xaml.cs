@@ -52,6 +52,7 @@ public partial class ActivationPage : System.Windows.Controls.UserControl
             GlobalHotkeyRecorderBox.Text = GlobalHotkeySpec.FormatDisplay(_committedGlobalHotkeyGesture);
             CaptureSelectionOnHotkeyToggle.IsChecked = snapshot.Settings.CaptureSelectionOnHotkey;
             AllowClipboardFallbackToggle.IsChecked = snapshot.Settings.AllowClipboardFallbackOnHotkey;
+            CaptureFileSelectionOnHotkeyToggle.IsChecked = snapshot.Settings.CaptureFileSelectionOnHotkey;
             QuickLaunchDefaultDirBox.Text = _committedQuickLaunchDefaultDir ?? string.Empty;
             HideOnDeactivateToggle.IsChecked = snapshot.Settings.HideOnDeactivate;
 
@@ -75,6 +76,7 @@ public partial class ActivationPage : System.Windows.Controls.UserControl
         QuickLaunchDefaultDirectory = AppSettings.NormalizeOptionalDirectory(_committedQuickLaunchDefaultDir),
         CaptureSelectionOnHotkey = CaptureSelectionOnHotkeyToggle.IsChecked == true,
         AllowClipboardFallbackOnHotkey = AllowClipboardFallbackToggle.IsChecked == true,
+        CaptureFileSelectionOnHotkey = CaptureFileSelectionOnHotkeyToggle.IsChecked == true,
         ContextMenuPlacementMode = _selectedContextMenuPlacementMode,
         QuickLaunchPlacementMode = _selectedQuickLaunchPlacementMode,
         HideOnDeactivate = HideOnDeactivateToggle.IsChecked == true,

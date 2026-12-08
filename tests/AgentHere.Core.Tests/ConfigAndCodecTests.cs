@@ -613,6 +613,7 @@ public sealed class ConfigAndCodecTests : IDisposable
                 QuickLaunchDefaultTargetId = "claude",
                 CaptureSelectionOnHotkey = false,
                 AllowClipboardFallbackOnHotkey = true,
+                CaptureFileSelectionOnHotkey = false,
             });
 
         Assert.True(saved.Settings.GlobalHotkeyEnabled);
@@ -623,6 +624,8 @@ public sealed class ConfigAndCodecTests : IDisposable
         Assert.Equal("claude", saved.Settings.QuickLaunchDefaultTargetId);
         Assert.False(saved.Settings.CaptureSelectionOnHotkey);
         Assert.True(saved.Settings.AllowClipboardFallbackOnHotkey);
+        Assert.False(saved.Settings.CaptureFileSelectionOnHotkey);
+        Assert.True(DefaultConfigFactory.CreateDefaultSettings().CaptureFileSelectionOnHotkey);
 
         File.WriteAllText(
             Path.Combine(_tempDir, LauncherConfigStore.SettingsFileName),
@@ -635,6 +638,7 @@ public sealed class ConfigAndCodecTests : IDisposable
 
         var normalized = store.Load();
         Assert.Equal(AppSettings.DefaultGlobalHotkeyGesture, normalized.Settings.GlobalHotkeyGesture);
+        Assert.True(normalized.Settings.CaptureFileSelectionOnHotkey);
     }
 
     [Fact]

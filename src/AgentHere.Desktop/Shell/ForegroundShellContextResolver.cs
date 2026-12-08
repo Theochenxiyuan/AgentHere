@@ -1,43 +1,74 @@
 using System.IO;
 using System.Runtime.InteropServices;
-using System.Text;
+using AgentHere.Core.Activation;
 using AgentHere.Core.Config;
 
 namespace AgentHere.Desktop.Shell;
 
-internal static partial class ForegroundExplorerPathResolver
+internal sealed record ForegroundShellContext(
+    string FolderPath,
+    CapturedFileSelection? Selection);
+
+internal static class ForegroundShellContextResolver
 {
-    private static readonly Guid ClsidShellWindows = new("9BA05972-F6A8-11CF-A442-00A0C90A8F39");
     private static readonly Guid SidSTopLevelBrowser = new("4C96BE40-915C-11CF-99D3-00AA004AE837");
-    private static readonly Guid IidIServiceProvider = new("6D5140C1-7436-11CE-8034-00AA006009FA");
     private static readonly Guid IidIOleWindow = new("00000114-0000-0000-C000-000000000046");
 
-    public static string? TryGetActiveFolderPath(IntPtr foregroundWindowHandle)
+    /// <summary>
+    /// Resolves the folder shown by a foreground File Explorer window (active tab) or the desktop,
+    /// and optionally the files selected in its file list.
+    /// </summary>
+    public static ForegroundShellContext? TryCapture(IntPtr foregroundWindowHandle, bool captureSelection)
     {
         if (foregroundWindowHandle == IntPtr.Zero)
         {
             return null;
         }
 
-        var className = GetWindowClassName(foregroundWindowHandle);
-        if (!string.Equals(className, "CabinetWClass", StringComparison.OrdinalIgnoreCase) &&
-            !string.Equals(className, "ExploreWClass", StringComparison.OrdinalIgnoreCase))
+        var className = NativeWindowInfo.GetClassName(foregroundWindowHandle);
+        var isExplorerFrame =
+            string.Equals(className, "CabinetWClass", StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(className, "ExploreWClass", StringComparison.OrdinalIgnoreCase);
+        var isDesktop = !isExplorerFrame && IsDesktopHost(foregroundWindowHandle, className);
+        if (!isExplorerFrame && !isDesktop)
         {
             return null;
         }
 
-        var activeTabHwnd = FindWindowEx(foregroundWindowHandle, IntPtr.Zero, "ShellTabWindowClass", null);
+        var readSelection = captureSelection &&
+            HotkeyFileSelectionPolicy.IsFocusInFileList(NativeWindowInfo.GetFocusClassChain(foregroundWindowHandle));
+
+        return isExplorerFrame
+            ? TryCaptureExplorerWindow(foregroundWindowHandle, readSelection)
+            : TryCaptureDesktop(readSelection);
+    }
+
+    private static bool IsDesktopHost(IntPtr hwnd, string className) =>
+        (string.Equals(className, "Progman", StringComparison.OrdinalIgnoreCase) ||
+         string.Equals(className, "WorkerW", StringComparison.OrdinalIgnoreCase)) &&
+        NativeWindowInfo.FindChild(hwnd, HotkeyFileSelectionPolicy.ShellViewWindowClass) != IntPtr.Zero;
+
+    private static ForegroundShellContext? TryCaptureDesktop(bool readSelection)
+    {
+        var desktopPath = Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory);
+        if (string.IsNullOrWhiteSpace(desktopPath) || !Directory.Exists(desktopPath))
+        {
+            return null;
+        }
+
+        return new ForegroundShellContext(
+            WorkingDirectoryResolver.NormalizeDirectoryPath(desktopPath),
+            readSelection ? DesktopShellView.TryReadSelection() : null);
+    }
+
+    private static ForegroundShellContext? TryCaptureExplorerWindow(IntPtr foregroundWindowHandle, bool readSelection)
+    {
+        var activeTabHwnd = NativeWindowInfo.FindChild(foregroundWindowHandle, "ShellTabWindowClass");
 
         object? shellWindowsObj = null;
         try
         {
-            var shellWindowsType = Type.GetTypeFromCLSID(ClsidShellWindows, throwOnError: false);
-            if (shellWindowsType is null)
-            {
-                return null;
-            }
-
-            shellWindowsObj = Activator.CreateInstance(shellWindowsType);
+            shellWindowsObj = ShellComHelpers.CreateShellWindows();
             if (shellWindowsObj is null)
             {
                 return null;
@@ -73,14 +104,12 @@ internal static partial class ForegroundExplorerPathResolver
 
                     fallbackSameWindowPath ??= candidatePath;
 
-                    if (activeTabHwnd == IntPtr.Zero)
+                    if (activeTabHwnd == IntPtr.Zero ||
+                        (TryGetBrowserTabHwnd(itemObj, out var tabHwnd) && tabHwnd == activeTabHwnd))
                     {
-                        return candidatePath;
-                    }
-
-                    if (TryGetBrowserTabHwnd(itemObj, out var tabHwnd) && tabHwnd == activeTabHwnd)
-                    {
-                        return candidatePath;
+                        return new ForegroundShellContext(
+                            candidatePath,
+                            readSelection ? ShellFolderViewReader.TryReadSelection(itemObj) : null);
                     }
                 }
                 catch
@@ -88,11 +117,14 @@ internal static partial class ForegroundExplorerPathResolver
                 }
                 finally
                 {
-                    ReleaseComObjectSafe(itemObj);
+                    ShellComHelpers.ReleaseComObjectSafe(itemObj);
                 }
             }
 
-            return fallbackSameWindowPath;
+            // Without a confirmed active tab, the selection could belong to another tab, so only the folder is kept.
+            return fallbackSameWindowPath is null
+                ? null
+                : new ForegroundShellContext(fallbackSameWindowPath, Selection: null);
         }
         catch
         {
@@ -100,7 +132,7 @@ internal static partial class ForegroundExplorerPathResolver
         }
         finally
         {
-            ReleaseComObjectSafe(shellWindowsObj);
+            ShellComHelpers.ReleaseComObjectSafe(shellWindowsObj);
         }
     }
 
@@ -156,9 +188,9 @@ internal static partial class ForegroundExplorerPathResolver
         }
         finally
         {
-            ReleaseComObjectSafe(selfObj);
-            ReleaseComObjectSafe(folderObj);
-            ReleaseComObjectSafe(documentObj);
+            ShellComHelpers.ReleaseComObjectSafe(selfObj);
+            ShellComHelpers.ReleaseComObjectSafe(folderObj);
+            ShellComHelpers.ReleaseComObjectSafe(documentObj);
         }
 
         return null;
@@ -190,45 +222,11 @@ internal static partial class ForegroundExplorerPathResolver
         }
         finally
         {
-            ReleaseComObjectSafe(oleWindowObj);
+            ShellComHelpers.ReleaseComObjectSafe(oleWindowObj);
         }
 
         return false;
     }
-
-    private static unsafe string GetWindowClassName(IntPtr hwnd)
-    {
-        var buffer = stackalloc char[256];
-        var length = GetClassNameW(hwnd, buffer, 256);
-        return length > 0 ? new string(buffer, 0, length) : string.Empty;
-    }
-
-    private static void ReleaseComObjectSafe(object? comObject)
-    {
-        if (comObject is not null && Marshal.IsComObject(comObject))
-        {
-            try
-            {
-                _ = Marshal.FinalReleaseComObject(comObject);
-            }
-            catch
-            {
-            }
-        }
-    }
-
-    [LibraryImport("user32.dll", SetLastError = true)]
-    private static unsafe partial int GetClassNameW(IntPtr hWnd, char* lpClassName, int nMaxCount);
-
-    [LibraryImport("user32.dll", StringMarshalling = StringMarshalling.Utf16)]
-    private static partial IntPtr FindWindowExW(
-        IntPtr hWndParent,
-        IntPtr hWndChildAfter,
-        string? lpszClass,
-        string? lpszWindow);
-
-    private static IntPtr FindWindowEx(IntPtr parent, IntPtr childAfter, string? className, string? windowName) =>
-        FindWindowExW(parent, childAfter, className, windowName);
 
     [ComImport]
     [Guid("6D5140C1-7436-11CE-8034-00AA006009FA")]

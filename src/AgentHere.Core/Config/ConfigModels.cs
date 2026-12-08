@@ -262,6 +262,7 @@ public sealed record AppSettings
     public string? QuickLaunchDefaultDirectory { get; init; }
     public bool CaptureSelectionOnHotkey { get; init; } = true;
     public bool AllowClipboardFallbackOnHotkey { get; init; }
+    public bool CaptureFileSelectionOnHotkey { get; init; } = true;
     public bool ShowTrayIcon { get; init; } = true;
     public bool AutoStart { get; init; }
     public bool AutoCheckUpdates { get; init; } = true;

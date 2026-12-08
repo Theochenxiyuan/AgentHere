@@ -146,6 +146,28 @@
                                   Style="{StaticResource ToggleSwitchStyle}"
                                   Click="OnGeneralToggleClick" />
                     </Grid>
+
+                    <Border Height="1"
+                            Background="{DynamicResource DividerBrush}"
+                            Margin="0,12,0,11" />
+
+                    <Grid>
+                        <StackPanel Margin="0,0,60,0">
+                            <TextBlock Text="{DynamicResource Str_Settings_General_CaptureFileSelection_Title}"
+                                       FontSize="12.5"
+                                       FontWeight="Medium"
+                                       Foreground="{DynamicResource TextPrimary}" />
+                            <TextBlock Text="{DynamicResource Str_Settings_General_CaptureFileSelection_Desc}"
+                                       Foreground="{DynamicResource TextSecondary}"
+                                       FontSize="11.5"
+                                       TextWrapping="Wrap"
+                                       Margin="0,2,0,0" />
+                        </StackPanel>
+                        <CheckBox x:Name="CaptureFileSelectionOnHotkeyToggle"
+                                  HorizontalAlignment="Right"
+                                  Style="{StaticResource ToggleSwitchStyle}"
+                                  Click="OnGeneralToggleClick" />
+                    </Grid>
                 </StackPanel>
             </Border>
 
