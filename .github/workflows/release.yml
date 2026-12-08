@@ -21,6 +21,8 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Setup .NET 10 SDK
         uses: actions/setup-dotnet@v4
@@ -117,11 +119,49 @@ jobs:
             artifacts/release/AgentHere-Setup-${{ steps.meta.outputs.version }}-win-x64.exe
             artifacts/release/SHA256SUMS.txt
 
+      - name: Generate release notes
+        id: notes
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: pwsh
+        run: |
+          $currentTag = "${{ github.ref_name }}"
+          $prevTag = git describe --tags --abbrev=0 --match "v[0-9]*.[0-9]*.[0-9]*" "HEAD^" 2>$null
+          if ($LASTEXITCODE -ne 0) {
+            $prevTag = ''
+          } else {
+            $prevTag = "$prevTag".Trim()
+          }
+          $range = if ($prevTag) { "$prevTag..HEAD" } else { 'HEAD' }
+
+          $subjects = @(git log --no-merges --pretty=format:"%s" $range | Where-Object {
+            -not [string]::IsNullOrWhiteSpace($_) -and $_ -notmatch '^chore\(release\):'
+          })
+          if ($subjects.Count -eq 0) {
+            $subjects = @(git log --no-merges --pretty=format:"%s" $range | Where-Object {
+              -not [string]::IsNullOrWhiteSpace($_)
+            })
+          }
+
+          $lines = New-Object System.Collections.Generic.List[string]
+          $lines.Add("## What's Changed")
+          $lines.Add('')
+          foreach ($subject in $subjects) {
+            $lines.Add("- $subject")
+          }
+          if ($prevTag) {
+            $lines.Add('')
+            $lines.Add("**Full Changelog**: https://github.com/${{ github.repository }}/compare/$prevTag...$currentTag")
+          }
+
+          $notesPath = Join-Path $env:RUNNER_TEMP 'release-notes.md'
+          $lines | Out-File -FilePath $notesPath -Encoding utf8
+          "path=$notesPath" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+
       - name: Publish GitHub Release
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
-          generate_release_notes: true
+          body_path: ${{ steps.notes.outputs.path }}
           files: |
             artifacts/release/AgentHere-Setup-${{ steps.meta.outputs.version }}-win-x64.exe
             artifacts/release/SHA256SUMS.txt
