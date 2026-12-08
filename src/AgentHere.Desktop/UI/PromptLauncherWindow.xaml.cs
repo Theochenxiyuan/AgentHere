@@ -150,6 +150,7 @@ public partial class PromptLauncherWindow : Window
     {
         UpdateFolderHeaderDisplay();
         CapsulesBar.RefreshLocalizedText();
+        RefreshPendingClipboardImageLocalization();
         BottomBar.RebuildAll();
         InlineOutput.RefreshLocalizedText();
     }
@@ -171,6 +172,7 @@ public partial class PromptLauncherWindow : Window
         var widthDelta = _launcherBaseWidth - LauncherWidthModes.StandardWindowWidth;
         HeaderBar.UpdateFolderPathMaxWidth(Math.Max(200, 360 + widthDelta));
         BottomBar.UpdateLayoutForWidth(_launcherBaseWidth);
+        RepositionClipboardImagePopup();
     }
 
     private double GetDesiredWindowWidth()
@@ -206,6 +208,7 @@ public partial class PromptLauncherWindow : Window
     {
         LauncherShadowEffect.Opacity = isDark ? 0.54 : 0.20;
         _popupCoordinator.ApplyShadowOpacity(isDark);
+        ApplyClipboardImageBubbleTheme(isDark);
     }
 
     public void PrewarmHidden()
@@ -380,6 +383,7 @@ public partial class PromptLauncherWindow : Window
         CloseAllPopups();
         TemplateSuggestions.Close();
         HideStatusBanner();
+        ClearPendingClipboardImage();
         OfferClipboardImageOnShow();
         BottomBar.UpdateActionButtons();
         UpdateLayout();
@@ -484,6 +488,7 @@ public partial class PromptLauncherWindow : Window
                             explorerWindowHandle,
                             placementMode);
                         SetWindowCloaked(false);
+                        SyncClipboardImageBubbleOpenState();
                         WindowPlacementHelper.ForceForeground(this);
                         FocusPromptInput();
                     }
@@ -526,6 +531,7 @@ public partial class PromptLauncherWindow : Window
         _showRevision++;
         _suppressDeactivateHide = false;
         FileDropOverlay.Visibility = Visibility.Collapsed;
+        ClearPendingClipboardImage();
         CloseAllPopups();
         TemplateSuggestions.Close();
         if (IsVisible)

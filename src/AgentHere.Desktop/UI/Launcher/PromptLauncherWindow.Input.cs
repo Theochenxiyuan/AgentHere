@@ -112,6 +112,16 @@ public partial class PromptLauncherWindow
             return;
         }
 
+        if (!IsInlineViewActive &&
+            !_popupCoordinator.HasOpenPopup &&
+            !PromptTextBox.IsKeyboardFocusWithin &&
+            IsPasteGesture(e) &&
+            HasPendingClipboardImage)
+        {
+            e.Handled = TryPasteClipboardAttachment();
+            return;
+        }
+
         if (e.Key == Key.Escape)
         {
             e.Handled = true;
@@ -164,7 +174,15 @@ public partial class PromptLauncherWindow
         }
 
         CloseAllPopups();
-        DragMove();
+        SuspendClipboardImageBubbleForDrag();
+        try
+        {
+            DragMove();
+        }
+        finally
+        {
+            ResumeClipboardImageBubbleAfterDrag();
+        }
     }
 
     private void OnWindowPreviewDragOver(object sender, System.Windows.DragEventArgs e)

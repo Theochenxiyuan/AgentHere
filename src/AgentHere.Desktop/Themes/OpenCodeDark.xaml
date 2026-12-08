@@ -70,15 +70,4 @@
     <SolidColorBrush x:Key="DangerBorder" Color="#59EF4444" />
     <SolidColorBrush x:Key="DangerFg" Color="#FFFCA5A5" />
     <SolidColorBrush x:Key="DangerFgHover" Color="#FFFECACA" />
-
-    <!-- Pending Confirmation Capsule -->
-    <SolidColorBrush x:Key="PendingCapsuleBg" Color="#FF232120" />
-    <SolidColorBrush x:Key="PendingCapsuleBgHover" Color="#FF2C2928" />
-    <SolidColorBrush x:Key="PendingCapsuleBorder" Color="#FF7A7471" />
-    <SolidColorBrush x:Key="PendingCapsuleBorderHover" Color="#FFC2BCB9" />
-    <SolidColorBrush x:Key="PendingCapsuleFg" Color="#FFF3F1F0" />
-    <SolidColorBrush x:Key="PendingCapsuleActionBg" Color="#FFE6E2DF" />
-    <SolidColorBrush x:Key="PendingCapsuleActionBgHover" Color="#FFFFFFFF" />
-    <SolidColorBrush x:Key="PendingCapsuleActionFg" Color="#FF161515" />
-    <SolidColorBrush x:Key="PendingCapsuleActionFgHover" Color="#FF111010" />
 </ResourceDictionary>

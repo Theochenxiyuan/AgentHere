@@ -30,6 +30,9 @@ internal sealed partial class ClipboardImageMonitor : IDisposable
     /// <summary>Raised on the UI thread when another app copies an image.</summary>
     public event Action? ImageCopied;
 
+    /// <summary>Raised on the UI thread when the clipboard changes to content without a standalone image.</summary>
+    public event Action? ClipboardImageCleared;
+
     public void SetEnabled(bool enabled)
     {
         if (_disposed || enabled == _isListening)
@@ -144,6 +147,10 @@ internal sealed partial class ClipboardImageMonitor : IDisposable
             if (ProcessCurrentClipboard())
             {
                 ImageCopied?.Invoke();
+            }
+            else if (_suppressDepth == 0 && !HasStandaloneImage())
+            {
+                ClipboardImageCleared?.Invoke();
             }
         }
 

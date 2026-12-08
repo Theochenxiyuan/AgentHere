@@ -1,5 +1,4 @@
 using System.Collections.ObjectModel;
-using System.Diagnostics.CodeAnalysis;
 using System.IO;
 using System.Windows;
 using System.Windows.Input;
@@ -16,12 +15,10 @@ internal readonly record struct AppendDroppedPathsResult(bool HasCandidates, int
 public partial class ContextCapsulesBar : System.Windows.Controls.UserControl
 {
     private const string SelectedTextCapsuleKey = "::selected-text::";
-    private const string PendingImageCapsuleKey = "::pending-image::";
 
     private readonly ObservableCollection<ContextCapsuleItem> _capsules = [];
     private LauncherPopupCoordinator.PopupHandle? _pastedTextPopup;
     private string? _previewCapsuleKey;
-    private ClipboardImage? _pendingImage;
 
     public ContextCapsulesBar()
     {
@@ -37,13 +34,7 @@ public partial class ContextCapsulesBar : System.Windows.Controls.UserControl
     /// <summary>Raised with the text of a pasted-text capsule the user moved back into the prompt box.</summary>
     internal event Action<string>? PastedTextExpandRequested;
 
-    internal event Action? PendingImageAcceptRequested;
-
-    /// <summary>Raised with the fingerprint of a pending clipboard image the user dismissed.</summary>
-    internal event Action<string>? PendingImageDismissed;
-
-    /// <summary>Capsules that are sent with the prompt; a pending clipboard image is not one of them.</summary>
-    internal bool HasCapsules => _capsules.Any(c => !c.IsPendingImage);
+    internal bool HasCapsules => _capsules.Count > 0;
 
     private int AttachmentCount => _capsules.Count(c => c.CountsTowardAttachmentLimit);
 
@@ -104,69 +95,9 @@ public partial class ContextCapsulesBar : System.Windows.Controls.UserControl
             return false;
         }
 
-        AddCapsule(CreateImageCapsule(image, PasteNumbering.NextFree(UsedImageNumbers())));
+        _capsules.Add(CreateImageCapsule(image, PasteNumbering.NextFree(UsedImageNumbers())));
         UpdateVisibility();
         return true;
-    }
-
-    /// <summary>Shows a clipboard image the user can attach with a click, replacing an earlier one.</summary>
-    internal void ShowPendingImage(ClipboardImage image, string fingerprint)
-    {
-        var capsule = new ContextCapsuleItem(
-            Kind: CapsuleKind.PendingImage,
-            Key: PendingImageCapsuleKey,
-            DisplayPath: Loc.Get("Str_Launcher_PendingImageCapsuleLabel"),
-            ToolTipText: Loc.Format("Str_Launcher_PendingImageToolTip", image.PixelWidth, image.PixelHeight),
-            FullPath: null,
-            RawText: null,
-            Thumbnail: image.Thumbnail,
-            ImageFingerprint: fingerprint);
-        var index = IndexOfPendingImage();
-        if (index >= 0)
-        {
-            _capsules[index] = capsule;
-        }
-        else
-        {
-            _capsules.Add(capsule);
-        }
-
-        _pendingImage = image;
-        UpdateVisibility();
-    }
-
-    /// <summary>Turns the pending clipboard image into a regular image capsule in its place.</summary>
-    /// <returns>False when there is no pending image or the attachment limit is reached.</returns>
-    internal bool TryAcceptPendingImage([NotNullWhen(true)] out string? fingerprint)
-    {
-        fingerprint = null;
-        var index = IndexOfPendingImage();
-        if (index < 0 || _pendingImage is null ||
-            AttachmentCount >= ExplorerActivationProtocol.MaximumSelectedPathCount)
-        {
-            return false;
-        }
-
-        fingerprint = _capsules[index].ImageFingerprint ?? string.Empty;
-        _capsules[index] = CreateImageCapsule(_pendingImage, PasteNumbering.NextFree(UsedImageNumbers()));
-        _pendingImage = null;
-        UpdateVisibility();
-        return true;
-    }
-
-    /// <summary>Removes the pending clipboard image, or only the one with <paramref name="fingerprint"/> when given.</summary>
-    internal void RemovePendingImage(string? fingerprint = null)
-    {
-        var index = IndexOfPendingImage();
-        if (index < 0 ||
-            (fingerprint is not null && !string.Equals(_capsules[index].ImageFingerprint, fingerprint, StringComparison.Ordinal)))
-        {
-            return;
-        }
-
-        _capsules.RemoveAt(index);
-        _pendingImage = null;
-        UpdateVisibility();
     }
 
     /// <summary>Adds a pasted-text capsule. Returns false when the text needs a file and the attachment limit is reached.</summary>
@@ -179,7 +110,7 @@ public partial class ContextCapsulesBar : System.Windows.Controls.UserControl
             return false;
         }
 
-        AddCapsule(CreatePastedTextCapsule(PasteNumbering.NextFree(UsedTextNumbers()), normalized));
+        _capsules.Add(CreatePastedTextCapsule(PasteNumbering.NextFree(UsedTextNumbers()), normalized));
         UpdateVisibility();
         return true;
     }
@@ -198,7 +129,7 @@ public partial class ContextCapsulesBar : System.Windows.Controls.UserControl
             var number = snippet.Number > 0 && !used.Contains(snippet.Number)
                 ? snippet.Number
                 : PasteNumbering.NextFree(used);
-            AddCapsule(CreatePastedTextCapsule(number, PastedTextPolicy.Normalize(snippet.Text)));
+            _capsules.Add(CreatePastedTextCapsule(number, PastedTextPolicy.Normalize(snippet.Text)));
         }
 
         UpdateVisibility();
@@ -211,7 +142,6 @@ public partial class ContextCapsulesBar : System.Windows.Controls.UserControl
     {
         _pastedTextPopup?.Close();
         _capsules.Clear();
-        _pendingImage = null;
         foreach (var path in selectedPaths)
         {
             var isDir = Directory.Exists(path);
@@ -318,7 +248,7 @@ public partial class ContextCapsulesBar : System.Windows.Controls.UserControl
 
         foreach (var path in toAdd)
         {
-            AddCapsule(CreatePathCapsule(path, workingDirectory, isUnboundWorkspace: false));
+            _capsules.Add(CreatePathCapsule(path, workingDirectory, isUnboundWorkspace: false));
         }
 
         UpdateVisibility();
@@ -334,15 +264,7 @@ public partial class ContextCapsulesBar : System.Windows.Controls.UserControl
         for (var i = 0; i < _capsules.Count; i++)
         {
             var capsule = _capsules[i];
-            if (capsule.IsPendingImage && _pendingImage is not null)
-            {
-                _capsules[i] = capsule with
-                {
-                    DisplayPath = Loc.Get("Str_Launcher_PendingImageCapsuleLabel"),
-                    ToolTipText = Loc.Format("Str_Launcher_PendingImageToolTip", _pendingImage.PixelWidth, _pendingImage.PixelHeight),
-                };
-            }
-            else if (capsule.IsImage)
+            if (capsule.IsImage)
             {
                 _capsules[i] = capsule with
                 {
@@ -416,33 +338,6 @@ public partial class ContextCapsulesBar : System.Windows.Controls.UserControl
         Thumbnail: image.Thumbnail,
         ImageNumber: number);
 
-    private int IndexOfPendingImage()
-    {
-        for (var i = _capsules.Count - 1; i >= 0; i--)
-        {
-            if (_capsules[i].IsPendingImage)
-            {
-                return i;
-            }
-        }
-
-        return -1;
-    }
-
-    /// <summary>Keeps the pending clipboard image last, so attached items stay together.</summary>
-    private void AddCapsule(ContextCapsuleItem capsule)
-    {
-        var pendingIndex = IndexOfPendingImage();
-        if (pendingIndex >= 0)
-        {
-            _capsules.Insert(pendingIndex, capsule);
-        }
-        else
-        {
-            _capsules.Add(capsule);
-        }
-    }
-
     private static ContextCapsuleItem CreatePastedTextCapsule(int number, string normalizedText)
     {
         var lineCount = PastedTextPolicy.CountLines(normalizedText);
@@ -502,15 +397,6 @@ public partial class ContextCapsulesBar : System.Windows.Controls.UserControl
         }
 
         _capsules.Remove(item);
-        if (item.IsPendingImage)
-        {
-            _pendingImage = null;
-            if (!string.IsNullOrEmpty(item.ImageFingerprint))
-            {
-                PendingImageDismissed?.Invoke(item.ImageFingerprint);
-            }
-        }
-
         UpdateVisibility();
         CapsulesChanged?.Invoke();
         return true;
@@ -534,7 +420,7 @@ public partial class ContextCapsulesBar : System.Windows.Controls.UserControl
     private void OnCapsuleMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
     {
         // Claim the press so clickable capsules do not bubble to the window drag handler.
-        if (sender is FrameworkElement { DataContext: ContextCapsuleItem { IsPastedText: true } or ContextCapsuleItem { IsPendingImage: true } })
+        if (sender is FrameworkElement { DataContext: ContextCapsuleItem { IsPastedText: true } })
         {
             e.Handled = true;
         }
@@ -542,13 +428,6 @@ public partial class ContextCapsulesBar : System.Windows.Controls.UserControl
 
     private void OnCapsuleMouseLeftButtonUp(object sender, MouseButtonEventArgs e)
     {
-        if (sender is FrameworkElement { DataContext: ContextCapsuleItem { IsPendingImage: true } })
-        {
-            e.Handled = true;
-            PendingImageAcceptRequested?.Invoke();
-            return;
-        }
-
         if (_pastedTextPopup is null ||
             sender is not FrameworkElement { DataContext: ContextCapsuleItem { IsPastedText: true } capsule } anchor)
         {

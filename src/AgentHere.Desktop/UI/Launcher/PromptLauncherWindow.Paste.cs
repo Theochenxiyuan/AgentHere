@@ -31,6 +31,7 @@ public partial class PromptLauncherWindow
         switch (attachment.Kind)
         {
             case ClipboardAttachmentKind.Files:
+                ClearPendingClipboardImage();
                 AppendExternalPaths(attachment.Paths!);
                 return true;
             case ClipboardAttachmentKind.Image:
@@ -49,6 +50,7 @@ public partial class PromptLauncherWindow
                 ShowStatusBanner(Loc.Get("Str_Launcher_PasteImageFailed"), isWarning: true);
                 return true;
             default:
+                ClearPendingClipboardImage();
                 return false;
         }
     }

@@ -211,6 +211,7 @@ public partial class PromptLauncherWindow
 
     private void ResetComposeArea()
     {
+        ClearPendingClipboardImage();
         CapsulesBar.ResetFromPaths(_workingDirectory, []);
         SetPromptText(string.Empty, isRecalled: false);
         ResetHistoryBrowsing();

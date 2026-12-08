@@ -60,29 +60,6 @@
                                     </ToolTip>
                                 </Border.ToolTip>
                                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                    <!-- Micro screenshot preview for pending clipboard image -->
-                                    <Border x:Name="PendingThumbnailFrame"
-                                            Width="16"
-                                            Height="16"
-                                            CornerRadius="3"
-                                            BorderThickness="1"
-                                            Margin="0,0,6,0"
-                                            VerticalAlignment="Center">
-                                        <Border.Style>
-                                            <Style TargetType="Border">
-                                                <Setter Property="Visibility" Value="Collapsed" />
-                                                <Setter Property="BorderBrush" Value="{DynamicResource PendingCapsuleBorder}" />
-                                            </Style>
-                                        </Border.Style>
-                                        <Rectangle RadiusX="2"
-                                                   RadiusY="2"
-                                                   RenderOptions.BitmapScalingMode="HighQuality">
-                                            <Rectangle.Fill>
-                                                <ImageBrush ImageSource="{Binding Thumbnail}" Stretch="UniformToFill" />
-                                            </Rectangle.Fill>
-                                        </Rectangle>
-                                    </Border>
-
                                     <!-- Crisp vector icon switching between File, Folder, SelectedText, Image, and PastedText -->
                                     <Path x:Name="CapsuleIconPath"
                                           Width="12"
@@ -94,7 +71,6 @@
                                           Margin="0,0,6,0">
                                         <Path.Style>
                                             <Style TargetType="Path">
-                                                <Setter Property="Visibility" Value="Visible" />
                                                 <Setter Property="Data" Value="{StaticResource CapsuleIconFile}" />
                                                 <Setter Property="Stroke" Value="{DynamicResource TextSecondary}" />
                                             </Style>
@@ -103,71 +79,18 @@
 
                                     <TextBlock x:Name="CapsuleLabelText"
                                                Text="{Binding DisplayPath}"
+                                               Foreground="{DynamicResource TextPrimary}"
+                                               FontFamily="Cascadia Mono, Consolas, Microsoft YaHei UI"
                                                FontSize="11.5"
                                                MaxWidth="260"
                                                TextTrimming="CharacterEllipsis"
-                                               VerticalAlignment="Center">
-                                        <TextBlock.Style>
-                                            <Style TargetType="TextBlock">
-                                                <Setter Property="Foreground" Value="{DynamicResource TextPrimary}" />
-                                                <Setter Property="FontFamily" Value="Cascadia Mono, Consolas, Microsoft YaHei UI" />
-                                                <Setter Property="FontWeight" Value="Normal" />
-                                            </Style>
-                                        </TextBlock.Style>
-                                    </TextBlock>
-
-                                    <!-- Inline click-to-attach badge for pending clipboard image -->
-                                    <Border x:Name="PendingActionPill"
-                                            CornerRadius="4"
-                                            Padding="5,1,6,1"
-                                            Margin="6,0,1,0"
-                                            VerticalAlignment="Center">
-                                        <Border.Style>
-                                            <Style TargetType="Border">
-                                                <Setter Property="Visibility" Value="Collapsed" />
-                                                <Setter Property="Background" Value="{DynamicResource PendingCapsuleActionBg}" />
-                                            </Style>
-                                        </Border.Style>
-                                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                            <Path x:Name="PendingActionPlusIcon"
-                                                  Data="M4.5,1 L4.5,8 M1,4.5 L8,4.5"
-                                                  StrokeThickness="1.45"
-                                                  StrokeStartLineCap="Round"
-                                                  StrokeEndLineCap="Round"
-                                                  Width="7.5"
-                                                  Height="7.5"
-                                                  Stretch="Uniform"
-                                                  VerticalAlignment="Center"
-                                                  Margin="0,0,3.5,0">
-                                                <Path.Style>
-                                                    <Style TargetType="Path">
-                                                        <Setter Property="Stroke" Value="{DynamicResource PendingCapsuleActionFg}" />
-                                                    </Style>
-                                                </Path.Style>
-                                            </Path>
-                                            <TextBlock x:Name="PendingActionText"
-                                                       Text="{DynamicResource Str_Launcher_PendingImageActionLabel}"
-                                                       FontFamily="Segoe UI, Microsoft YaHei UI"
-                                                       FontSize="10.5"
-                                                       FontWeight="SemiBold"
-                                                       VerticalAlignment="Center">
-                                                <TextBlock.Style>
-                                                    <Style TargetType="TextBlock">
-                                                        <Setter Property="Foreground" Value="{DynamicResource PendingCapsuleActionFg}" />
-                                                    </Style>
-                                                </TextBlock.Style>
-                                            </TextBlock>
-                                        </StackPanel>
-                                    </Border>
+                                               VerticalAlignment="Center" />
 
                                     <Button x:Name="RemoveButton"
+                                            Style="{StaticResource CapsuleCloseButtonStyle}"
                                             Tag="{Binding Key}"
+                                            ToolTip="{DynamicResource Str_Launcher_RemoveItemToolTip}"
                                             Click="OnRemoveCapsuleClick">
-                                        <Button.Style>
-                                            <Style TargetType="Button" BasedOn="{StaticResource CapsuleCloseButtonStyle}">
-                                                <Setter Property="ToolTip" Value="{DynamicResource Str_Launcher_RemoveItemToolTip}" />
-                                            </Style>
-                                        </Button.Style>
                                         <Path Data="M2.5,2.5 L7.5,7.5 M7.5,2.5 L2.5,7.5"
                                               Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
                                               StrokeThickness="1.25"
@@ -179,21 +102,6 @@
                                     </Button>
                                 </StackPanel>
                             </Border>
-                            <Rectangle x:Name="PendingDashedBorder"
-                                       RadiusX="6"
-                                       RadiusY="6"
-                                       StrokeThickness="1"
-                                       StrokeDashArray="3.5 2.5"
-                                       SnapsToDevicePixels="True"
-                                       UseLayoutRounding="True"
-                                       IsHitTestVisible="False">
-                                <Rectangle.Style>
-                                    <Style TargetType="Rectangle">
-                                        <Setter Property="Visibility" Value="Collapsed" />
-                                        <Setter Property="Stroke" Value="{DynamicResource PendingCapsuleBorder}" />
-                                    </Style>
-                                </Rectangle.Style>
-                            </Rectangle>
                         </Grid>
                         <DataTemplate.Triggers>
                             <DataTrigger Binding="{Binding IsDirectory}" Value="True">
@@ -220,44 +128,6 @@
                                 </MultiDataTrigger.Conditions>
                                 <Setter TargetName="CapsuleBorder" Property="Background" Value="{DynamicResource BgHover}" />
                                 <Setter TargetName="CapsuleBorder" Property="BorderBrush" Value="{DynamicResource BorderStrong}" />
-                            </MultiDataTrigger>
-                            <DataTrigger Binding="{Binding IsPendingImage}" Value="True">
-                                <Setter TargetName="CapsuleBorder" Property="Background" Value="{DynamicResource PendingCapsuleBg}" />
-                                <Setter TargetName="CapsuleBorder" Property="BorderBrush" Value="Transparent" />
-                                <Setter TargetName="CapsuleBorder" Property="Padding" Value="5,3,5,3" />
-                                <Setter TargetName="CapsuleBorder" Property="Cursor" Value="Hand" />
-                                <Setter TargetName="CapsuleIconPath" Property="Data" Value="{StaticResource CapsuleIconImage}" />
-                                <Setter TargetName="CapsuleIconPath" Property="Stroke" Value="{DynamicResource PendingCapsuleFg}" />
-                                <Setter TargetName="CapsuleLabelText" Property="Foreground" Value="{DynamicResource PendingCapsuleFg}" />
-                                <Setter TargetName="CapsuleLabelText" Property="FontFamily" Value="Segoe UI, Microsoft YaHei UI" />
-                                <Setter TargetName="CapsuleLabelText" Property="FontWeight" Value="Medium" />
-                                <Setter TargetName="PendingActionPill" Property="Visibility" Value="Visible" />
-                                <Setter TargetName="PendingDashedBorder" Property="Visibility" Value="Visible" />
-                                <Setter TargetName="RemoveButton" Property="ToolTip" Value="{DynamicResource Str_Launcher_DismissPendingImageToolTip}" />
-                            </DataTrigger>
-                            <DataTrigger Binding="{Binding HasPendingThumbnail}" Value="True">
-                                <Setter TargetName="PendingThumbnailFrame" Property="Visibility" Value="Visible" />
-                                <Setter TargetName="CapsuleIconPath" Property="Visibility" Value="Collapsed" />
-                            </DataTrigger>
-                            <MultiDataTrigger>
-                                <MultiDataTrigger.Conditions>
-                                    <Condition Binding="{Binding IsPendingImage}" Value="True" />
-                                    <Condition Binding="{Binding IsMouseOver, ElementName=RemoveButton}" Value="False" />
-                                </MultiDataTrigger.Conditions>
-                                <Setter TargetName="RemoveButton" Property="Foreground" Value="{DynamicResource TextSecondary}" />
-                            </MultiDataTrigger>
-                            <MultiDataTrigger>
-                                <MultiDataTrigger.Conditions>
-                                    <Condition Binding="{Binding IsPendingImage}" Value="True" />
-                                    <Condition Binding="{Binding IsMouseOver, ElementName=CapsuleBorder}" Value="True" />
-                                    <Condition Binding="{Binding IsMouseOver, ElementName=RemoveButton}" Value="False" />
-                                </MultiDataTrigger.Conditions>
-                                <Setter TargetName="CapsuleBorder" Property="Background" Value="{DynamicResource PendingCapsuleBgHover}" />
-                                <Setter TargetName="PendingDashedBorder" Property="Stroke" Value="{DynamicResource PendingCapsuleBorderHover}" />
-                                <Setter TargetName="PendingThumbnailFrame" Property="BorderBrush" Value="{DynamicResource PendingCapsuleBorderHover}" />
-                                <Setter TargetName="PendingActionPill" Property="Background" Value="{DynamicResource PendingCapsuleActionBgHover}" />
-                                <Setter TargetName="PendingActionPlusIcon" Property="Stroke" Value="{DynamicResource PendingCapsuleActionFgHover}" />
-                                <Setter TargetName="PendingActionText" Property="Foreground" Value="{DynamicResource PendingCapsuleActionFgHover}" />
                             </MultiDataTrigger>
                         </DataTemplate.Triggers>
                     </DataTemplate>

@@ -165,5 +165,16 @@
                 </Border>
             </Grid>
         </Border>
+
+        <!-- Floating clipboard image suggestion bubble anchored above the launcher card's top-left corner -->
+        <Popup x:Name="ClipboardImagePopup"
+               PlacementTarget="{Binding ElementName=LauncherCardBorder}"
+               Placement="Custom"
+               StaysOpen="True"
+               AllowsTransparency="True"
+               PopupAnimation="Fade"
+               Opened="OnClipboardImagePopupOpened">
+            <controls:ClipboardImageBubble x:Name="ClipboardImageBubbleContent" />
+        </Popup>
     </Grid>
 </Window>

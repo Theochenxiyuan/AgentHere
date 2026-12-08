@@ -25,5 +25,7 @@ public partial class PromptLauncherWindow
         {
             WindowPlacementHelper.KeepWindowBottomInWorkArea(this, e.NewSize.Height);
         }
+
+        RepositionClipboardImagePopup();
     }
 }
