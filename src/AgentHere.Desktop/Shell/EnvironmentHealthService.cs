@@ -135,6 +135,9 @@ internal sealed class EnvironmentHealthService
                 ? preset.ExecutableOverride!
                 : preset.Preset.Executable;
 
+            var isPrefillOnly = !preset.Preset.LaunchCapabilities.SupportsAutoSend &&
+                preset.Preset.LaunchCapabilities.SupportsPrefillOnOpen;
+
             list.Add(new AgentHealthItem(
                 Id: preset.Preset.Id,
                 DisplayName: preset.Preset.DisplayName,
@@ -145,13 +148,17 @@ internal sealed class EnvironmentHealthService
                 LocatedPath: probe.LocatedPath,
                 ProtocolScheme: preset.Preset.ProtocolScheme,
                 EffectiveExecutable: effectiveExe,
-                HasExecutableOverride: !string.IsNullOrWhiteSpace(preset.ExecutableOverride)));
+                HasExecutableOverride: !string.IsNullOrWhiteSpace(preset.ExecutableOverride),
+                IsPrefillOnly: isPrefillOnly));
         }
 
         foreach (var custom in snapshot.CustomTargets)
         {
             ct.ThrowIfCancellationRequested();
             var probe = _targetProber.Probe(custom);
+            var isPrefillOnly = !custom.LaunchCapabilities.SupportsAutoSend &&
+                custom.LaunchCapabilities.SupportsPrefillOnOpen;
+
             list.Add(new AgentHealthItem(
                 Id: custom.Id,
                 DisplayName: custom.DisplayName,
@@ -162,7 +169,8 @@ internal sealed class EnvironmentHealthService
                 LocatedPath: probe.LocatedPath,
                 ProtocolScheme: custom.ProtocolScheme,
                 EffectiveExecutable: custom.Executable,
-                HasExecutableOverride: false));
+                HasExecutableOverride: false,
+                IsPrefillOnly: isPrefillOnly));
         }
 
         return list;

@@ -34,7 +34,8 @@ public partial class OnboardingWindow : Window
     private readonly Action<string?> _onTryLauncher;
     private readonly Action<int> _onOpenSettingsSection;
 
-    private readonly ObservableCollection<AgentChoiceItem> _agentChoices = [];
+    private readonly ObservableCollection<AgentChoiceItem> _desktopAgentChoices = [];
+    private readonly ObservableCollection<AgentChoiceItem> _cliAgentChoices = [];
     private readonly List<TerminalChoiceItem> _terminalChoices = [];
 
     private CancellationTokenSource? _scanCts;
@@ -74,7 +75,8 @@ public partial class OnboardingWindow : Window
 
         InitializeComponent();
         Icon = AppIconFactory.CreateWpfIcon(32);
-        AgentChoicesItems.ItemsSource = _agentChoices;
+        DesktopAgentChoicesItems.ItemsSource = _desktopAgentChoices;
+        CliAgentChoicesItems.ItemsSource = _cliAgentChoices;
 
         _baseWindowSize = new System.Windows.Size(Width, Height);
         _baseMinWindowSize = new System.Windows.Size(MinWidth, MinHeight);
@@ -195,23 +197,32 @@ public partial class OnboardingWindow : Window
         }
     }
 
+    private IEnumerable<AgentChoiceItem> AllAgentChoices => _desktopAgentChoices.Concat(_cliAgentChoices);
+
+    private bool HasSelectedCliAgent() => _cliAgentChoices.Any(c => c.IsSelected);
+
     private void RenderScanResult(EnvironmentHealthReport report, bool preserveUserChoices)
     {
         var previousSelected = preserveUserChoices
-            ? _agentChoices.Where(c => c.IsSelected).Select(c => c.Id).ToHashSet(StringComparer.OrdinalIgnoreCase)
+            ? AllAgentChoices.Where(c => c.IsSelected).Select(c => c.Id).ToHashSet(StringComparer.OrdinalIgnoreCase)
             : null;
 
         var terminalSummary = report.RecommendedTerminal is { } recTerm
             ? Loc.Format("Str_Health_Summary_TerminalReady", recTerm.DisplayName)
             : Loc.Get("Str_Health_Summary_TerminalMissing");
 
-        ScanSummaryText.Text = report.DetectedAgentsCount > 0
-            ? Loc.Format("Str_Health_Summary_Detected", report.DetectedAgentsCount, terminalSummary)
+        ScanSummaryText.Text = report.HasAnyDetectedAgent
+            ? Loc.Format(
+                "Str_Health_Summary_Detected",
+                report.DetectedDesktopAgentsCount,
+                report.DetectedCliAgentsCount,
+                terminalSummary)
             : Loc.Format("Str_Health_Summary_None", terminalSummary);
 
         NoAgentsNotice.Visibility = report.HasAnyDetectedAgent ? Visibility.Collapsed : Visibility.Visible;
 
-        _agentChoices.Clear();
+        _desktopAgentChoices.Clear();
+        _cliAgentChoices.Clear();
         var orderedAgents = report.Agents
             .Where(a => !a.IsCustom)
             .OrderByDescending(a => a.IsDetected)
@@ -223,29 +234,50 @@ public partial class OnboardingWindow : Window
                 ? previousSelected.Contains(agent.Id)
                 : (report.HasAnyDetectedAgent ? agent.IsDetected : agent.Enabled);
 
-            var kindLabel = agent.IsDesktopApp
-                ? Loc.Get("Str_Health_Tag_Desktop")
-                : Loc.Get("Str_Health_Tag_Cli");
-
-            var subtitle = agent.IsDetected
-                ? (!string.IsNullOrWhiteSpace(agent.LocatedPath)
+            string subtitle;
+            if (agent.IsDetected)
+            {
+                subtitle = !string.IsNullOrWhiteSpace(agent.LocatedPath)
                     ? agent.LocatedPath!
-                    : Loc.Get("Str_Health_Detail_Available"))
-                : (agent.IsDesktopApp
-                    ? Loc.Get("Str_Health_Detail_DesktopNotFound")
-                    : Loc.Format("Str_Health_Detail_CommandNotFound", agent.EffectiveExecutable));
+                    : !string.IsNullOrWhiteSpace(agent.ProtocolScheme)
+                        ? Loc.Format("Str_Health_Detail_ProtocolRegistered", agent.ProtocolScheme)
+                        : Loc.Get("Str_Health_Detail_Available");
+            }
+            else if (agent.IsDesktopApp)
+            {
+                subtitle = Loc.Get("Str_Health_Detail_DesktopNotFound");
+            }
+            else
+            {
+                subtitle = Loc.Format("Str_Health_Detail_CommandNotFound", agent.EffectiveExecutable);
+            }
 
-            _agentChoices.Add(new AgentChoiceItem(
+            var item = new AgentChoiceItem(
                 Id: agent.Id,
                 DisplayName: agent.DisplayName,
-                KindLabel: kindLabel,
+                IsDesktopApp: agent.IsDesktopApp,
+                IsPrefillOnly: agent.IsPrefillOnly,
                 Subtitle: subtitle,
                 StatusLabel: agent.IsDetected
                     ? Loc.Get("Str_Health_Status_Ready")
                     : Loc.Get("Str_Health_Status_NotDetected"),
                 IsDetected: agent.IsDetected,
-                IsSelected: isSelected));
+                IsSelected: isSelected);
+
+            if (agent.IsDesktopApp)
+            {
+                _desktopAgentChoices.Add(item);
+            }
+            else
+            {
+                _cliAgentChoices.Add(item);
+            }
         }
+
+        var desktopReady = _desktopAgentChoices.Count(c => c.IsDetected);
+        var cliReady = _cliAgentChoices.Count(c => c.IsDetected);
+        DesktopAgentsCountText.Text = Loc.Format("Str_Health_Section_ReadyCount", desktopReady, _desktopAgentChoices.Count);
+        CliAgentsCountText.Text = Loc.Format("Str_Health_Section_ReadyCount", cliReady, _cliAgentChoices.Count);
 
         PopulateTerminalPicker(report);
         RenderStep2Data();
@@ -293,6 +325,15 @@ public partial class OnboardingWindow : Window
 
     private void UpdateTerminalHintText()
     {
+        var cliSelected = HasSelectedCliAgent();
+        TerminalCard.Opacity = cliSelected || _cliAgentChoices.Count == 0 ? 1.0 : 0.76;
+
+        if (!cliSelected && _desktopAgentChoices.Any(c => c.IsSelected))
+        {
+            TerminalHintText.Text = Loc.Get("Str_Onboarding_Step1_TerminalNotNeeded");
+            return;
+        }
+
         if (TerminalComboBox.SelectedItem is ComboBoxItem { Tag: TerminalChoiceItem item })
         {
             TerminalHintText.Text = item.IsDetected
@@ -429,16 +470,30 @@ public partial class OnboardingWindow : Window
 
     private void RenderStep3Summary()
     {
-        var enabledNames = _agentChoices
+        var separator = Loc.Get("Str_Onboarding_ListSeparator");
+        var noneText = Loc.Get("Str_Onboarding_Step3_Summary_NoAgent");
+
+        var desktopNames = _desktopAgentChoices
             .Where(c => c.IsSelected)
             .Select(c => c.DisplayName)
             .ToArray();
+        SummaryDesktopAgentsText.Text = desktopNames.Length > 0
+            ? string.Join(separator, desktopNames)
+            : noneText;
 
-        SummaryAgentsText.Text = enabledNames.Length > 0
-            ? string.Join(Loc.Get("Str_Onboarding_ListSeparator"), enabledNames)
-            : Loc.Get("Str_Onboarding_Step3_Summary_NoAgent");
+        var cliNames = _cliAgentChoices
+            .Where(c => c.IsSelected)
+            .Select(c => c.DisplayName)
+            .ToArray();
+        SummaryCliAgentsText.Text = cliNames.Length > 0
+            ? string.Join(separator, cliNames)
+            : noneText;
 
-        if (TerminalComboBox.SelectedItem is ComboBoxItem { Tag: TerminalChoiceItem term })
+        if (cliNames.Length == 0 && desktopNames.Length > 0)
+        {
+            SummaryTerminalText.Text = Loc.Get("Str_Onboarding_Step3_Summary_TerminalNotUsed");
+        }
+        else if (TerminalComboBox.SelectedItem is ComboBoxItem { Tag: TerminalChoiceItem term })
         {
             SummaryTerminalText.Text = term.DisplayName;
         }
@@ -464,7 +519,8 @@ public partial class OnboardingWindow : Window
 
     private void PersistStep1Choices()
     {
-        if (_agentChoices.Count == 0)
+        var allChoices = AllAgentChoices.ToList();
+        if (allChoices.Count == 0)
         {
             return;
         }
@@ -474,7 +530,7 @@ public partial class OnboardingWindow : Window
             snapshot.Settings.Presets,
             StringComparer.OrdinalIgnoreCase);
 
-        var selectedIds = _agentChoices
+        var selectedIds = allChoices
             .Where(c => c.IsSelected)
             .Select(c => c.Id)
             .ToHashSet(StringComparer.OrdinalIgnoreCase);
@@ -482,9 +538,9 @@ public partial class OnboardingWindow : Window
         // Ensure at least one target stays enabled when no custom targets exist.
         if (selectedIds.Count == 0 && snapshot.CustomTargets.Count == 0)
         {
-            var fallbackId = _agentChoices.FirstOrDefault(c => c.IsDetected)?.Id ?? _agentChoices[0].Id;
+            var fallbackId = allChoices.FirstOrDefault(c => c.IsDetected)?.Id ?? allChoices[0].Id;
             selectedIds.Add(fallbackId);
-            var fallbackItem = _agentChoices.FirstOrDefault(c => string.Equals(c.Id, fallbackId, StringComparison.OrdinalIgnoreCase));
+            var fallbackItem = allChoices.FirstOrDefault(c => string.Equals(c.Id, fallbackId, StringComparison.OrdinalIgnoreCase));
             if (fallbackItem is not null)
             {
                 fallbackItem.IsSelected = true;
@@ -513,8 +569,8 @@ public partial class OnboardingWindow : Window
             }
         }
 
-        var firstPreferredAgent = _agentChoices.FirstOrDefault(c => c.IsSelected && c.IsDetected)?.Id
-            ?? _agentChoices.FirstOrDefault(c => c.IsSelected)?.Id
+        var firstPreferredAgent = allChoices.FirstOrDefault(c => c.IsSelected && c.IsDetected)?.Id
+            ?? allChoices.FirstOrDefault(c => c.IsSelected)?.Id
             ?? snapshot.Settings.LastTargetId;
 
         var updatedSettings = snapshot.Settings with
@@ -549,6 +605,8 @@ public partial class OnboardingWindow : Window
     private void OnAgentChoiceToggleClick(object sender, RoutedEventArgs e)
     {
         _hasUserEditedSelections = true;
+        UpdateTerminalHintText();
+        RenderStep3Summary();
     }
 
     private void OnTerminalSelectionChanged(object sender, SelectionChangedEventArgs e)
@@ -847,8 +905,9 @@ public partial class OnboardingWindow : Window
     private void OnTryNowClick(object sender, RoutedEventArgs e)
     {
         PersistStep1Choices();
-        var preferredTargetId = _agentChoices.FirstOrDefault(c => c.IsSelected && c.IsDetected)?.Id
-            ?? _agentChoices.FirstOrDefault(c => c.IsSelected)?.Id;
+        var allChoices = AllAgentChoices.ToList();
+        var preferredTargetId = allChoices.FirstOrDefault(c => c.IsSelected && c.IsDetected)?.Id
+            ?? allChoices.FirstOrDefault(c => c.IsSelected)?.Id;
         OnboardingStateStore.MarkCompleted();
         Close();
         _onTryLauncher(preferredTargetId);
@@ -890,7 +949,8 @@ public partial class OnboardingWindow : Window
     private sealed class AgentChoiceItem(
         string Id,
         string DisplayName,
-        string KindLabel,
+        bool IsDesktopApp,
+        bool IsPrefillOnly,
         string Subtitle,
         string StatusLabel,
         bool IsDetected,
@@ -900,7 +960,8 @@ public partial class OnboardingWindow : Window
 
         public string Id { get; } = Id;
         public string DisplayName { get; } = DisplayName;
-        public string KindLabel { get; } = KindLabel;
+        public bool IsDesktopApp { get; } = IsDesktopApp;
+        public bool IsPrefillOnly { get; } = IsPrefillOnly;
         public string Subtitle { get; } = Subtitle;
         public string StatusLabel { get; } = StatusLabel;
         public bool IsDetected { get; } = IsDetected;

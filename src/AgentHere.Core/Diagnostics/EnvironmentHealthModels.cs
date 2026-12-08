@@ -35,7 +35,8 @@ public sealed record AgentHealthItem(
     string? LocatedPath,
     string? ProtocolScheme,
     string EffectiveExecutable,
-    bool HasExecutableOverride)
+    bool HasExecutableOverride,
+    bool IsPrefillOnly = false)
 {
     public EnvironmentItemState State => IsDetected
         ? Enabled ? EnvironmentItemState.ReadyEnabled : EnvironmentItemState.ReadyDisabled
@@ -108,6 +109,14 @@ public sealed record EnvironmentHealthReport(
     CliAliasHealthSummary CliAlias)
 {
     public int DetectedAgentsCount => Agents.Count(a => a.IsDetected);
+
+    public int DetectedDesktopAgentsCount => Agents.Count(a => a.IsDesktopApp && a.IsDetected);
+
+    public int DetectedCliAgentsCount => Agents.Count(a => !a.IsDesktopApp && a.IsDetected);
+
+    public int DesktopAgentsCount => Agents.Count(a => a.IsDesktopApp);
+
+    public int CliAgentsCount => Agents.Count(a => !a.IsDesktopApp);
 
     public int EnabledDetectedAgentsCount => Agents.Count(a => a.IsDetected && a.Enabled);
 

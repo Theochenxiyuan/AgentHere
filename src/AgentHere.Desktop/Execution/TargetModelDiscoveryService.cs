@@ -27,7 +27,7 @@ internal sealed record ModelDiscoveryResult(
 internal sealed class TargetModelDiscoveryService : IDisposable
 {
     private static readonly TimeSpan OpenCodeApiTimeout = TimeSpan.FromSeconds(2.5);
-    private static readonly TimeSpan OpenCodeCliTimeout = TimeSpan.FromSeconds(8);
+    private static readonly TimeSpan OpenCodeCliTimeout = TimeSpan.FromSeconds(15);
     private static readonly TimeSpan GeneralCliTimeout = TimeSpan.FromSeconds(15);
     private static readonly TimeSpan CodexRpcTimeout = TimeSpan.FromSeconds(10);
     private static readonly UTF8Encoding Utf8NoBom = new(encoderShouldEmitUTF8Identifier: false);

@@ -85,6 +85,7 @@ public sealed class EnvironmentHealthTests
             new("pi", "Pi", false, false, Enabled: true, IsDetected: true, @"C:\pi.cmd", null, "pi", false),
             new("codex", "Codex CLI", false, false, Enabled: false, IsDetected: true, @"C:\codex.cmd", null, "codex", false),
             new("claude", "Claude Code", false, false, Enabled: false, IsDetected: false, null, null, "claude", false),
+            new("opencode-desktop", "OpenCode Desktop", IsDesktopApp: true, IsCustom: false, Enabled: false, IsDetected: true, @"C:\OpenCode.exe", "opencode", "OpenCode.exe", false),
             new("custom1", "Custom", false, IsCustom: true, Enabled: false, IsDetected: true, @"C:\custom.exe", null, "custom", false),
         ];
 
@@ -98,10 +99,16 @@ public sealed class EnvironmentHealthTests
             Hotkey: new HotkeyHealthSummary(false, "Alt+Space", HotkeyHealthKind.Disabled),
             CliAlias: new CliAliasHealthSummary(CliAliasHealthKind.SparsePackageAlias, null));
 
-        Assert.Equal(3, report.DetectedAgentsCount);
+        Assert.Equal(4, report.DetectedAgentsCount);
+        Assert.Equal(1, report.DetectedDesktopAgentsCount);
+        Assert.Equal(3, report.DetectedCliAgentsCount);
+        Assert.Equal(1, report.DesktopAgentsCount);
+        Assert.Equal(4, report.CliAgentsCount);
         Assert.Equal(1, report.EnabledDetectedAgentsCount);
-        var discovered = Assert.Single(report.NewlyDiscoveredAgents);
-        Assert.Equal("codex", discovered.Id);
+        Assert.Collection(
+            report.NewlyDiscoveredAgents,
+            first => Assert.Equal("codex", first.Id),
+            second => Assert.Equal("opencode-desktop", second.Id));
     }
 
     [Theory]

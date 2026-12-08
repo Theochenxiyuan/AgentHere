@@ -11,7 +11,8 @@ namespace AgentHere.Desktop.UI.Settings.Controls;
 
 public partial class EnvironmentHealthOverlay : System.Windows.Controls.UserControl
 {
-    private readonly ObservableCollection<HealthRowItem> _agentRows = [];
+    private readonly ObservableCollection<HealthRowItem> _desktopAgentRows = [];
+    private readonly ObservableCollection<HealthRowItem> _cliAgentRows = [];
     private readonly ObservableCollection<HealthRowItem> _terminalRows = [];
     private readonly ObservableCollection<HealthRowItem> _integrationRows = [];
 
@@ -31,7 +32,8 @@ public partial class EnvironmentHealthOverlay : System.Windows.Controls.UserCont
     public EnvironmentHealthOverlay()
     {
         InitializeComponent();
-        AgentsItems.ItemsSource = _agentRows;
+        DesktopAgentsItems.ItemsSource = _desktopAgentRows;
+        CliAgentsItems.ItemsSource = _cliAgentRows;
         TerminalsItems.ItemsSource = _terminalRows;
         IntegrationsItems.ItemsSource = _integrationRows;
     }
@@ -161,8 +163,12 @@ public partial class EnvironmentHealthOverlay : System.Windows.Controls.UserCont
             ? Loc.Format("Str_Health_Summary_TerminalReady", activeTerm.DisplayName)
             : Loc.Get("Str_Health_Summary_TerminalMissing");
 
-        SummaryText.Text = report.DetectedAgentsCount > 0
-            ? Loc.Format("Str_Health_Summary_Detected", report.DetectedAgentsCount, terminalSummary)
+        SummaryText.Text = report.HasAnyDetectedAgent
+            ? Loc.Format(
+                "Str_Health_Summary_Detected",
+                report.DetectedDesktopAgentsCount,
+                report.DetectedCliAgentsCount,
+                terminalSummary)
             : Loc.Format("Str_Health_Summary_None", terminalSummary);
 
         var discovered = report.NewlyDiscoveredAgents;
@@ -177,14 +183,15 @@ public partial class EnvironmentHealthOverlay : System.Windows.Controls.UserCont
             NewlyDiscoveredBanner.Visibility = Visibility.Collapsed;
         }
 
-        _agentRows.Clear();
+        _desktopAgentRows.Clear();
+        _cliAgentRows.Clear();
         foreach (var agent in report.Agents)
         {
             var category = agent.IsCustom
                 ? Loc.Get("Str_Health_Tag_Custom")
-                : agent.IsDesktopApp
-                    ? Loc.Get("Str_Health_Tag_Desktop")
-                    : Loc.Get("Str_Health_Tag_Cli");
+                : agent.IsPrefillOnly
+                    ? Loc.Get("Str_Settings_Agents_Badge_PrefillOnly")
+                    : null;
 
             var (statusText, tone) = agent.State switch
             {
@@ -230,7 +237,7 @@ public partial class EnvironmentHealthOverlay : System.Windows.Controls.UserCont
                 };
             }
 
-            _agentRows.Add(new HealthRowItem(
+            var row = new HealthRowItem(
                 Title: agent.DisplayName,
                 CategoryTag: category,
                 StatusText: statusText,
@@ -238,8 +245,26 @@ public partial class EnvironmentHealthOverlay : System.Windows.Controls.UserCont
                 Detail: detail,
                 DetailToolTip: agent.LocatedPath ?? detail,
                 ActionLabel: actionLabel,
-                Action: action));
+                Action: action);
+
+            if (agent.IsDesktopApp)
+            {
+                _desktopAgentRows.Add(row);
+            }
+            else
+            {
+                _cliAgentRows.Add(row);
+            }
         }
+
+        DesktopAgentsCountText.Text = Loc.Format(
+            "Str_Health_Section_ReadyCount",
+            report.DetectedDesktopAgentsCount,
+            report.DesktopAgentsCount);
+        CliAgentsCountText.Text = Loc.Format(
+            "Str_Health_Section_ReadyCount",
+            report.DetectedCliAgentsCount,
+            report.CliAgentsCount);
 
         _terminalRows.Clear();
         foreach (var terminal in report.Terminals)

@@ -14,6 +14,73 @@
         PreviewKeyDown="OnWindowPreviewKeyDown">
     <Window.Resources>
         <BooleanToVisibilityConverter x:Key="BoolToVisibility" />
+
+        <DataTemplate x:Key="AgentChoiceTemplate">
+            <CheckBox Style="{StaticResource CompactCheckBoxStyle}"
+                      IsChecked="{Binding IsSelected, Mode=TwoWay}"
+                      Padding="8,7"
+                      Margin="0,0,0,2"
+                      Click="OnAgentChoiceToggleClick">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+
+                    <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="2,0,10,0">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <TextBlock Text="{Binding DisplayName}"
+                                       FontSize="12.5"
+                                       FontWeight="Medium"
+                                       Foreground="{DynamicResource TextPrimary}"
+                                       VerticalAlignment="Center" />
+                            <Border Visibility="{Binding IsPrefillOnly, Converter={StaticResource BoolToVisibility}}"
+                                    Background="{DynamicResource BgCodeBadge}"
+                                    BorderBrush="{DynamicResource BorderSubtle}"
+                                    BorderThickness="1"
+                                    CornerRadius="4"
+                                    Padding="5,0.5"
+                                    Margin="7,0,0,0"
+                                    ToolTip="{DynamicResource Str_Settings_Agents_Badge_PrefillOnlyToolTip}"
+                                    VerticalAlignment="Center">
+                                <TextBlock Text="{DynamicResource Str_Settings_Agents_Badge_PrefillOnly}"
+                                           FontSize="10"
+                                           FontWeight="Medium"
+                                           Foreground="{DynamicResource TextCode}" />
+                            </Border>
+                        </StackPanel>
+                        <TextBlock Text="{Binding Subtitle}"
+                                   FontSize="11"
+                                   Foreground="{DynamicResource TextSecondary}"
+                                   TextTrimming="CharacterEllipsis"
+                                   Margin="0,1,0,0" />
+                    </StackPanel>
+
+                    <Border x:Name="ChoiceBadge"
+                            Grid.Column="1"
+                            Background="{DynamicResource NeutralBadgeBg}"
+                            BorderBrush="{DynamicResource NeutralBadgeBorder}"
+                            BorderThickness="1"
+                            CornerRadius="4"
+                            Padding="6,1"
+                            VerticalAlignment="Center">
+                        <TextBlock x:Name="ChoiceBadgeText"
+                                   Text="{Binding StatusLabel}"
+                                   FontSize="10.5"
+                                   FontWeight="Medium"
+                                   Foreground="{DynamicResource NeutralBadgeFg}" />
+                    </Border>
+                </Grid>
+            </CheckBox>
+
+            <DataTemplate.Triggers>
+                <DataTrigger Binding="{Binding IsDetected}" Value="True">
+                    <Setter TargetName="ChoiceBadge" Property="Background" Value="{DynamicResource SuccessBg}" />
+                    <Setter TargetName="ChoiceBadge" Property="BorderBrush" Value="{DynamicResource SuccessBorder}" />
+                    <Setter TargetName="ChoiceBadgeText" Property="Foreground" Value="{DynamicResource SuccessFg}" />
+                </DataTrigger>
+            </DataTemplate.Triggers>
+        </DataTemplate>
     </Window.Resources>
 
     <Grid x:Name="OnboardingRootGrid">
@@ -144,7 +211,7 @@
                                           Visibility="Collapsed"
                                           VerticalScrollBarVisibility="Auto"
                                           HorizontalScrollBarVisibility="Disabled">
-                                <StackPanel>
+                                <StackPanel Margin="2,2,2,4">
                                     <!-- No agents detected notice -->
                                     <Border x:Name="NoAgentsNotice"
                                             Visibility="Collapsed"
@@ -153,7 +220,7 @@
                                             BorderThickness="1"
                                             CornerRadius="6"
                                             Padding="11,9"
-                                            Margin="4,4,4,8">
+                                            Margin="2,2,2,10">
                                         <StackPanel>
                                             <TextBlock Text="{DynamicResource Str_Onboarding_NoAgents_Title}"
                                                        Foreground="{DynamicResource WarningFg}"
@@ -167,75 +234,90 @@
                                         </StackPanel>
                                     </Border>
 
-                                    <ItemsControl x:Name="AgentChoicesItems">
-                                        <ItemsControl.ItemTemplate>
-                                            <DataTemplate>
-                                                <CheckBox Style="{StaticResource CompactCheckBoxStyle}"
-                                                          IsChecked="{Binding IsSelected, Mode=TwoWay}"
-                                                          Padding="8,7"
-                                                          Margin="0,0,0,2"
-                                                          Click="OnAgentChoiceToggleClick">
-                                                    <Grid>
-                                                        <Grid.ColumnDefinitions>
-                                                            <ColumnDefinition Width="*" />
-                                                            <ColumnDefinition Width="Auto" />
-                                                        </Grid.ColumnDefinitions>
+                                    <!-- Desktop Apps Group -->
+                                    <Grid Margin="4,2,6,5">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <Border Grid.Column="0"
+                                                Background="{DynamicResource DesktopBadgeBg}"
+                                                BorderBrush="{DynamicResource DesktopBadgeBorder}"
+                                                BorderThickness="1"
+                                                CornerRadius="4"
+                                                Padding="6,1"
+                                                VerticalAlignment="Center">
+                                            <TextBlock Text="{DynamicResource Str_Health_Tag_Desktop}"
+                                                       FontSize="10.5"
+                                                       FontWeight="SemiBold"
+                                                       Foreground="{DynamicResource DesktopBadgeFg}" />
+                                        </Border>
+                                        <TextBlock Grid.Column="1"
+                                                   Text="{DynamicResource Str_Onboarding_Step1_DesktopDesc}"
+                                                   FontSize="11"
+                                                   Foreground="{DynamicResource TextMuted}"
+                                                   TextTrimming="CharacterEllipsis"
+                                                   VerticalAlignment="Center"
+                                                   Margin="8,0,8,0" />
+                                        <TextBlock x:Name="DesktopAgentsCountText"
+                                                   Grid.Column="2"
+                                                   FontFamily="Cascadia Mono, Consolas"
+                                                   FontSize="10.5"
+                                                   Foreground="{DynamicResource TextMuted}"
+                                                   VerticalAlignment="Center" />
+                                    </Grid>
+                                    <ItemsControl x:Name="DesktopAgentChoicesItems"
+                                                  ItemTemplate="{StaticResource AgentChoiceTemplate}" />
 
-                                                        <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="2,0,10,0">
-                                                            <StackPanel Orientation="Horizontal">
-                                                                <TextBlock Text="{Binding DisplayName}"
-                                                                           FontSize="12.5"
-                                                                           FontWeight="Medium"
-                                                                           Foreground="{DynamicResource TextPrimary}"
-                                                                           VerticalAlignment="Center" />
-                                                                <TextBlock Text="{Binding KindLabel}"
-                                                                           FontSize="10.5"
-                                                                           Foreground="{DynamicResource TextMuted}"
-                                                                           Margin="7,0,0,0"
-                                                                           VerticalAlignment="Center" />
-                                                            </StackPanel>
-                                                            <TextBlock Text="{Binding Subtitle}"
-                                                                       FontSize="11"
-                                                                       Foreground="{DynamicResource TextSecondary}"
-                                                                       TextTrimming="CharacterEllipsis"
-                                                                       Margin="0,1,0,0" />
-                                                        </StackPanel>
+                                    <Border Height="1"
+                                            Background="{DynamicResource DividerBrush}"
+                                            Margin="4,8,4,10" />
 
-                                                        <Border x:Name="ChoiceBadge"
-                                                                Grid.Column="1"
-                                                                Background="{DynamicResource NeutralBadgeBg}"
-                                                                BorderBrush="{DynamicResource NeutralBadgeBorder}"
-                                                                BorderThickness="1"
-                                                                CornerRadius="4"
-                                                                Padding="6,1"
-                                                                VerticalAlignment="Center">
-                                                            <TextBlock x:Name="ChoiceBadgeText"
-                                                                       Text="{Binding StatusLabel}"
-                                                                       FontSize="10.5"
-                                                                       FontWeight="Medium"
-                                                                       Foreground="{DynamicResource NeutralBadgeFg}" />
-                                                        </Border>
-                                                    </Grid>
-                                                </CheckBox>
-
-                                                <DataTemplate.Triggers>
-                                                    <DataTrigger Binding="{Binding IsDetected}" Value="True">
-                                                        <Setter TargetName="ChoiceBadge" Property="Background" Value="{DynamicResource SuccessBg}" />
-                                                        <Setter TargetName="ChoiceBadge" Property="BorderBrush" Value="{DynamicResource SuccessBorder}" />
-                                                        <Setter TargetName="ChoiceBadgeText" Property="Foreground" Value="{DynamicResource SuccessFg}" />
-                                                    </DataTrigger>
-                                                </DataTemplate.Triggers>
-                                            </DataTemplate>
-                                        </ItemsControl.ItemTemplate>
-                                    </ItemsControl>
+                                    <!-- CLI Tools Group -->
+                                    <Grid Margin="4,0,6,5">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <Border Grid.Column="0"
+                                                Background="{DynamicResource NeutralBadgeBg}"
+                                                BorderBrush="{DynamicResource NeutralBadgeBorder}"
+                                                BorderThickness="1"
+                                                CornerRadius="4"
+                                                Padding="6,1"
+                                                VerticalAlignment="Center">
+                                            <TextBlock Text="{DynamicResource Str_Health_Tag_Cli}"
+                                                       FontSize="10.5"
+                                                       FontWeight="SemiBold"
+                                                       Foreground="{DynamicResource TextSecondary}" />
+                                        </Border>
+                                        <TextBlock Grid.Column="1"
+                                                   Text="{DynamicResource Str_Onboarding_Step1_CliDesc}"
+                                                   FontSize="11"
+                                                   Foreground="{DynamicResource TextMuted}"
+                                                   TextTrimming="CharacterEllipsis"
+                                                   VerticalAlignment="Center"
+                                                   Margin="8,0,8,0" />
+                                        <TextBlock x:Name="CliAgentsCountText"
+                                                   Grid.Column="2"
+                                                   FontFamily="Cascadia Mono, Consolas"
+                                                   FontSize="10.5"
+                                                   Foreground="{DynamicResource TextMuted}"
+                                                   VerticalAlignment="Center" />
+                                    </Grid>
+                                    <ItemsControl x:Name="CliAgentChoicesItems"
+                                                  ItemTemplate="{StaticResource AgentChoiceTemplate}" />
                                 </StackPanel>
                             </ScrollViewer>
                         </Grid>
                     </Border>
                 </Grid>
 
-                <!-- Default Terminal Picker -->
-                <Border Grid.Row="2"
+                <!-- Default Terminal Picker (CLI only) -->
+                <Border x:Name="TerminalCard"
+                        Grid.Row="2"
                         Background="{DynamicResource BgElevated}"
                         BorderBrush="{DynamicResource BorderSubtle}"
                         BorderThickness="1"
@@ -249,10 +331,24 @@
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
                         <StackPanel Grid.Column="0" VerticalAlignment="Center">
-                            <TextBlock Text="{DynamicResource Str_Onboarding_Step1_TerminalLabel}"
-                                       FontSize="12.5"
-                                       FontWeight="Medium"
-                                       Foreground="{DynamicResource TextPrimary}" />
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <TextBlock Text="{DynamicResource Str_Onboarding_Step1_TerminalLabel}"
+                                           FontSize="12.5"
+                                           FontWeight="Medium"
+                                           Foreground="{DynamicResource TextPrimary}"
+                                           VerticalAlignment="Center" />
+                                <Border Background="{DynamicResource BgCodeBadge}"
+                                        BorderBrush="{DynamicResource BorderSubtle}"
+                                        BorderThickness="1"
+                                        CornerRadius="4"
+                                        Padding="5,0.5"
+                                        Margin="7,0,0,0"
+                                        VerticalAlignment="Center">
+                                    <TextBlock Text="{DynamicResource Str_Onboarding_Step1_TerminalCliOnlyTag}"
+                                               FontSize="10"
+                                               Foreground="{DynamicResource TextSecondary}" />
+                                </Border>
+                            </StackPanel>
                             <TextBlock x:Name="TerminalHintText"
                                        FontSize="11"
                                        Foreground="{DynamicResource TextSecondary}"
@@ -529,10 +625,27 @@
                                 <ColumnDefinition Width="*" />
                             </Grid.ColumnDefinitions>
                             <TextBlock Grid.Column="0"
-                                       Text="{DynamicResource Str_Onboarding_Step3_Summary_Agents}"
+                                       Text="{DynamicResource Str_Onboarding_Step3_Summary_DesktopApps}"
                                        FontSize="12"
                                        Foreground="{DynamicResource TextMuted}" />
-                            <TextBlock x:Name="SummaryAgentsText"
+                            <TextBlock x:Name="SummaryDesktopAgentsText"
+                                       Grid.Column="1"
+                                       FontSize="12"
+                                       FontWeight="Medium"
+                                       Foreground="{DynamicResource TextPrimary}"
+                                       TextWrapping="Wrap" />
+                        </Grid>
+
+                        <Grid Margin="0,0,0,8">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="108" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Grid.Column="0"
+                                       Text="{DynamicResource Str_Onboarding_Step3_Summary_CliTools}"
+                                       FontSize="12"
+                                       Foreground="{DynamicResource TextMuted}" />
+                            <TextBlock x:Name="SummaryCliAgentsText"
                                        Grid.Column="1"
                                        FontSize="12"
                                        FontWeight="Medium"

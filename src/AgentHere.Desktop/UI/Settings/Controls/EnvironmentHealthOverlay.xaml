@@ -226,15 +226,77 @@
                                        Visibility="Collapsed" />
 
                             <StackPanel x:Name="SectionsPanel">
-                                <TextBlock Style="{StaticResource SettingsSectionLabelStyle}"
-                                           Margin="2,0,0,6"
-                                           Text="{DynamicResource Str_Health_Section_Agents}" />
-                                <ItemsControl x:Name="AgentsItems"
+                                <Grid Margin="2,0,2,6">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Grid.Column="0"
+                                               Style="{StaticResource SettingsSectionLabelStyle}"
+                                               VerticalAlignment="Center"
+                                               Text="{DynamicResource Str_Health_Section_DesktopApps}" />
+                                    <TextBlock Grid.Column="1"
+                                               FontSize="11"
+                                               Foreground="{DynamicResource TextMuted}"
+                                               TextTrimming="CharacterEllipsis"
+                                               VerticalAlignment="Center"
+                                               Margin="8,0,8,0"
+                                               Text="{DynamicResource Str_Health_Section_DesktopAppsHint}" />
+                                    <TextBlock x:Name="DesktopAgentsCountText"
+                                               Grid.Column="2"
+                                               FontFamily="Cascadia Mono, Consolas"
+                                               FontSize="10.5"
+                                               Foreground="{DynamicResource TextMuted}"
+                                               VerticalAlignment="Center" />
+                                </Grid>
+                                <ItemsControl x:Name="DesktopAgentsItems"
                                               ItemTemplate="{StaticResource HealthRowTemplate}" />
 
-                                <TextBlock Style="{StaticResource SettingsSectionLabelStyle}"
-                                           Margin="2,10,0,6"
-                                           Text="{DynamicResource Str_Health_Section_Terminals}" />
+                                <Grid Margin="2,10,2,6">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Grid.Column="0"
+                                               Style="{StaticResource SettingsSectionLabelStyle}"
+                                               VerticalAlignment="Center"
+                                               Text="{DynamicResource Str_Health_Section_CliTools}" />
+                                    <TextBlock Grid.Column="1"
+                                               FontSize="11"
+                                               Foreground="{DynamicResource TextMuted}"
+                                               TextTrimming="CharacterEllipsis"
+                                               VerticalAlignment="Center"
+                                               Margin="8,0,8,0"
+                                               Text="{DynamicResource Str_Health_Section_CliToolsHint}" />
+                                    <TextBlock x:Name="CliAgentsCountText"
+                                               Grid.Column="2"
+                                               FontFamily="Cascadia Mono, Consolas"
+                                               FontSize="10.5"
+                                               Foreground="{DynamicResource TextMuted}"
+                                               VerticalAlignment="Center" />
+                                </Grid>
+                                <ItemsControl x:Name="CliAgentsItems"
+                                              ItemTemplate="{StaticResource HealthRowTemplate}" />
+
+                                <Grid Margin="2,10,2,6">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Grid.Column="0"
+                                               Style="{StaticResource SettingsSectionLabelStyle}"
+                                               VerticalAlignment="Center"
+                                               Text="{DynamicResource Str_Health_Section_Terminals}" />
+                                    <TextBlock Grid.Column="1"
+                                               FontSize="11"
+                                               Foreground="{DynamicResource TextMuted}"
+                                               TextTrimming="CharacterEllipsis"
+                                               VerticalAlignment="Center"
+                                               Margin="8,0,0,0"
+                                               Text="{DynamicResource Str_Health_Section_TerminalsHint}" />
+                                </Grid>
                                 <ItemsControl x:Name="TerminalsItems"
                                               ItemTemplate="{StaticResource HealthRowTemplate}" />
 
