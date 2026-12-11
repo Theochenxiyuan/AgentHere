@@ -300,12 +300,31 @@ public partial class GeneralPage : System.Windows.Controls.UserControl
             return;
         }
 
-        if (currentStatus.State == ExplorerIntegrationState.Registered && currentStatus.ActiveMode == targetMode)
+        var isRegisteredInTargetMode = currentStatus.State == ExplorerIntegrationState.Registered &&
+            currentStatus.ActiveMode == targetMode;
+        if (!ExplorerIntegrationPolicy.ShouldConfirmModeSwitch(currentStatus.HasAnyRegistration, isRegisteredInTargetMode))
         {
             return;
         }
 
-        _ = ExecuteExplorerIntegrationRepairAsync(targetMode);
+        // Keep the segmented control on the active mode until the user confirms.
+        RenderExplorerIntegrationStatus();
+
+        var modeName = Loc.Get(targetMode == ExplorerIntegrationMode.ClassicRegistry
+            ? "Str_Settings_General_ExplorerIntegration_Mode_Classic"
+            : "Str_Settings_General_ExplorerIntegration_Mode_Modern");
+        var willRestartApp = ExplorerIntegrationService.WillRepairRequireAppRestart(currentStatus, targetMode);
+        _host.ShowConfirmModal(
+            title: Loc.Get("Str_Settings_General_ExplorerIntegration_SwitchModeConfirmTitle"),
+            message: Loc.Format(
+                willRestartApp
+                    ? "Str_Settings_General_ExplorerIntegration_SwitchModeConfirmMessageRestart"
+                    : "Str_Settings_General_ExplorerIntegration_SwitchModeConfirmMessage",
+                modeName),
+            actionText: Loc.Get("Str_Settings_General_ExplorerIntegration_SwitchModeConfirmAction"),
+            onConfirm: () => _ = ExecuteExplorerIntegrationRepairAsync(targetMode),
+            isDestructive: false,
+            onCancel: RenderExplorerIntegrationStatus);
     }
 
     private void OnRecheckExplorerIntegrationClick(object sender, RoutedEventArgs e)

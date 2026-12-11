@@ -630,8 +630,14 @@ public partial class SettingsWindow : Window, ISettingsPageHost
 
     void ISettingsPageHost.ShowStatus(string message, bool isError) => ShowSidebarStatus(message, isError);
     void ISettingsPageHost.ShowProgress(string message) => ShowSidebarProgress(message);
-    void ISettingsPageHost.ShowConfirmModal(string title, string message, string actionText, Action onConfirm) =>
-        ConfirmModalOverlay.Show(title, message, actionText, onConfirm);
+    void ISettingsPageHost.ShowConfirmModal(
+        string title,
+        string message,
+        string actionText,
+        Action onConfirm,
+        bool isDestructive,
+        Action? onCancel) =>
+        ConfirmModalOverlay.Show(title, message, actionText, onConfirm, isDestructive, onCancel);
     void ISettingsPageHost.ShowActionToast(string message, string actionText, Action onAction) =>
         StatusToastHost.ShowAction(message, actionText, onAction);
 

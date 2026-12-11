@@ -88,6 +88,25 @@ public static class ExplorerIntegrationPolicy
             ? ExplorerIntegrationMode.ClassicRegistry
             : ExplorerIntegrationMode.SparsePackage;
     }
+
+    public static bool ShouldConfirmModeSwitch(
+        bool hasAnyRegistration,
+        bool isRegisteredInTargetMode) =>
+        hasAnyRegistration && !isRegisteredInTargetMode;
+
+    public static bool WillModeSwitchRequireAppRestart(
+        bool supportsSparsePackage,
+        ExplorerIntegrationMode targetMode,
+        bool hasRemovablePackage,
+        bool requiresCleanRemoval)
+    {
+        if (!supportsSparsePackage || !hasRemovablePackage)
+        {
+            return false;
+        }
+
+        return targetMode == ExplorerIntegrationMode.ClassicRegistry || requiresCleanRemoval;
+    }
 }
 
 public static class UserPathEditor

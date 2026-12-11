@@ -433,6 +433,10 @@
     <sys:String x:Key="Str_Settings_General_ExplorerIntegration_UnregisterConfirmMessage">将从文件资源管理器移除右键菜单。全局快捷键与 agenthere 命令行仍可正常使用，你也可以随时在此重新注册。</sys:String>
     <sys:String x:Key="Str_Settings_General_ExplorerIntegration_UnregisterConfirmMessageRestart">将从文件资源管理器移除右键菜单（过程中应用会短暂重启）。全局快捷键与 agenthere 命令行仍可正常使用，你也可以随时在此重新注册。</sys:String>
     <sys:String x:Key="Str_Settings_General_ExplorerIntegration_UnregisterConfirmAction">解除注册</sys:String>
+    <sys:String x:Key="Str_Settings_General_ExplorerIntegration_SwitchModeConfirmTitle">切换右键菜单样式</sys:String>
+    <sys:String x:Key="Str_Settings_General_ExplorerIntegration_SwitchModeConfirmMessage">将右键菜单切换为“{0}”。确定继续吗？</sys:String>
+    <sys:String x:Key="Str_Settings_General_ExplorerIntegration_SwitchModeConfirmMessageRestart">将右键菜单切换为“{0}”（过程中应用会短暂重启）。确定继续吗？</sys:String>
+    <sys:String x:Key="Str_Settings_General_ExplorerIntegration_SwitchModeConfirmAction">切换</sys:String>
     <sys:String x:Key="Str_Settings_General_ContextMenuTitle_Title">右键菜单名称</sys:String>
     <sys:String x:Key="Str_Settings_General_ContextMenuTitle_Desc">自定义在文件资源管理器右键菜单中显示的名称，留空使用默认名称。</sys:String>
     <sys:String x:Key="Str_Settings_General_ContextMenuTitle_Placeholder">Ask Agent Here（默认）</sys:String>

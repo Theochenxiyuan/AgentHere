@@ -433,6 +433,10 @@
     <sys:String x:Key="Str_Settings_General_ExplorerIntegration_UnregisterConfirmMessage">Removes AgentHere from the File Explorer context menu. The global hotkey and agenthere command remain available, and you can register again anytime.</sys:String>
     <sys:String x:Key="Str_Settings_General_ExplorerIntegration_UnregisterConfirmMessageRestart">Removes AgentHere from the File Explorer context menu (the app will restart briefly). The global hotkey and agenthere command remain available, and you can register again anytime.</sys:String>
     <sys:String x:Key="Str_Settings_General_ExplorerIntegration_UnregisterConfirmAction">Unregister</sys:String>
+    <sys:String x:Key="Str_Settings_General_ExplorerIntegration_SwitchModeConfirmTitle">Switch context menu style</sys:String>
+    <sys:String x:Key="Str_Settings_General_ExplorerIntegration_SwitchModeConfirmMessage">Switch the File Explorer context menu to “{0}”. Continue?</sys:String>
+    <sys:String x:Key="Str_Settings_General_ExplorerIntegration_SwitchModeConfirmMessageRestart">Switch the File Explorer context menu to “{0}” (the app will restart briefly). Continue?</sys:String>
+    <sys:String x:Key="Str_Settings_General_ExplorerIntegration_SwitchModeConfirmAction">Switch</sys:String>
     <sys:String x:Key="Str_Settings_General_ContextMenuTitle_Title">Context menu title</sys:String>
     <sys:String x:Key="Str_Settings_General_ContextMenuTitle_Desc">Customize the label shown in the File Explorer context menu. Leave blank for default.</sys:String>
     <sys:String x:Key="Str_Settings_General_ContextMenuTitle_Placeholder">Ask Agent Here (default)</sys:String>

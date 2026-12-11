@@ -205,6 +205,49 @@ internal static partial class ExplorerIntegrationService
             PackageFullName: null);
     }
 
+    public static bool WillRepairRequireAppRestart(
+        ExplorerIntegrationStatus status,
+        ExplorerIntegrationMode targetMode)
+    {
+        if (!status.SupportsSparsePackage)
+        {
+            return false;
+        }
+
+        if (targetMode == ExplorerIntegrationMode.SparsePackage)
+        {
+            var hasMsix = File.Exists(Path.Combine(status.CurrentDirectory, "AgentHere.msix"));
+            if (!status.CanRegisterSparse || (!hasMsix && !status.IsDeveloperModeOrSideloadEnabled))
+            {
+                return false;
+            }
+        }
+        else if (!status.CanRegisterClassic)
+        {
+            return false;
+        }
+
+        bool hasRemovablePackage;
+        bool requiresCleanRemoval;
+        try
+        {
+            var existing = FindRemovablePackages(new PackageManager());
+            hasRemovablePackage = existing.Length > 0;
+            requiresCleanRemoval = hasRemovablePackage && RequiresCleanRemoval(existing, status.CurrentDirectory);
+        }
+        catch (Exception)
+        {
+            hasRemovablePackage = !string.IsNullOrWhiteSpace(status.PackageFullName);
+            requiresCleanRemoval = hasRemovablePackage && status.State == ExplorerIntegrationState.PathMismatch;
+        }
+
+        return ExplorerIntegrationPolicy.WillModeSwitchRequireAppRestart(
+            supportsSparsePackage: status.SupportsSparsePackage,
+            targetMode: targetMode,
+            hasRemovablePackage: hasRemovablePackage,
+            requiresCleanRemoval: requiresCleanRemoval);
+    }
+
     public static async Task<ExplorerIntegrationRepairResult> RepairAsync(
         ExplorerIntegrationMode? requestedMode = null,
         bool allowInProcessPackageRemoval = true,

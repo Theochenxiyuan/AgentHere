@@ -71,6 +71,44 @@ public sealed class ExplorerIntegrationPolicyTests
     }
 
     [Theory]
+    [InlineData(false, false, false)]
+    [InlineData(false, true, false)]
+    [InlineData(true, true, false)]
+    [InlineData(true, false, true)]
+    public void ShouldConfirmModeSwitch_RequiresConfirmationOnlyWhenRegisteredAndChangingMode(
+        bool hasAnyRegistration,
+        bool isRegisteredInTargetMode,
+        bool expected)
+    {
+        var actual = ExplorerIntegrationPolicy.ShouldConfirmModeSwitch(hasAnyRegistration, isRegisteredInTargetMode);
+
+        Assert.Equal(expected, actual);
+    }
+
+    [Theory]
+    [InlineData(false, ExplorerIntegrationMode.ClassicRegistry, true, true, false)]
+    [InlineData(true, ExplorerIntegrationMode.ClassicRegistry, false, false, false)]
+    [InlineData(true, ExplorerIntegrationMode.ClassicRegistry, true, false, true)]
+    [InlineData(true, ExplorerIntegrationMode.SparsePackage, false, false, false)]
+    [InlineData(true, ExplorerIntegrationMode.SparsePackage, true, false, false)]
+    [InlineData(true, ExplorerIntegrationMode.SparsePackage, true, true, true)]
+    public void WillModeSwitchRequireAppRestart_MatchesDetachedPackageRemovalCases(
+        bool supportsSparsePackage,
+        ExplorerIntegrationMode targetMode,
+        bool hasRemovablePackage,
+        bool requiresCleanRemoval,
+        bool expected)
+    {
+        var actual = ExplorerIntegrationPolicy.WillModeSwitchRequireAppRestart(
+            supportsSparsePackage,
+            targetMode,
+            hasRemovablePackage,
+            requiresCleanRemoval);
+
+        Assert.Equal(expected, actual);
+    }
+
+    [Theory]
     [InlineData("modern", true, ExplorerIntegrationMode.SparsePackage)]
     [InlineData("SPARSE", true, ExplorerIntegrationMode.SparsePackage)]
     [InlineData("classic", true, ExplorerIntegrationMode.ClassicRegistry)]

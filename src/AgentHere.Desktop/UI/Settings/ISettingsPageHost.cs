@@ -23,7 +23,13 @@ internal interface ISettingsPageHost
 
     void ShowStatus(string message, bool isError);
     void ShowProgress(string message);
-    void ShowConfirmModal(string title, string message, string actionText, Action onConfirm);
+    void ShowConfirmModal(
+        string title,
+        string message,
+        string actionText,
+        Action onConfirm,
+        bool isDestructive = true,
+        Action? onCancel = null);
     void ShowActionToast(string message, string actionText, Action onAction);
 
     /// <summary>Opens the templates page with a new template draft whose body is prefilled.</summary>
