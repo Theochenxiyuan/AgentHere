@@ -285,6 +285,31 @@
                     </Grid>
                 </StackPanel>
             </Border>
+            <!-- Send To Card -->
+            <Border Background="{DynamicResource BgElevated}"
+                    BorderBrush="{DynamicResource BorderSubtle}"
+                    BorderThickness="1"
+                    CornerRadius="8"
+                    Padding="16,13"
+                    Margin="0,0,0,10">
+                <Grid>
+                    <StackPanel Margin="0,0,60,0">
+                        <TextBlock Text="{DynamicResource Str_Settings_General_SendTo_Title}"
+                                   FontSize="13"
+                                   FontWeight="Medium"
+                                   Foreground="{DynamicResource TextPrimary}" />
+                        <TextBlock Text="{DynamicResource Str_Settings_General_SendTo_Desc}"
+                                   Foreground="{DynamicResource TextSecondary}"
+                                   FontSize="12"
+                                   TextWrapping="Wrap"
+                                   Margin="0,3,0,0" />
+                    </StackPanel>
+                    <CheckBox x:Name="SendToToggle"
+                              HorizontalAlignment="Right"
+                              Style="{StaticResource ToggleSwitchStyle}"
+                              Click="OnGeneralToggleClick" />
+                </Grid>
+            </Border>
             </StackPanel>
         </Grid>
     </ScrollViewer>

@@ -445,6 +445,8 @@
     <sys:String x:Key="Str_Settings_General_ShowTray_Desc">关闭后程序仍会在后台运行。</sys:String>
     <sys:String x:Key="Str_Settings_General_AutoStart_Title">开机自动启动</sys:String>
     <sys:String x:Key="Str_Settings_General_AutoStart_Desc">登录 Windows 后自动在后台运行。</sys:String>
+    <sys:String x:Key="Str_Settings_General_SendTo_Title">添加到「发送到」菜单</sys:String>
+    <sys:String x:Key="Str_Settings_General_SendTo_Desc">在资源管理器中选中文件后，可通过「发送到 → AgentHere」带入发射框。</sys:String>
     <sys:String x:Key="Str_Settings_General_Config_Title">配置文件</sys:String>
     <sys:String x:Key="Str_Settings_General_Config_Desc">手动修改配置文件后，可点击“从磁盘重读”使其生效。</sys:String>
     <sys:String x:Key="Str_Settings_General_Config_Reload">从磁盘重读</sys:String>
@@ -606,6 +608,10 @@
     <sys:String x:Key="Str_Launcher_History_TargetUnavailable">原 Agent「{0}」已停用或删除，已改用当前 Agent。</sys:String>
     <sys:String x:Key="Str_Launcher_History_DirectoryMissing">原目录不存在：{0}</sys:String>
     <sys:String x:Key="Str_Launcher_History_FilesMissing">{0} 个文件已不存在，已从胶囊中移除。</sys:String>
+    <sys:String x:Key="Str_Launcher_Prefill_TargetNotFound">找不到已启用的 Agent「{0}」，已改用当前 Agent。</sys:String>
+    <sys:String x:Key="Str_Launcher_Prefill_TemplateNotFound">找不到模板「{0}」。</sys:String>
+    <sys:String x:Key="Str_Launcher_Prefill_PathMissing">找不到路径，已忽略：{0}</sys:String>
+    <sys:String x:Key="Str_Launcher_Prefill_PathsMissing">{0} 个路径不存在，已忽略（如 {1}）。</sys:String>
     <sys:String x:Key="Str_History_LaunchFailedBadge">启动失败</sys:String>
     <sys:String x:Key="Str_History_Time_JustNow">刚刚</sys:String>
     <sys:String x:Key="Str_History_Time_Minutes">{0} 分钟前</sys:String>

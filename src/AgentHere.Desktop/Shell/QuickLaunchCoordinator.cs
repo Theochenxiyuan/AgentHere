@@ -46,6 +46,29 @@ internal sealed class QuickLaunchCoordinator : IDisposable
             sessionId: Interlocked.Increment(ref _quickLaunchSequence));
     }
 
+    /// <summary>Shows a validated Quick Launch request, such as one built from the command line.</summary>
+    public void TriggerQuickLaunch(ExplorerActivationRequest request)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+
+        var capturedDirectory = string.Equals(
+            request.InvocationKind,
+            QuickLaunchInvocationKinds.Fallback,
+            StringComparison.OrdinalIgnoreCase)
+            ? null
+            : request.WorkingDirectory;
+        var capturedFiles = request.SelectedPaths.Count > 0
+            ? new CapturedFileSelection(request.SelectedPaths, request.TotalSelectedCount ?? request.SelectedPaths.Count)
+            : null;
+
+        TriggerQuickLaunch(
+            capturedDirectory: capturedDirectory,
+            capturedSelection: null,
+            sessionId: Interlocked.Increment(ref _quickLaunchSequence),
+            capturedFiles: capturedFiles,
+            prefill: request.Prefill);
+    }
+
     public HotkeyRegistrationResult SyncGlobalHotkey(AppSettings settings)
     {
         var result = _globalHotkeyManager.Apply(settings.GlobalHotkeyEnabled, settings.GlobalHotkeyGesture);
@@ -75,19 +98,20 @@ internal sealed class QuickLaunchCoordinator : IDisposable
         ];
     }
 
-    public static ExplorerActivationRequest CreateQuickLaunchRequest(string? capturedDirectory) => new(
-        ProtocolVersion: ExplorerActivationProtocol.Version,
-        RequestId: Guid.NewGuid(),
-        WorkingDirectory: !string.IsNullOrWhiteSpace(capturedDirectory) && Directory.Exists(capturedDirectory)
-            ? capturedDirectory
-            : ScratchWorkspace.EnsureCreated(),
-        SelectedPaths: [],
-        CursorPosition: null,
-        ExplorerWindowHandle: 0,
-        InvocationKind: !string.IsNullOrWhiteSpace(capturedDirectory) && Directory.Exists(capturedDirectory)
-            ? "QuickLaunch"
-            : "QuickLaunchFallback",
-        Timestamp: DateTimeOffset.UtcNow);
+    /// <summary>
+    /// Builds the Quick Launch request for <c>agenthere</c> / Send to arguments; paths resolve against
+    /// <paramref name="processCurrentDirectory"/>, so this runs in the process that received them.
+    /// </summary>
+    public static ExplorerActivationRequest CreateCommandLineRequest(
+        CommandLineLaunchOptions options,
+        string? processCurrentDirectory)
+    {
+        var plan = CommandLineLaunchResolver.Resolve(
+            options,
+            processCurrentDirectory,
+            GetAmbientLaunchDirectories());
+        return CommandLineLaunchResolver.CreateRequest(plan, fallbackDirectory: ScratchWorkspace.DirectoryPath);
+    }
 
     public void Dispose() => _globalHotkeyManager.Dispose();
 
@@ -95,7 +119,8 @@ internal sealed class QuickLaunchCoordinator : IDisposable
         string? capturedDirectory,
         CapturedSelectionText? capturedSelection,
         long sessionId,
-        CapturedFileSelection? capturedFiles = null)
+        CapturedFileSelection? capturedFiles = null,
+        LaunchPrefill? prefill = null)
     {
         var config = _getConfig();
         if (config is null)
@@ -108,7 +133,8 @@ internal sealed class QuickLaunchCoordinator : IDisposable
             ConfiguredDefaultDirectory: config.Settings.QuickLaunchDefaultDirectory,
             CapturedSelection: capturedSelection,
             CapturedFiles: capturedFiles,
-            SessionId: sessionId));
+            SessionId: sessionId,
+            Prefill: prefill));
     }
 
     private async Task HandleGlobalHotkeyPressedAsync()

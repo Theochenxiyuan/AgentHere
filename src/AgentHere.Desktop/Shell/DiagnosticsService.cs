@@ -130,6 +130,7 @@ internal static class DiagnosticsReportService
         sb.AppendLine($"PromptHistorySaveInlineOutput: {config.Settings.PromptHistorySaveInlineOutput}");
         sb.AppendLine($"ShowTrayIcon: {config.Settings.ShowTrayIcon}");
         sb.AppendLine($"AutoStart: {config.Settings.AutoStart}");
+        sb.AppendLine($"SendToShortcut: {config.Settings.SendToShortcut}");
         sb.AppendLine($"AutoCheckUpdates: {config.Settings.AutoCheckUpdates}");
         sb.AppendLine($"ContextMenuTitle: {AppSettings.NormalizeContextMenuTitle(config.Settings.ContextMenuTitle) ?? AppSettings.DefaultContextMenuTitle}");
         sb.AppendLine($"TerminalHostMode: {config.Settings.TerminalHostMode}");

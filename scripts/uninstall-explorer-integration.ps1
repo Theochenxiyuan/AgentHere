@@ -70,5 +70,10 @@ try {
 }
 catch { }
 
+$sendToShortcut = Join-Path ([Environment]::GetFolderPath('SendTo')) 'AgentHere.lnk'
+if ((Test-Path -LiteralPath $sendToShortcut) -and $PSCmdlet.ShouldProcess($sendToShortcut, 'Remove Send to shortcut')) {
+    Remove-Item -LiteralPath $sendToShortcut -Force -ErrorAction SilentlyContinue
+}
+
 Write-Host 'AgentHere integration removed for the current user.'
 Write-Host 'Restart File Explorer or sign out and back in to unload the shell extension.'

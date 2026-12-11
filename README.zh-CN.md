@@ -95,6 +95,33 @@
 - `Ctrl + S`：保存当前编辑中的 Agent 配置或快捷模板
 - `Esc`：取消编辑或关闭弹窗
 
+## 命令行
+
+`agenthere` 命令会打开发射框，并可预先填好内容。按 `Enter` 之前不会发送任何内容。
+
+```powershell
+agenthere [路径...] [--dir <文件夹>] [--files <路径...>] [--prompt <文本>] [--target <Agent>] [--template <触发词>]
+```
+
+| 参数 | 作用 |
+| --- | --- |
+| `路径...` / `--files <路径...>` | 挂入文件或文件夹。只给一个文件夹时，它会作为工作目录打开。相对路径按当前目录解析。 |
+| `--dir <文件夹>` | 工作目录。未指定时，若当前目录包含所有附件则使用当前目录，否则使用附件共同的上级目录。 |
+| `--prompt <文本>` | 填入输入框的内容。 |
+| `--target <Agent>` | 仅本次使用的 Agent，可写 ID（`claude`、`codex`、`opencode`、`pi` 等）或显示名称。 |
+| `--template <触发词>` | 要套用的 `/` 模板，可带或不带斜杠（`review` 或 `/review`）。 |
+
+示例：
+
+```powershell
+agenthere src\app.ts --template review --target claude
+agenthere --dir D:\repo --files D:\logs\build.log --prompt "为什么构建失败？"
+```
+
+其他工具也可以调用同一命令：在 Directory Opus、Total Commander、OneCommander 或 AutoHotkey 中把动作设为 `agenthere --files <选中的文件>` 即可。也可以在设置页「通用」（或安装时）开启 **发送到 → AgentHere**。
+
+注意：`agenthere.cmd`（右键菜单未以稀疏包注册时使用）经由 `cmd.exe` 转发参数，`%` 和不成对的引号可能被改写；复杂的提示词可直接调用 `AgentHere.Desktop.exe`。在 Git Bash 中模板请省略开头的斜杠，因为 MSYS 会把 `/review` 改写成路径。
+
 ---
 
 ## 环境要求
@@ -112,7 +139,7 @@
 
 ### 直接安装（推荐）
 
-前往 [GitHub Releases](https://github.com/Theochenxiyuan/AgentHere/releases) 下载最新的 `AgentHere-Setup-<version>-win-x64.exe` 安装向导并运行。安装程序会自动导入包签名证书，并默认勾选注册文件资源管理器右键菜单（如仅需全局快捷键与 `agenthere` 命令行，可在安装选项中取消勾选，也可随时在设置页「通用」中注册或解除注册）；首次启动时会出现 3 步引导并扫描本机已安装的 Agent 与终端，开箱即可启用。
+前往 [GitHub Releases](https://github.com/Theochenxiyuan/AgentHere/releases) 下载最新的 `AgentHere-Setup-<version>-win-x64.exe` 安装向导并运行。安装程序会自动导入包签名证书，并默认勾选注册文件资源管理器右键菜单（如仅需全局快捷键与 `agenthere` 命令行，可在安装选项中取消勾选，也可随时在设置页「通用」中注册或解除注册）；另有一个默认不勾选的选项，可把 **发送到 → AgentHere** 加入资源管理器；首次启动时会出现 3 步引导并扫描本机已安装的 Agent 与终端，开箱即可启用。
 
 > [!NOTE]
 > **关于 Windows SmartScreen 与管理员权限提示**：为了在 Windows 11 上接入原生一级右键菜单，安装程序需要管理员权限将 Sparse Package 的开源自签名证书导入本机并注册壳层扩展。由于未使用商业 EV 代码签名证书，首次运行安装包时 Windows SmartScreen 可能会提示「Windows 已保护你的电脑」，点击 **更多信息 → 仍要运行** 即可继续。所有正式安装包均由公开的 [GitHub Actions 工作流](.github/workflows/release.yml) 自动构建，并在 Release 中附带 `SHA256SUMS.txt` 供核对校验。

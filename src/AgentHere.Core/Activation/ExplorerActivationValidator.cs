@@ -61,7 +61,55 @@ public static class ExplorerActivationValidator
             InvocationKind = request.InvocationKind.Trim(),
             Timestamp = request.Timestamp.ToUniversalTime(),
             TotalSelectedCount = normalizedTotalSelectedCount,
+            Prefill = NormalizePrefill(request.Prefill),
         };
+    }
+
+    public static LaunchPrefill? NormalizePrefill(LaunchPrefill? prefill)
+    {
+        if (prefill is null)
+        {
+            return null;
+        }
+
+        var prompt = string.IsNullOrWhiteSpace(prefill.Prompt) ? null : prefill.Prompt;
+        if (prompt is not null && (prompt.Length > LaunchPrefill.MaxPromptLength || prompt.Contains('\0')))
+        {
+            throw new InvalidDataException("Explorer activation request has an invalid prefill prompt.");
+        }
+
+        if (prefill.MissingPathCount < 0)
+        {
+            throw new InvalidDataException("Explorer activation request has an invalid prefill missingPathCount.");
+        }
+
+        var firstMissingPath = prefill.MissingPathCount > 0
+            ? NormalizePrefillText(prefill.FirstMissingPath, LaunchPrefill.MaxMissingPathLength, "firstMissingPath")
+            : null;
+
+        var normalized = new LaunchPrefill(
+            Prompt: prompt,
+            Target: NormalizePrefillText(prefill.Target, LaunchPrefill.MaxNameLength, "target"),
+            Template: NormalizePrefillText(prefill.Template, LaunchPrefill.MaxNameLength, "template"),
+            MissingPathCount: prefill.MissingPathCount,
+            FirstMissingPath: firstMissingPath);
+        return normalized.IsEmpty ? null : normalized;
+    }
+
+    private static string? NormalizePrefillText(string? value, int maxLength, string fieldName)
+    {
+        var trimmed = value?.Trim();
+        if (string.IsNullOrEmpty(trimmed))
+        {
+            return null;
+        }
+
+        if (trimmed.Length > maxLength || trimmed.Any(char.IsControl))
+        {
+            throw new InvalidDataException($"Explorer activation request has an invalid prefill {fieldName}.");
+        }
+
+        return trimmed;
     }
 
     public static string NormalizeAbsolutePath(string? path, string fieldName)

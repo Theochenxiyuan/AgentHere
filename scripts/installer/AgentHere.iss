@@ -55,6 +55,7 @@ Name: "english"; MessagesFile: "compiler:Default.isl"
 [Tasks]
 Name: "contextmenu"; Description: "Add ""Ask Agent Here"" to the File Explorer context menu"; GroupDescription: "Additional options:"
 Name: "autostart"; Description: "Launch AgentHere in the background at Windows startup"; GroupDescription: "Additional options:"
+Name: "sendto"; Description: "Add AgentHere to the File Explorer ""Send to"" menu"; GroupDescription: "Additional options:"; Flags: unchecked
 
 [Files]
 Source: "{#StagingDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs restartreplace
@@ -73,6 +74,7 @@ Filename: "{app}\AgentHere.Desktop.exe"; Parameters: "--register-explorer"; Task
 Filename: "{app}\AgentHere.Desktop.exe"; Parameters: "--register-explorer --enable-autostart"; Tasks: contextmenu and autostart; StatusMsg: "Registering File Explorer context menu..."; Flags: runhidden waituntilterminated runasoriginaluser; Check: not IsRelaunchRequested
 Filename: "{app}\AgentHere.Desktop.exe"; Parameters: "--sync-cli-alias"; Tasks: not contextmenu and not autostart; StatusMsg: "Configuring agenthere command..."; Flags: runhidden waituntilterminated runasoriginaluser; Check: not IsRelaunchRequested
 Filename: "{app}\AgentHere.Desktop.exe"; Parameters: "--sync-cli-alias --enable-autostart"; Tasks: not contextmenu and autostart; StatusMsg: "Configuring AgentHere..."; Flags: runhidden waituntilterminated runasoriginaluser; Check: not IsRelaunchRequested
+Filename: "{app}\AgentHere.Desktop.exe"; Parameters: "--enable-send-to"; Tasks: sendto; StatusMsg: "Adding AgentHere to the Send to menu..."; Flags: runhidden waituntilterminated runasoriginaluser; Check: not IsRelaunchRequested
 ; In-app silent updates preserve the user's current context menu state: refresh if registered, otherwise keep the CLI alias synced.
 Filename: "{app}\AgentHere.Desktop.exe"; Parameters: "--refresh-explorer"; StatusMsg: "Updating File Explorer integration..."; Flags: runhidden waituntilterminated runasoriginaluser; Check: IsRelaunchRequested
 Filename: "{app}\AgentHere.Desktop.exe"; Parameters: "--welcome"; Description: "Launch AgentHere"; Flags: nowait postinstall skipifsilent runasoriginaluser

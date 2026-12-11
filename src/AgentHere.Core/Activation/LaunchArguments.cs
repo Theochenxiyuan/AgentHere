@@ -4,7 +4,7 @@ public sealed record LaunchArguments(
     bool StartInBackground,
     int? OpenSettingsTabIndex,
     string? ExplorerRepairResultPath,
-    string? DirectDirectory,
+    CommandLineLaunchOptions CommandLine,
     bool RegisterExplorer,
     bool EnableAutoStart,
     bool UnregisterExplorer,
@@ -12,7 +12,8 @@ public sealed record LaunchArguments(
     bool AfterUpdate = false,
     bool Welcome = false,
     bool RefreshExplorer = false,
-    bool SyncCliAlias = false)
+    bool SyncCliAlias = false,
+    bool EnableSendTo = false)
 {
     public static LaunchArguments Parse(IReadOnlyList<string> args)
     {
@@ -22,7 +23,7 @@ public sealed record LaunchArguments(
             StartInBackground: ContainsFlag(args, "--background"),
             OpenSettingsTabIndex: TryParseOpenSettingsTabIndex(args),
             ExplorerRepairResultPath: TryParseFlagValue(args, "--explorer-repair-result="),
-            DirectDirectory: TryParseDirectDirectoryArgument(args),
+            CommandLine: CommandLineLaunchOptions.Parse(args),
             RegisterExplorer: ContainsFlag(args, "--register-explorer"),
             EnableAutoStart: ContainsFlag(args, "--enable-autostart"),
             UnregisterExplorer: ContainsFlag(args, "--unregister-explorer"),
@@ -30,7 +31,8 @@ public sealed record LaunchArguments(
             AfterUpdate: ContainsFlag(args, "--after-update"),
             Welcome: ContainsFlag(args, "--welcome"),
             RefreshExplorer: ContainsFlag(args, "--refresh-explorer"),
-            SyncCliAlias: ContainsFlag(args, "--sync-cli-alias"));
+            SyncCliAlias: ContainsFlag(args, "--sync-cli-alias"),
+            EnableSendTo: ContainsFlag(args, "--enable-send-to"));
     }
 
     public static int? TryParseOpenSettingsTabIndex(IReadOnlyList<string> args)
@@ -53,7 +55,7 @@ public sealed record LaunchArguments(
                     "agents" => SettingsSections.Agents,
                     "templates" => SettingsSections.Templates,
                     "activation" or "launcher" => SettingsSections.Activation,
-            "folders" or "directories" => SettingsSections.Folders,
+                    "folders" or "directories" => SettingsSections.Folders,
                     "input" or "prompt" or "attachments" => SettingsSections.InputPrompt,
                     "terminal" => SettingsSections.Terminal,
                     "appearance" => SettingsSections.Appearance,
@@ -78,60 +80,6 @@ public sealed record LaunchArguments(
             {
                 var value = arg[prefix.Length..].Trim().Trim('"');
                 return string.IsNullOrWhiteSpace(value) ? null : value;
-            }
-        }
-
-        return null;
-    }
-
-    public static string? TryParseDirectDirectoryArgument(IReadOnlyList<string> args)
-    {
-        ArgumentNullException.ThrowIfNull(args);
-
-        for (var i = 0; i < args.Count; i++)
-        {
-            var arg = args[i];
-            if (string.IsNullOrWhiteSpace(arg))
-            {
-                continue;
-            }
-
-            if (string.Equals(arg, "--activation-file", StringComparison.OrdinalIgnoreCase))
-            {
-                i++;
-                continue;
-            }
-
-            if (string.Equals(arg, "--dir", StringComparison.OrdinalIgnoreCase) ||
-                string.Equals(arg, "--cwd", StringComparison.OrdinalIgnoreCase))
-            {
-                if (i + 1 < args.Count && !string.IsNullOrWhiteSpace(args[i + 1]))
-                {
-                    return args[i + 1].Trim().Trim('"');
-                }
-
-                return null;
-            }
-
-            if (arg.StartsWith("--dir=", StringComparison.OrdinalIgnoreCase))
-            {
-                var value = arg["--dir=".Length..].Trim().Trim('"');
-                return string.IsNullOrWhiteSpace(value) ? null : value;
-            }
-
-            if (arg.StartsWith("--cwd=", StringComparison.OrdinalIgnoreCase))
-            {
-                var value = arg["--cwd=".Length..].Trim().Trim('"');
-                return string.IsNullOrWhiteSpace(value) ? null : value;
-            }
-
-            if (!arg.StartsWith('-'))
-            {
-                var candidate = arg.Trim().Trim('"');
-                if (!string.IsNullOrWhiteSpace(candidate))
-                {
-                    return candidate;
-                }
             }
         }
 

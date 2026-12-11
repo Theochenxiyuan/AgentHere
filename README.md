@@ -95,6 +95,33 @@ It is purely a local launcher with **no built-in models or extra subscription**,
 - `Ctrl + S`: Save the agent configuration or template being edited
 - `Esc`: Cancel editing or close the dialog
 
+## Command Line
+
+The `agenthere` command opens the launcher and can fill it in. Nothing is sent until you press `Enter`.
+
+```powershell
+agenthere [path...] [--dir <folder>] [--files <path...>] [--prompt <text>] [--target <agent>] [--template <trigger>]
+```
+
+| Option | Effect |
+| --- | --- |
+| `path...` / `--files <path...>` | Attach files or folders. A single folder opens as the working folder instead. Relative paths resolve against the current folder. |
+| `--dir <folder>` | Working folder. Without it, the current folder is used when it contains the attachments, otherwise their shared parent folder. |
+| `--prompt <text>` | Text for the prompt box. |
+| `--target <agent>` | Agent for this launch only, by id (`claude`, `codex`, `opencode`, `pi`...) or display name. |
+| `--template <trigger>` | `/` template to apply, with or without the slash (`review` or `/review`). |
+
+Examples:
+
+```powershell
+agenthere src\app.ts --template review --target claude
+agenthere --dir D:\repo --files D:\logs\build.log --prompt "Why does the build fail?"
+```
+
+Other tools can call the same command: point a Directory Opus, Total Commander, OneCommander, or AutoHotkey action at `agenthere --files <selected files>`. You can also turn on **Send to → AgentHere** under **General** in Settings (or during installation).
+
+Notes: `agenthere.cmd` (used when the context menu is not registered as a sparse package) passes arguments through `cmd.exe`, which can alter `%` and unbalanced quotes; call `AgentHere.Desktop.exe` directly for complex prompts. In Git Bash, write templates without the leading slash, since MSYS rewrites `/review` into a path.
+
 ---
 
 ## Requirements
@@ -112,7 +139,7 @@ It is purely a local launcher with **no built-in models or extra subscription**,
 
 ### Install (recommended)
 
-Download the latest `AgentHere-Setup-<version>-win-x64.exe` from [GitHub Releases](https://github.com/Theochenxiyuan/AgentHere/releases) and run it. The installer imports the package signing certificate and offers an optional (checked by default) task to register the File Explorer context menu—uncheck it if you only need the global hotkey and `agenthere` command, or register/unregister anytime under **General** in Settings. On first launch, a 3-step onboarding wizard scans your installed agents and terminals so you can enable them right away.
+Download the latest `AgentHere-Setup-<version>-win-x64.exe` from [GitHub Releases](https://github.com/Theochenxiyuan/AgentHere/releases) and run it. The installer imports the package signing certificate and offers an optional (checked by default) task to register the File Explorer context menu—uncheck it if you only need the global hotkey and `agenthere` command, or register/unregister anytime under **General** in Settings. A separate task, unchecked by default, adds **Send to → AgentHere** to File Explorer. On first launch, a 3-step onboarding wizard scans your installed agents and terminals so you can enable them right away.
 
 > [!NOTE]
 > **Windows SmartScreen and administrator prompt**: To register the Windows 11 native top-level context menu via a Sparse Package, the installer requests administrator privileges and installs an open-source self-signed package certificate. Because the installer is not signed with a commercial EV code-signing certificate, Windows SmartScreen may show *"Windows protected your PC"*—choose **More info → Run anyway** to proceed. All official installers are built transparently by [GitHub Actions](.github/workflows/release.yml) and published alongside `SHA256SUMS.txt` for verification.

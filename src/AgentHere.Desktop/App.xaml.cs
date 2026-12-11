@@ -52,7 +52,6 @@ public partial class App : System.Windows.Application
         var startInBackground = launchArgs.StartInBackground;
         var initialSettingsTabIndex = launchArgs.OpenSettingsTabIndex;
         var repairResultPath = launchArgs.ExplorerRepairResultPath;
-        var explicitDirectoryArg = launchArgs.DirectDirectory;
 
         ExplorerActivationRequest? initialActivation;
         try
@@ -66,11 +65,8 @@ public partial class App : System.Windows.Application
             return;
         }
 
-        var directLaunchDir = initialActivation is null && !startInBackground && !launchArgs.Welcome
-            ? WorkingDirectoryResolver.ResolveDirectLaunchDirectory(
-                explicitDirectoryArgument: explicitDirectoryArg,
-                processCurrentDirectory: Environment.CurrentDirectory,
-                ambientDirectories: QuickLaunchCoordinator.GetAmbientLaunchDirectories())
+        var commandLineLaunch = initialActivation is null && !startInBackground && !launchArgs.Welcome
+            ? QuickLaunchCoordinator.CreateCommandLineRequest(launchArgs.CommandLine, Environment.CurrentDirectory)
             : null;
 
         _instanceMutex = new Mutex(true, InstanceMutexName, out var ownsMutex);
@@ -81,16 +77,18 @@ public partial class App : System.Windows.Application
 
         if (!ownsMutex)
         {
-            var activationToForward = initialActivation;
-            if (activationToForward is null && !startInBackground && !launchArgs.Welcome)
+            var activationToForward = initialActivation ?? commandLineLaunch;
+            try
             {
-                activationToForward = QuickLaunchCoordinator.CreateQuickLaunchRequest(directLaunchDir);
+                if (activationToForward is not null &&
+                    !ActivationPipeClient.TrySend(activationToForward, TimeSpan.FromSeconds(2)))
+                {
+                    WriteLocalLog("activation-forward-error.log", "Existing instance did not accept activation request within timeout.");
+                }
             }
-
-            if (activationToForward is not null &&
-                !ActivationPipeClient.TrySend(activationToForward, TimeSpan.FromSeconds(2)))
+            catch (InvalidDataException exception)
             {
-                WriteLocalLog("activation-forward-error.log", "Existing instance did not accept activation request within timeout.");
+                WriteLocalLog("activation-forward-error.log", exception.ToString());
             }
 
             Shutdown(0);
@@ -159,6 +157,7 @@ public partial class App : System.Windows.Application
             _launchRouter.ClipboardCopyCompleted += OnClipboardCopyCompleted;
 
             AutoStartRegistration.Sync(config.Settings.AutoStart);
+            SendToRegistration.Sync(config.Settings.SendToShortcut);
             ContextMenuTitleRegistration.Sync(config.Settings.ContextMenuTitle);
 
             _clipboardImageMonitor = new ClipboardImageMonitor();
@@ -230,9 +229,9 @@ public partial class App : System.Windows.Application
             {
                 OpenOnboardingWindow();
             }
-            else if (!startInBackground && !launchArgs.Welcome && !initialSettingsTabIndex.HasValue)
+            else if (commandLineLaunch is not null && !initialSettingsTabIndex.HasValue)
             {
-                _quickLaunchCoordinator.TriggerQuickLaunch(capturedDirectory: directLaunchDir);
+                ShowExplorerActivation(commandLineLaunch);
             }
 
             if (initialSettingsTabIndex.HasValue || !string.IsNullOrWhiteSpace(repairResultPath))
@@ -357,14 +356,9 @@ public partial class App : System.Windows.Application
             return;
         }
 
-        if (string.Equals(request.InvocationKind, "QuickLaunch", StringComparison.OrdinalIgnoreCase) ||
-            string.Equals(request.InvocationKind, "QuickLaunchFallback", StringComparison.OrdinalIgnoreCase))
+        if (QuickLaunchInvocationKinds.IsQuickLaunch(request.InvocationKind))
         {
-            var validated = ExplorerActivationValidator.Normalize(request);
-            var capturedDir = string.Equals(validated.InvocationKind, "QuickLaunchFallback", StringComparison.OrdinalIgnoreCase)
-                ? null
-                : validated.WorkingDirectory;
-            _quickLaunchCoordinator?.TriggerQuickLaunch(capturedDirectory: capturedDir);
+            _quickLaunchCoordinator?.TriggerQuickLaunch(ExplorerActivationValidator.Normalize(request));
             return;
         }
 
@@ -498,6 +492,7 @@ public partial class App : System.Windows.Application
         _themeManager?.ApplyMode(snapshot.Settings.ThemeMode);
         _uiScaleManager?.Apply(snapshot.Settings.UiScale);
         AutoStartRegistration.Sync(snapshot.Settings.AutoStart);
+        SendToRegistration.Sync(snapshot.Settings.SendToShortcut);
         ContextMenuTitleRegistration.Sync(snapshot.Settings.ContextMenuTitle);
         _trayIcon?.SetVisible(snapshot.Settings.ShowTrayIcon);
         _updateCoordinator?.ApplyAutoCheckSetting(snapshot.Settings.AutoCheckUpdates);

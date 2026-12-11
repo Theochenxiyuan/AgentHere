@@ -445,6 +445,8 @@
     <sys:String x:Key="Str_Settings_General_ShowTray_Desc">The app continues running in the background when hidden.</sys:String>
     <sys:String x:Key="Str_Settings_General_AutoStart_Title">Launch at Windows startup</sys:String>
     <sys:String x:Key="Str_Settings_General_AutoStart_Desc">Automatically start in the background when signing in to Windows.</sys:String>
+    <sys:String x:Key="Str_Settings_General_SendTo_Title">Add to the Send to menu</sys:String>
+    <sys:String x:Key="Str_Settings_General_SendTo_Desc">Select files in File Explorer, then choose Send to → AgentHere to bring them into the launcher.</sys:String>
     <sys:String x:Key="Str_Settings_General_Config_Title">Configuration files</sys:String>
     <sys:String x:Key="Str_Settings_General_Config_Desc">Reload from disk after manually editing configuration files.</sys:String>
     <sys:String x:Key="Str_Settings_General_Config_Reload">Reload</sys:String>
@@ -606,6 +608,10 @@
     <sys:String x:Key="Str_Launcher_History_TargetUnavailable">The original agent "{0}" is disabled or removed; the current agent is used instead.</sys:String>
     <sys:String x:Key="Str_Launcher_History_DirectoryMissing">The original folder no longer exists: {0}</sys:String>
     <sys:String x:Key="Str_Launcher_History_FilesMissing">{0} file(s) no longer exist and were removed from the capsules.</sys:String>
+    <sys:String x:Key="Str_Launcher_Prefill_TargetNotFound">No enabled agent matches "{0}"; the current agent is used instead.</sys:String>
+    <sys:String x:Key="Str_Launcher_Prefill_TemplateNotFound">Template "{0}" was not found.</sys:String>
+    <sys:String x:Key="Str_Launcher_Prefill_PathMissing">Skipped a path that was not found: {0}</sys:String>
+    <sys:String x:Key="Str_Launcher_Prefill_PathsMissing">Skipped {0} paths that were not found, such as {1}.</sys:String>
     <sys:String x:Key="Str_History_LaunchFailedBadge">Launch failed</sys:String>
     <sys:String x:Key="Str_History_Time_JustNow">Just now</sys:String>
     <sys:String x:Key="Str_History_Time_Minutes">{0} min ago</sys:String>

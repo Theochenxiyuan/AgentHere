@@ -19,7 +19,8 @@ internal sealed record QuickLaunchContext(
     string? ConfiguredDefaultDirectory,
     CapturedSelectionText? CapturedSelection,
     long SessionId,
-    CapturedFileSelection? CapturedFiles = null);
+    CapturedFileSelection? CapturedFiles = null,
+    LaunchPrefill? Prefill = null);
 
 public partial class PromptLauncherWindow : Window
 {
@@ -316,7 +317,9 @@ public partial class PromptLauncherWindow : Window
                                 Directory.Exists(context.CapturedDirectory);
         _hasManualDirectoryOverride = false;
 
+        var warnings = new List<string>();
         SelectInitialTargetForEntry(LauncherEntryKind.QuickLaunch);
+        ApplyPrefillTarget(context.Prefill, warnings);
 
         var activeTarget = BottomBar.GetSelectedTarget();
         var activeMode = BottomBar.GetEffectiveLaunchMode(activeTarget);
@@ -334,6 +337,13 @@ public partial class PromptLauncherWindow : Window
             : resolvedDir.Directory ?? Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
         var capturedFiles = resolvedDir.Source == WorkingDirectorySource.Captured ? context.CapturedFiles : null;
 
+        var prefillText = ResolvePrefillPromptText(context.Prefill, warnings);
+        if (prefillText is not null)
+        {
+            // The prefilled prompt replaces a draft kept from the last time the launcher was hidden.
+            _retainedDraft = null;
+        }
+
         if (capturedFiles is not null)
         {
             var normalized = ContextSelectionNormalizer.Normalize(initialCwd, capturedFiles.Paths);
@@ -341,14 +351,26 @@ public partial class PromptLauncherWindow : Window
 
             if (HotkeyFileSelectionPolicy.IsTruncated(capturedFiles))
             {
-                ShowStatusBanner(
-                    Loc.Format("Str_Launcher_SelectionTruncated", capturedFiles.Paths.Count, capturedFiles.TotalSelectedCount),
-                    isWarning: true);
+                warnings.Insert(0, Loc.Format(
+                    "Str_Launcher_SelectionTruncated",
+                    capturedFiles.Paths.Count,
+                    capturedFiles.TotalSelectedCount));
             }
         }
         else
         {
             PrepareContext(initialCwd, [], isUnbound: resolvedDir.IsUnbound);
+        }
+
+        if (prefillText is not null)
+        {
+            SetPromptText(prefillText, isRecalled: false);
+        }
+
+        AddMissingPathWarning(context.Prefill, warnings);
+        if (warnings.Count > 0)
+        {
+            ShowStatusBanner(string.Join(" ", warnings), isWarning: true);
         }
 
         if (context.CapturedSelection is not null)

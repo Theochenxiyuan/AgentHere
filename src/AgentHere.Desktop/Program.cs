@@ -14,6 +14,7 @@ internal static class Program
         if (parsedArgs.UnregisterExplorer)
         {
             AutoStartRegistration.Sync(false);
+            SendToRegistration.Sync(false);
             var result = ExplorerIntegrationService.UnregisterAsync(keepCliAlias: false).GetAwaiter().GetResult();
             if (!result.Success)
             {
@@ -29,11 +30,23 @@ internal static class Program
         if (parsedArgs.RegisterExplorer ||
             parsedArgs.RefreshExplorer ||
             parsedArgs.SyncCliAlias ||
-            parsedArgs.EnableAutoStart)
+            parsedArgs.EnableAutoStart ||
+            parsedArgs.EnableSendTo)
         {
             if (parsedArgs.EnableAutoStart)
             {
-                EnableAutoStartPreference();
+                EnableInstallerPreference(
+                    "installer-autostart-error.log",
+                    settings => settings.AutoStart ? settings : settings with { AutoStart = true },
+                    () => AutoStartRegistration.Sync(true));
+            }
+
+            if (parsedArgs.EnableSendTo)
+            {
+                EnableInstallerPreference(
+                    "installer-send-to-error.log",
+                    settings => settings.SendToShortcut ? settings : settings with { SendToShortcut = true },
+                    () => SendToRegistration.Sync(true));
             }
 
             if (parsedArgs.RegisterExplorer)
@@ -85,7 +98,10 @@ internal static class Program
         return app.Run();
     }
 
-    private static void EnableAutoStartPreference()
+    private static void EnableInstallerPreference(
+        string errorLogName,
+        Func<AppSettings, AppSettings> update,
+        Action apply)
     {
         try
         {
@@ -97,16 +113,17 @@ internal static class Program
             }
 
             var snapshot = store.Load();
-            if (!snapshot.Settings.AutoStart)
+            var updated = update(snapshot.Settings);
+            if (!ReferenceEquals(updated, snapshot.Settings))
             {
-                store.SaveSettings(snapshot.Settings with { AutoStart = true });
+                store.SaveSettings(updated);
             }
 
-            AutoStartRegistration.Sync(true);
+            apply();
         }
         catch (Exception exception)
         {
-            AppLogStore.WriteLog("installer-autostart-error.log", exception.ToString());
+            AppLogStore.WriteLog(errorLogName, exception.ToString());
         }
     }
 }

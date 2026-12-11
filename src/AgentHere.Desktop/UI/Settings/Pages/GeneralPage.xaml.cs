@@ -42,6 +42,7 @@ public partial class GeneralPage : System.Windows.Controls.UserControl
             ContextMenuTitleBox.Text = _committedContextMenuTitle ?? string.Empty;
             ShowTrayToggle.IsChecked = snapshot.Settings.ShowTrayIcon;
             AutoStartToggle.IsChecked = snapshot.Settings.AutoStart;
+            SendToToggle.IsChecked = snapshot.Settings.SendToShortcut;
         }
         finally
         {
@@ -57,6 +58,7 @@ public partial class GeneralPage : System.Windows.Controls.UserControl
         Language = _selectedLanguageMode,
         ShowTrayIcon = ShowTrayToggle.IsChecked == true,
         AutoStart = AutoStartToggle.IsChecked == true,
+        SendToShortcut = SendToToggle.IsChecked == true,
         ContextMenuTitle = _committedContextMenuTitle,
     };
 

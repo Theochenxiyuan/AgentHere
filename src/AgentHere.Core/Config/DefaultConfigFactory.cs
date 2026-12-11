@@ -471,6 +471,7 @@ public static class DefaultConfigFactory
         CaptureFileSelectionOnHotkey = true,
         ShowTrayIcon = true,
         AutoStart = false,
+        SendToShortcut = false,
         AutoCheckUpdates = true,
         HideOnDeactivate = true,
         PastedImageLocation = PastedImageLocations.Workspace,

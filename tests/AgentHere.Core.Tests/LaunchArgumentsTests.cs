@@ -13,7 +13,7 @@ public sealed class LaunchArgumentsTests
         Assert.False(parsed.StartInBackground);
         Assert.Null(parsed.OpenSettingsTabIndex);
         Assert.Null(parsed.ExplorerRepairResultPath);
-        Assert.Null(parsed.DirectDirectory);
+        AssertNoCommandLineLaunch(parsed);
         Assert.False(parsed.RegisterExplorer);
         Assert.False(parsed.EnableAutoStart);
         Assert.False(parsed.UnregisterExplorer);
@@ -32,7 +32,7 @@ public sealed class LaunchArgumentsTests
 
         Assert.True(parsed.Welcome);
         Assert.False(parsed.StartInBackground);
-        Assert.Null(parsed.DirectDirectory);
+        AssertNoCommandLineLaunch(parsed);
     }
 
     [Fact]
@@ -42,7 +42,7 @@ public sealed class LaunchArgumentsTests
 
         Assert.True(parsed.StartInBackground);
         Assert.True(parsed.AfterUpdate);
-        Assert.Null(parsed.DirectDirectory);
+        AssertNoCommandLineLaunch(parsed);
         Assert.False(LaunchArguments.Parse(["--background"]).AfterUpdate);
     }
 
@@ -55,7 +55,7 @@ public sealed class LaunchArgumentsTests
         var parsed = LaunchArguments.Parse([flag]);
 
         Assert.True(parsed.StartInBackground);
-        Assert.Null(parsed.DirectDirectory);
+        AssertNoCommandLineLaunch(parsed);
     }
 
     [Theory]
@@ -88,7 +88,7 @@ public sealed class LaunchArgumentsTests
         var parsed = LaunchArguments.Parse([arg]);
 
         Assert.Equal(expectedTab, parsed.OpenSettingsTabIndex);
-        Assert.Null(parsed.DirectDirectory);
+        AssertNoCommandLineLaunch(parsed);
     }
 
     [Fact]
@@ -123,79 +123,6 @@ public sealed class LaunchArgumentsTests
         Assert.Null(value);
     }
 
-    [Theory]
-    [InlineData(new[] { @"D:\Projects\repo" }, @"D:\Projects\repo")]
-    [InlineData(new[] { "  \"D:\\My Projects\\repo\"  " }, @"D:\My Projects\repo")]
-    [InlineData(new[] { "--dir", @"D:\Projects\repo" }, @"D:\Projects\repo")]
-    [InlineData(new[] { "--DIR", "\"D:\\My Projects\\repo\"" }, @"D:\My Projects\repo")]
-    [InlineData(new[] { "--cwd", @"D:\Projects\repo" }, @"D:\Projects\repo")]
-    [InlineData(new[] { "--CWD", "  \"D:\\Projects\\repo\" " }, @"D:\Projects\repo")]
-    [InlineData(new[] { @"--dir=D:\Projects\repo" }, @"D:\Projects\repo")]
-    [InlineData(new[] { "--dir=\"D:\\My Projects\\repo\"" }, @"D:\My Projects\repo")]
-    [InlineData(new[] { @"--cwd=D:\Projects\repo" }, @"D:\Projects\repo")]
-    [InlineData(new[] { "--CWD= \"D:\\My Projects\\repo\" " }, @"D:\My Projects\repo")]
-    public void TryParseDirectDirectoryArgument_AcceptsPositionalAndFlagForms(string[] args, string expected)
-    {
-        var actual = LaunchArguments.TryParseDirectDirectoryArgument(args);
-
-        Assert.Equal(expected, actual);
-    }
-
-    public static TheoryData<string[]> EmptyExplicitDirectoryCases =>
-    [
-        ["--dir"],
-        ["--cwd"],
-        ["--dir", "   ", @"D:\fallback"],
-        ["--cwd", "", @"D:\fallback"],
-        ["--dir=", @"D:\fallback"],
-        ["--dir=\"\"", @"D:\fallback"],
-        ["--cwd=   ", @"D:\fallback"],
-    ];
-
-    [Theory]
-    [MemberData(nameof(EmptyExplicitDirectoryCases))]
-    public void TryParseDirectDirectoryArgument_EmptyExplicitDirStopsScanningAndReturnsNull(string[] args)
-    {
-        var actual = LaunchArguments.TryParseDirectDirectoryArgument(args);
-
-        Assert.Null(actual);
-    }
-
-    [Fact]
-    public void TryParseDirectDirectoryArgument_SkipsActivationFileAndItsValue()
-    {
-        var activationOnly = LaunchArguments.TryParseDirectDirectoryArgument(
-            ["--activation-file", @"C:\Users\demo\AppData\Local\AgentHere\activations\00000000-0000-0000-0000-000000000000.json"]);
-        var activationTrailing = LaunchArguments.TryParseDirectDirectoryArgument(["--activation-file"]);
-        var activationThenPositional = LaunchArguments.TryParseDirectDirectoryArgument(
-            ["--activation-file", @"C:\temp\payload.json", @"D:\Projects\app"]);
-
-        Assert.Null(activationOnly);
-        Assert.Null(activationTrailing);
-        Assert.Equal(@"D:\Projects\app", activationThenPositional);
-    }
-
-    [Fact]
-    public void TryParseDirectDirectoryArgument_IgnoresUnknownFlagsAndBlankOrQuoteOnlyTokens()
-    {
-        var actual = LaunchArguments.TryParseDirectDirectoryArgument(
-            ["", "   ", "\"\"", "--unknown-flag", "-v", "--background", @"D:\Projects\app"]);
-
-        Assert.Equal(@"D:\Projects\app", actual);
-    }
-
-    [Fact]
-    public void TryParseDirectDirectoryArgument_FirstMatchingDirectoryWins()
-    {
-        var positionalFirst = LaunchArguments.TryParseDirectDirectoryArgument(
-            [@"D:\first", "--dir", @"D:\second"]);
-        var flagFirst = LaunchArguments.TryParseDirectDirectoryArgument(
-            [@"--dir=D:\first", @"D:\second"]);
-
-        Assert.Equal(@"D:\first", positionalFirst);
-        Assert.Equal(@"D:\first", flagFirst);
-    }
-
     [Fact]
     public void Parse_InstallerFlags_AreParsedCaseInsensitively()
     {
@@ -211,6 +138,17 @@ public sealed class LaunchArgumentsTests
         Assert.True(unregister.UnregisterExplorer);
         Assert.False(unregister.RefreshExplorer);
         Assert.False(unregister.SyncCliAlias);
+        Assert.False(unregister.EnableSendTo);
+    }
+
+    [Fact]
+    public void Parse_EnableSendToFlag_IsParsedCaseInsensitivelyAndNotTreatedAsPath()
+    {
+        var parsed = LaunchArguments.Parse(["--Enable-Send-To"]);
+
+        Assert.True(parsed.EnableSendTo);
+        Assert.False(parsed.EnableAutoStart);
+        AssertNoCommandLineLaunch(parsed);
     }
 
     [Fact]
@@ -222,13 +160,13 @@ public sealed class LaunchArgumentsTests
         Assert.True(refresh.RefreshExplorer);
         Assert.False(refresh.RegisterExplorer);
         Assert.False(refresh.SyncCliAlias);
-        Assert.Null(refresh.DirectDirectory);
+        AssertNoCommandLineLaunch(refresh);
 
         Assert.True(syncAlias.SyncCliAlias);
         Assert.True(syncAlias.EnableAutoStart);
         Assert.False(syncAlias.RegisterExplorer);
         Assert.False(syncAlias.RefreshExplorer);
-        Assert.Null(syncAlias.DirectDirectory);
+        AssertNoCommandLineLaunch(syncAlias);
     }
 
     [Fact]
@@ -244,7 +182,7 @@ public sealed class LaunchArgumentsTests
         Assert.True(parsed.StartInBackground);
         Assert.Equal(SettingsSections.General, parsed.OpenSettingsTabIndex);
         Assert.Equal(@"C:\Users\demo\AppData\Local\Temp\repair.json", parsed.ExplorerRepairResultPath);
-        Assert.Null(parsed.DirectDirectory);
+        AssertNoCommandLineLaunch(parsed);
     }
 
     [Theory]
@@ -258,6 +196,15 @@ public sealed class LaunchArgumentsTests
 
         Assert.True(parsed.RegisterExplorer);
         Assert.Equal(expected, parsed.ExplorerMode);
-        Assert.Null(parsed.DirectDirectory);
+        AssertNoCommandLineLaunch(parsed);
+    }
+
+    private static void AssertNoCommandLineLaunch(LaunchArguments parsed)
+    {
+        Assert.Null(parsed.CommandLine.Directory);
+        Assert.Empty(parsed.CommandLine.Paths);
+        Assert.Null(parsed.CommandLine.Prompt);
+        Assert.Null(parsed.CommandLine.Target);
+        Assert.Null(parsed.CommandLine.Template);
     }
 }
