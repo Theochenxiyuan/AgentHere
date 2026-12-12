@@ -1,9 +1,7 @@
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Input;
 using AgentHere.Core.Config;
 using AgentHere.Desktop.Localization;
-using AgentHere.Desktop.Shell;
 
 namespace AgentHere.Desktop.UI.Settings.Pages;
 
@@ -12,9 +10,6 @@ public partial class ActivationPage : System.Windows.Controls.UserControl
     private ISettingsPageHost? _host;
     private string? _selectedExplorerDefaultTargetId;
     private string? _selectedQuickLaunchDefaultTargetId;
-    private string _committedGlobalHotkeyGesture = AppSettings.DefaultGlobalHotkeyGesture;
-    private string _draftGlobalHotkeyGesture = AppSettings.DefaultGlobalHotkeyGesture;
-    private bool _isRecordingGlobalHotkey;
     private string _selectedContextMenuPlacementMode = LauncherPlacementModes.DefaultContextMenu;
     private string _selectedQuickLaunchPlacementMode = LauncherPlacementModes.DefaultQuickLaunch;
     private bool _suppressFormEvents;
@@ -23,8 +18,6 @@ public partial class ActivationPage : System.Windows.Controls.UserControl
     {
         InitializeComponent();
     }
-
-    internal bool IsRecordingGlobalHotkey => _isRecordingGlobalHotkey;
 
     internal void Initialize(ISettingsPageHost host)
     {
@@ -38,16 +31,12 @@ public partial class ActivationPage : System.Windows.Controls.UserControl
         {
             _selectedExplorerDefaultTargetId = AppSettings.NormalizeOptionalId(snapshot.Settings.ExplorerDefaultTargetId);
             _selectedQuickLaunchDefaultTargetId = AppSettings.NormalizeOptionalId(snapshot.Settings.QuickLaunchDefaultTargetId);
-            _committedGlobalHotkeyGesture = GlobalHotkeySpec.NormalizeGesture(snapshot.Settings.GlobalHotkeyGesture);
-            _draftGlobalHotkeyGesture = _committedGlobalHotkeyGesture;
             _selectedContextMenuPlacementMode = snapshot.Settings.ResolvePlacementMode(LauncherEntryKind.ExplorerContextMenu);
             _selectedQuickLaunchPlacementMode = snapshot.Settings.ResolvePlacementMode(LauncherEntryKind.QuickLaunch);
 
             SettingsUiHelpers.SelectComboBoxByTag(ContextMenuPlacementComboBox, _selectedContextMenuPlacementMode);
             SettingsUiHelpers.SelectComboBoxByTag(QuickLaunchPlacementComboBox, _selectedQuickLaunchPlacementMode);
 
-            GlobalHotkeyEnabledToggle.IsChecked = snapshot.Settings.GlobalHotkeyEnabled;
-            GlobalHotkeyRecorderBox.Text = GlobalHotkeySpec.FormatDisplay(_committedGlobalHotkeyGesture);
             CaptureSelectionOnHotkeyToggle.IsChecked = snapshot.Settings.CaptureSelectionOnHotkey;
             AllowClipboardFallbackToggle.IsChecked = snapshot.Settings.AllowClipboardFallbackOnHotkey;
             CaptureFileSelectionOnHotkeyToggle.IsChecked = snapshot.Settings.CaptureFileSelectionOnHotkey;
@@ -60,15 +49,13 @@ public partial class ActivationPage : System.Windows.Controls.UserControl
             _suppressFormEvents = false;
         }
 
-        UpdateGlobalHotkeyControls();
+        UpdateCaptureControls();
     }
 
     internal AppSettings ApplyToSettings(AppSettings settings) => settings with
     {
         ExplorerDefaultTargetId = AppSettings.NormalizeOptionalId(_selectedExplorerDefaultTargetId),
         QuickLaunchDefaultTargetId = AppSettings.NormalizeOptionalId(_selectedQuickLaunchDefaultTargetId),
-        GlobalHotkeyEnabled = GlobalHotkeyEnabledToggle.IsChecked == true,
-        GlobalHotkeyGesture = GlobalHotkeySpec.NormalizeGesture(_committedGlobalHotkeyGesture),
         CaptureSelectionOnHotkey = CaptureSelectionOnHotkeyToggle.IsChecked == true,
         AllowClipboardFallbackOnHotkey = AllowClipboardFallbackToggle.IsChecked == true,
         CaptureFileSelectionOnHotkey = CaptureFileSelectionOnHotkeyToggle.IsChecked == true,
@@ -90,16 +77,6 @@ public partial class ActivationPage : System.Windows.Controls.UserControl
         finally
         {
             _suppressFormEvents = false;
-        }
-
-        RefreshGlobalHotkeyStatusBadge();
-    }
-
-    internal void TryHandleSaveShortcut()
-    {
-        if (SaveGlobalHotkeyButton.IsEnabled)
-        {
-            OnSaveGlobalHotkeyClick(this, new RoutedEventArgs());
         }
     }
 
@@ -150,157 +127,6 @@ public partial class ActivationPage : System.Windows.Controls.UserControl
         SettingsUiHelpers.SelectComboBoxByTag(comboBox, matched ? selectedTargetId! : string.Empty);
     }
 
-    private void OnGlobalHotkeyToggleClick(object sender, RoutedEventArgs e)
-    {
-        if (_suppressFormEvents || _host is null)
-        {
-            return;
-        }
-
-        if (!_host.PersistSettings(Loc.Get("Str_Settings_Status_Saved")))
-        {
-            RefreshGlobalHotkeyStatusBadge();
-            return;
-        }
-
-        ApplyHotkeyRegistrationToast(isToggleOff: GlobalHotkeyEnabledToggle.IsChecked != true);
-    }
-
-    private void OnHotkeyRecorderGotFocus(object sender, KeyboardFocusChangedEventArgs e)
-    {
-        _isRecordingGlobalHotkey = true;
-        _host?.SetHotkeyPaused(true);
-        GlobalHotkeyRecorderPlaceholder.Text = Loc.Get("Str_Settings_General_Hotkey_RecordingHint");
-    }
-
-    private void OnHotkeyRecorderLostFocus(object sender, KeyboardFocusChangedEventArgs e)
-    {
-        _isRecordingGlobalHotkey = false;
-        _host?.SetHotkeyPaused(false);
-        GlobalHotkeyRecorderPlaceholder.Text = Loc.Get("Str_Settings_General_Hotkey_RecorderHint");
-        GlobalHotkeyRecorderBox.Text = GlobalHotkeySpec.FormatDisplay(_draftGlobalHotkeyGesture);
-    }
-
-    private void OnHotkeyRecorderPreviewKeyDown(object sender, System.Windows.Input.KeyEventArgs e)
-    {
-        var capture = HotkeyRecorderHelper.TryCapture(e);
-        e.Handled = true;
-
-        switch (capture.Outcome)
-        {
-            case HotkeyCaptureOutcome.Cancel:
-                Keyboard.ClearFocus();
-                _host?.FocusWindow();
-                return;
-            case HotkeyCaptureOutcome.IgnoreModifierOnly:
-                return;
-            case HotkeyCaptureOutcome.InvalidCombo:
-                _host?.ShowStatus(Loc.Get("Str_Settings_General_Hotkey_InvalidCombo"), isError: true);
-                return;
-            case HotkeyCaptureOutcome.Captured when capture.Spec is not null:
-                _draftGlobalHotkeyGesture = capture.Spec.CanonicalString;
-                GlobalHotkeyRecorderBox.Text = capture.Spec.DisplayString;
-                UpdateGlobalHotkeyControls();
-                return;
-        }
-    }
-
-    private void OnDiscardGlobalHotkeyClick(object sender, RoutedEventArgs e)
-    {
-        _draftGlobalHotkeyGesture = _committedGlobalHotkeyGesture;
-        GlobalHotkeyRecorderBox.Text = GlobalHotkeySpec.FormatDisplay(_committedGlobalHotkeyGesture);
-        UpdateGlobalHotkeyControls();
-        _host?.ShowStatus(Loc.Get("Str_Settings_Status_HotkeyDiscarded"), isError: false);
-    }
-
-    private void OnSaveGlobalHotkeyClick(object sender, RoutedEventArgs e)
-    {
-        if (_host is null)
-        {
-            return;
-        }
-
-        _committedGlobalHotkeyGesture = GlobalHotkeySpec.NormalizeGesture(_draftGlobalHotkeyGesture);
-        _draftGlobalHotkeyGesture = _committedGlobalHotkeyGesture;
-        GlobalHotkeyRecorderBox.Text = GlobalHotkeySpec.FormatDisplay(_committedGlobalHotkeyGesture);
-        UpdateGlobalHotkeyControls();
-
-        if (!_host.PersistSettings(Loc.Get("Str_Settings_Status_HotkeySaved")))
-        {
-            RefreshGlobalHotkeyStatusBadge();
-            return;
-        }
-
-        ApplyHotkeyRegistrationToast(isToggleOff: GlobalHotkeyEnabledToggle.IsChecked != true);
-    }
-
-    private void ApplyHotkeyRegistrationToast(bool isToggleOff)
-    {
-        if (_host is null)
-        {
-            return;
-        }
-
-        RefreshGlobalHotkeyStatusBadge();
-        var status = _host.GetHotkeyStatus();
-        if (isToggleOff)
-        {
-            _host.ShowStatus(Loc.Get("Str_Settings_Status_HotkeyDisabled"), isError: false);
-            return;
-        }
-
-        var display = GlobalHotkeySpec.FormatDisplay(status.Gesture ?? _committedGlobalHotkeyGesture);
-        switch (status.Status)
-        {
-            case HotkeyRegistrationStatusKind.Registered:
-                _host.ShowStatus(Loc.Format("Str_Settings_Status_HotkeyRegistered", display), isError: false);
-                break;
-            case HotkeyRegistrationStatusKind.Conflict:
-                _host.ShowStatus(Loc.Format("Str_Settings_Status_HotkeyConflict", display), isError: true);
-                break;
-            case HotkeyRegistrationStatusKind.InvalidGesture:
-                _host.ShowStatus(Loc.Get("Str_Settings_General_Hotkey_InvalidCombo"), isError: true);
-                break;
-            case HotkeyRegistrationStatusKind.Failed:
-                _host.ShowStatus(Loc.Format("Str_Settings_Status_HotkeyFailed", display), isError: true);
-                break;
-        }
-    }
-
-    private void RefreshGlobalHotkeyStatusBadge()
-    {
-        if (_host is null)
-        {
-            return;
-        }
-
-        var enabled = GlobalHotkeyEnabledToggle.IsChecked == true;
-        if (!enabled)
-        {
-            GlobalHotkeyStatusBadge.Visibility = Visibility.Collapsed;
-            return;
-        }
-
-        var status = _host.GetHotkeyStatus();
-        GlobalHotkeyStatusBadge.Visibility = Visibility.Visible;
-        if (status.Status == HotkeyRegistrationStatusKind.Registered)
-        {
-            GlobalHotkeyStatusBadge.SetResourceReference(Border.BackgroundProperty, "SuccessBg");
-            GlobalHotkeyStatusBadge.SetResourceReference(Border.BorderBrushProperty, "SuccessBorder");
-            GlobalHotkeyStatusBadgeText.SetResourceReference(TextBlock.ForegroundProperty, "SuccessFg");
-            GlobalHotkeyStatusBadgeText.Text = Loc.Get("Str_Settings_General_Hotkey_BadgeActive");
-        }
-        else
-        {
-            GlobalHotkeyStatusBadge.SetResourceReference(Border.BackgroundProperty, "DangerBg");
-            GlobalHotkeyStatusBadge.SetResourceReference(Border.BorderBrushProperty, "DangerBorder");
-            GlobalHotkeyStatusBadgeText.SetResourceReference(TextBlock.ForegroundProperty, "DangerFg");
-            GlobalHotkeyStatusBadgeText.Text = status.Status == HotkeyRegistrationStatusKind.Conflict
-                ? Loc.Get("Str_Settings_General_Hotkey_BadgeConflict")
-                : Loc.Get("Str_Settings_General_Hotkey_BadgeFailed");
-        }
-    }
-
     private void OnCaptureSelectionToggleClick(object sender, RoutedEventArgs e)
     {
         if (_suppressFormEvents || _host is null)
@@ -308,24 +134,15 @@ public partial class ActivationPage : System.Windows.Controls.UserControl
             return;
         }
 
-        UpdateGlobalHotkeyControls();
+        UpdateCaptureControls();
         _ = _host.PersistSettings(Loc.Get("Str_Settings_Status_Saved"));
     }
 
-    private void UpdateGlobalHotkeyControls()
+    private void UpdateCaptureControls()
     {
-        var isDirty = !string.Equals(
-            GlobalHotkeySpec.NormalizeGesture(_draftGlobalHotkeyGesture),
-            _committedGlobalHotkeyGesture,
-            StringComparison.OrdinalIgnoreCase);
-        DiscardGlobalHotkeyButton.IsEnabled = isDirty;
-        SaveGlobalHotkeyButton.IsEnabled = isDirty;
-
         var captureEnabled = CaptureSelectionOnHotkeyToggle.IsChecked == true;
         AllowClipboardFallbackToggle.IsEnabled = captureEnabled;
         ClipboardFallbackRow.Opacity = captureEnabled ? 1.0 : 0.52;
-
-        RefreshGlobalHotkeyStatusBadge();
     }
 
     private void OnEntryDefaultAgentSelectionChanged(object sender, SelectionChangedEventArgs e)

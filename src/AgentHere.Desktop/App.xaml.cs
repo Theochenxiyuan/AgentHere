@@ -65,7 +65,7 @@ public partial class App : System.Windows.Application
             return;
         }
 
-        var commandLineLaunch = initialActivation is null && !startInBackground && !launchArgs.Welcome
+        var commandLineLaunch = initialActivation is null && !initialSettingsTabIndex.HasValue && !startInBackground && !launchArgs.Welcome
             ? QuickLaunchCoordinator.CreateCommandLineRequest(launchArgs.CommandLine, Environment.CurrentDirectory)
             : null;
 
@@ -77,7 +77,9 @@ public partial class App : System.Windows.Application
 
         if (!ownsMutex)
         {
-            var activationToForward = initialActivation ?? commandLineLaunch;
+            var activationToForward = initialActivation ?? (initialSettingsTabIndex is int section
+                ? ExplorerActivationRequest.ForSettings(section)
+                : commandLineLaunch);
             try
             {
                 if (activationToForward is not null &&
@@ -142,6 +144,10 @@ public partial class App : System.Windows.Application
                 OnboardingStateStore.MarkCompleted();
                 savedOnboardingCompleted = true;
             }
+            else if (!hadExistingSettings)
+            {
+                OnboardingStateStore.DismissTargetShortcutHint();
+            }
 
             _promptHistory.PruneExpired(config.Settings.PromptHistoryRetention);
 
@@ -179,6 +185,7 @@ public partial class App : System.Windows.Application
                 clipboardImageMonitor: _clipboardImageMonitor,
                 onDirectorySettingsChanged: _configCoordinator.HandleDirectorySettingsChanged);
             _launcherWindow.LauncherAppearing += () => _clipboardToastWindow?.HideImmediate();
+            _launcherWindow.TargetShortcutHintPending = hadExistingSettings && OnboardingStateStore.ShouldShowTargetShortcutHint();
             _launcherWindow.ApplyConfig(config);
             _configCoordinator.RuntimeSettingsChanged += _launcherWindow.UpdateRuntimeSettings;
             _configCoordinator.RuntimeSettingsChanged += settings => _settingsWindow?.RefreshFolderSettings(settings);
@@ -229,7 +236,7 @@ public partial class App : System.Windows.Application
             {
                 OpenOnboardingWindow();
             }
-            else if (commandLineLaunch is not null && !initialSettingsTabIndex.HasValue)
+            else if (commandLineLaunch is not null)
             {
                 ShowExplorerActivation(commandLineLaunch);
             }
@@ -351,6 +358,12 @@ public partial class App : System.Windows.Application
 
     private void ShowExplorerActivation(ExplorerActivationRequest request)
     {
+        if (request.InvocationKind == ExplorerActivationRequest.OpenSettings && request.SettingsTabIndex is int section)
+        {
+            OpenSettingsWindow(SettingsSections.Clamp(section), null);
+            return;
+        }
+
         if (_launcherWindow is null)
         {
             return;

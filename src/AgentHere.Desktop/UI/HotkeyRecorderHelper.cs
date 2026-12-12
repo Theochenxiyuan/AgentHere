@@ -1,5 +1,6 @@
 using System.Windows.Input;
 using AgentHere.Core.Config;
+using AgentHere.Desktop.Localization;
 
 namespace AgentHere.Desktop.UI;
 
@@ -17,6 +18,11 @@ internal readonly record struct HotkeyCaptureResult(
 
 internal static class HotkeyRecorderHelper
 {
+    public static string DescribeConflict(string conflict) =>
+        conflict is "modifiers" or "system"
+            ? Loc.Get($"Str_Shortcuts_{conflict}")
+            : Loc.Format("Str_Shortcuts_Conflict", Loc.Get($"Str_Shortcuts_{conflict}"));
+
     public static HotkeyCaptureResult TryCapture(System.Windows.Input.KeyEventArgs e)
     {
         var key = e.Key == Key.System ? e.SystemKey : e.Key;
@@ -32,32 +38,17 @@ internal static class HotkeyRecorderHelper
             return new HotkeyCaptureResult(HotkeyCaptureOutcome.IgnoreModifierOnly);
         }
 
-        var modifiers = HotkeyModifiers.None;
-        if (Keyboard.Modifiers.HasFlag(ModifierKeys.Control))
-        {
-            modifiers |= HotkeyModifiers.Control;
-        }
-
-        if (Keyboard.Modifiers.HasFlag(ModifierKeys.Alt))
-        {
-            modifiers |= HotkeyModifiers.Alt;
-        }
-
-        if (Keyboard.Modifiers.HasFlag(ModifierKeys.Shift))
-        {
-            modifiers |= HotkeyModifiers.Shift;
-        }
-
-        if (Keyboard.Modifiers.HasFlag(ModifierKeys.Windows) ||
-            Keyboard.IsKeyDown(Key.LWin) ||
-            Keyboard.IsKeyDown(Key.RWin))
-        {
-            modifiers |= HotkeyModifiers.Win;
-        }
-
-        var virtualKey = (uint)KeyInterop.VirtualKeyFromKey(key);
-        return GlobalHotkeySpec.TryCreate(modifiers, virtualKey, out var spec) && spec is not null
+        return GlobalHotkeySpec.TryCreate(GetModifiers(), (uint)KeyInterop.VirtualKeyFromKey(key), out var spec) && spec is not null
             ? new HotkeyCaptureResult(HotkeyCaptureOutcome.Captured, spec)
             : new HotkeyCaptureResult(HotkeyCaptureOutcome.InvalidCombo);
+    }
+
+    public static HotkeyModifiers GetModifiers()
+    {
+        // WPF ModifierKeys and the RegisterHotKey flags use the same four bits.
+        var modifiers = (HotkeyModifiers)Keyboard.Modifiers;
+        return Keyboard.IsKeyDown(Key.LWin) || Keyboard.IsKeyDown(Key.RWin)
+            ? modifiers | HotkeyModifiers.Win
+            : modifiers;
     }
 }

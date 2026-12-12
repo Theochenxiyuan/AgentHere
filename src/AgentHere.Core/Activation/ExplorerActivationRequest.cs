@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace AgentHere.Core.Activation;
 
 public static class ExplorerActivationProtocol
@@ -19,7 +21,26 @@ public sealed record ExplorerActivationRequest(
     string InvocationKind,
     DateTimeOffset Timestamp,
     int? TotalSelectedCount = null,
-    LaunchPrefill? Prefill = null);
+    LaunchPrefill? Prefill = null)
+{
+    public const string OpenSettings = "OpenSettings";
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public int? SettingsTabIndex { get; init; }
+
+    public static ExplorerActivationRequest ForSettings(int section) => new(
+        ProtocolVersion: ExplorerActivationProtocol.Version,
+        RequestId: Guid.NewGuid(),
+        WorkingDirectory: AppContext.BaseDirectory,
+        SelectedPaths: [],
+        CursorPosition: null,
+        ExplorerWindowHandle: 0,
+        InvocationKind: OpenSettings,
+        Timestamp: DateTimeOffset.UtcNow)
+    {
+        SettingsTabIndex = SettingsSections.Clamp(section),
+    };
+}
 
 public static class QuickLaunchInvocationKinds
 {

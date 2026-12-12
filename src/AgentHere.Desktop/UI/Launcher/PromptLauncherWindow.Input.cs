@@ -3,13 +3,18 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using AgentHere.Core.Activation;
+using AgentHere.Core.Config;
 using AgentHere.Core.Execution;
 using AgentHere.Desktop.Localization;
+using AgentHere.Desktop.Shell;
 
 namespace AgentHere.Desktop.UI;
 
 public partial class PromptLauncherWindow
 {
+    private IReadOnlyDictionary<string, GlobalHotkeySpec> _shortcuts = LauncherShortcutMap.Defaults;
+    internal bool TargetShortcutHintPending { get; set; }
+
     private void OnPromptTextChanged(object sender, TextChangedEventArgs e)
     {
         PlaceholderText.Visibility = string.IsNullOrEmpty(PromptTextBox.Text)
@@ -81,27 +86,43 @@ public partial class PromptLauncherWindow
 
         if (e.Key == Key.Tab)
         {
-            CloseAllPopups();
-            var delta = Keyboard.Modifiers.HasFlag(ModifierKeys.Shift) ? -1 : 1;
-            BottomBar.CycleTarget(delta);
             e.Handled = true;
-            return;
+            if (TargetShortcutHintPending && StatusBanner.Visibility != Visibility.Visible &&
+                Keyboard.Modifiers is ModifierKeys.None or ModifierKeys.Shift)
+            {
+                TargetShortcutHintPending = false;
+                var forward = _shortcuts[LauncherShortcutMap.CycleTarget];
+                var gesture = Keyboard.Modifiers == ModifierKeys.Shift
+                    ? LauncherShortcutMap.Get(_shortcuts, LauncherShortcutMap.PreviousTarget) ?? forward
+                    : forward;
+                var messageKey = _settings.GlobalHotkeyEnabled && gesture == _shortcuts[LauncherShortcutMap.Global]
+                    ? "Str_Launcher_TargetShortcutConflict"
+                    : "Str_Launcher_TargetShortcutChanged";
+                ShowStatusBanner(Loc.Format(messageKey, gesture.CanonicalString), isWarning: true);
+                OnboardingStateStore.DismissTargetShortcutHint();
+            }
+        }
+    }
+
+    private bool TryHandleSwitchShortcut(Key key, HotkeyModifiers modifiers)
+    {
+        if (LauncherShortcutMap.Match(_shortcuts, modifiers, (uint)KeyInterop.VirtualKeyFromKey(key)) is not { } action)
+        {
+            return false;
         }
 
-        if (e.Key == Key.System && e.SystemKey == Key.L && Keyboard.Modifiers == ModifierKeys.Alt)
+        CloseAllPopups();
+        switch (action)
         {
-            CloseAllPopups();
-            BottomBar.CycleLaunchMode(1);
-            e.Handled = true;
-            return;
+            case LauncherShortcutMap.CycleTarget: BottomBar.CycleTarget(1); break;
+            case LauncherShortcutMap.PreviousTarget: BottomBar.CycleTarget(-1); break;
+            case LauncherShortcutMap.CycleLaunchMode: BottomBar.CycleLaunchMode(1); break;
+            case LauncherShortcutMap.PreviousLaunchMode: BottomBar.CycleLaunchMode(-1); break;
+            case LauncherShortcutMap.CycleModel: BottomBar.CycleModel(1); break;
+            case LauncherShortcutMap.PreviousModel: BottomBar.CycleModel(-1); break;
         }
 
-        if (e.Key == Key.System && e.SystemKey == Key.M && Keyboard.Modifiers == ModifierKeys.Alt)
-        {
-            CloseAllPopups();
-            BottomBar.CycleModel(1);
-            e.Handled = true;
-        }
+        return true;
     }
 
     private void OnWindowPreviewKeyDown(object sender, System.Windows.Input.KeyEventArgs e)
@@ -113,6 +134,14 @@ public partial class PromptLauncherWindow
         }
 
         if (TryHandleInlineKey(e))
+        {
+            e.Handled = true;
+            return;
+        }
+
+        if (!IsInlineViewActive && ComposePanel.IsKeyboardFocusWithin &&
+            (Keyboard.Modifiers & (ModifierKeys.Alt | ModifierKeys.Control)) != 0 &&
+            TryHandleSwitchShortcut(e.Key == Key.System ? e.SystemKey : e.Key, HotkeyRecorderHelper.GetModifiers()))
         {
             e.Handled = true;
             return;

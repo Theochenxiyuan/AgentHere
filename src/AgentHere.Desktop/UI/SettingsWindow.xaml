@@ -41,7 +41,8 @@
 
                 </StackPanel>
 
-                <StackPanel Grid.Row="1">
+                <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                <StackPanel>
                     <Button x:Name="NavHistoryButton"
                             Style="{StaticResource NavButtonStyle}"
                             Content="{DynamicResource Str_Settings_Nav_History}"
@@ -68,6 +69,10 @@
                             Style="{StaticResource NavButtonStyle}"
                             Content="{DynamicResource Str_Settings_Nav_Launcher}"
                             Click="OnNavLauncherClick" />
+                    <Button x:Name="NavShortcutsButton"
+                            Style="{StaticResource NavButtonStyle}"
+                            Content="{DynamicResource Str_Settings_Nav_Shortcuts}"
+                            Click="OnNavShortcutsClick" />
                     <Button x:Name="NavFoldersButton"
                             Style="{StaticResource NavButtonStyle}"
                             Content="{DynamicResource Str_Settings_Nav_Folders}"
@@ -93,6 +98,7 @@
                             Content="{DynamicResource Str_Settings_Nav_About}"
                             Click="OnNavAboutClick" />
                 </StackPanel>
+                </ScrollViewer>
 
                 <TextBlock x:Name="SidebarVersionText"
                            Grid.Row="2"
@@ -118,22 +124,24 @@
             <!-- TAB 3: ACTIVATION -->
             <pages:ActivationPage x:Name="LauncherPanel" Visibility="Collapsed" />
 
-            <!-- TAB 4: FOLDERS -->
+            <pages:ShortcutsPage x:Name="ShortcutsPanel" Visibility="Collapsed" />
+
+            <!-- TAB 5: FOLDERS -->
             <pages:FoldersPage x:Name="FoldersPanel" Visibility="Collapsed" />
 
-            <!-- TAB 5: INPUT & PROMPT -->
+            <!-- TAB 6: INPUT & PROMPT -->
             <pages:InputPromptPage x:Name="InputPromptPanel" Visibility="Collapsed" />
 
-            <!-- TAB 6: TERMINAL -->
+            <!-- TAB 7: TERMINAL -->
             <pages:TerminalPage x:Name="TerminalPanel" Visibility="Collapsed" />
 
-            <!-- TAB 7: APPEARANCE -->
+            <!-- TAB 8: APPEARANCE -->
             <pages:AppearancePage x:Name="AppearancePanel" Visibility="Collapsed" />
 
-            <!-- TAB 8: GENERAL -->
+            <!-- TAB 9: GENERAL -->
             <pages:GeneralPage x:Name="GeneralPanel" Visibility="Collapsed" />
 
-            <!-- TAB 9: ABOUT -->
+            <!-- TAB 10: ABOUT -->
             <pages:AboutPage x:Name="AboutPanel" Visibility="Collapsed" />
 
             <!-- Floating Status Toast (Bottom-Center of Right Content Area) -->

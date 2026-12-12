@@ -19,6 +19,7 @@ public partial class LauncherBottomBar : System.Windows.Controls.UserControl
     private readonly Dictionary<string, string?> _selectedLaunchModesByTarget = new(StringComparer.OrdinalIgnoreCase);
 
     private IReadOnlyList<TargetProfile> _targets = [];
+    private IReadOnlyDictionary<string, GlobalHotkeySpec> _shortcuts = LauncherShortcutMap.Defaults;
     private string _selectedTargetId = "pi";
     private string _nonInteractiveExitBehavior = NonInteractiveExitBehaviors.AlwaysHold;
     private bool _inlineOutputEnabled;
@@ -110,9 +111,11 @@ public partial class LauncherBottomBar : System.Windows.Controls.UserControl
         string preferredTargetId,
         string nonInteractiveExitBehavior,
         bool inlineOutputEnabled,
-        double launcherBaseWidth)
+        double launcherBaseWidth,
+        IReadOnlyDictionary<string, GlobalHotkeySpec> shortcuts)
     {
         _targets = targets;
+        _shortcuts = shortcuts;
         _selectedModelsByTarget.Clear();
         _selectedLaunchModesByTarget.Clear();
 
@@ -341,8 +344,15 @@ public partial class LauncherBottomBar : System.Windows.Controls.UserControl
         return items;
     }
 
+    private string ShortcutHint(string action) =>
+        LauncherShortcutMap.GetReverse(action, _shortcuts[action]) is { } reverse
+            ? $"{_shortcuts[action].CanonicalString} / {reverse.CanonicalString}"
+            : _shortcuts[action].CanonicalString;
+
     private void UpdateTargetTriggerVisuals()
     {
+        TargetDropdownButton.ToolTip = Loc.Format("Str_Launcher_TargetDropdownToolTip",
+            ShortcutHint(LauncherShortcutMap.CycleTarget));
         var active = GetSelectedTarget();
         SelectedTargetNameText.Text = active?.DisplayName ?? "Agent";
         SelectedTargetIconPath.Data = active?.IsDesktopApp == true
@@ -407,9 +417,10 @@ public partial class LauncherBottomBar : System.Windows.Controls.UserControl
         SelectedLaunchModeText.SetResourceReference(
             TextBlock.ForegroundProperty,
             isDefaultMode ? "TextSecondary" : "TextPrimary");
+        var shortcuts = ShortcutHint(LauncherShortcutMap.CycleLaunchMode);
         LaunchModeDropdownButton.ToolTip = string.IsNullOrWhiteSpace(activeMode.Description)
-            ? Loc.Format("Str_Launcher_LaunchModeToolTipSimple", SelectedLaunchModeText.Text)
-            : Loc.Format("Str_Launcher_LaunchModeToolTipDesc", SelectedLaunchModeText.Text, activeMode.Description);
+            ? Loc.Format("Str_Launcher_LaunchModeToolTipSimple", SelectedLaunchModeText.Text, shortcuts)
+            : Loc.Format("Str_Launcher_LaunchModeToolTipDesc", SelectedLaunchModeText.Text, activeMode.Description, shortcuts);
     }
 
     private bool TryCommitLaunchMode(string modeId)
@@ -506,17 +517,18 @@ public partial class LauncherBottomBar : System.Windows.Controls.UserControl
             ? null
             : target.Models.FirstOrDefault(m => string.Equals(m.Id, activeModelId, StringComparison.OrdinalIgnoreCase));
 
+        var shortcuts = ShortcutHint(LauncherShortcutMap.CycleModel);
         if (selectedModelOption is null)
         {
             SelectedModelNameText.Text = Loc.Get("Str_Launcher_DefaultModel");
             SelectedModelNameText.SetResourceReference(TextBlock.ForegroundProperty, "TextSecondary");
-            ModelDropdownButton.ToolTip = Loc.Get("Str_Launcher_ModelCurrentDefaultToolTip");
+            ModelDropdownButton.ToolTip = Loc.Format("Str_Launcher_ModelCurrentDefaultToolTip", shortcuts);
         }
         else
         {
             SelectedModelNameText.Text = ModelSelectionHelper.FormatShortDisplayName(selectedModelOption);
             SelectedModelNameText.SetResourceReference(TextBlock.ForegroundProperty, "TextPrimary");
-            ModelDropdownButton.ToolTip = Loc.Format("Str_Launcher_ModelCurrentToolTip", selectedModelOption.Id);
+            ModelDropdownButton.ToolTip = Loc.Format("Str_Launcher_ModelCurrentToolTip", selectedModelOption.Id, shortcuts);
         }
     }
 

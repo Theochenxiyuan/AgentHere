@@ -29,6 +29,30 @@ public sealed class ConfigAndCodecTests : IDisposable
     }
 
     [Fact]
+    public void ConfigStore_ShortcutsPersistOnlyCanonicalOverrides()
+    {
+        var store = new LauncherConfigStore(_tempDir, new WindowsCommandShimResolver(new FakeEnv()));
+        store.SaveSettings(new AppSettings
+        {
+            LauncherShortcuts = new Dictionary<string, string>
+            {
+                ["cycleTarget"] = "Shift + control + oem3",
+                ["cycleLaunchMode"] = "Alt+L",
+                ["globalHotkey"] = "Alt+B",
+            },
+        });
+
+        var settings = store.Load().Settings;
+        Assert.Single(settings.LauncherShortcuts!);
+        Assert.Equal("Ctrl+Shift+`", settings.LauncherShortcuts!["cycleTarget"]);
+        var bindings = LauncherShortcutMap.Resolve(settings);
+        Assert.Equal("Ctrl + Shift + `", bindings["cycleTarget"].DisplayString);
+        Assert.Null(LauncherShortcutMap.Match(bindings, HotkeyModifiers.Alt, 'T'));
+        store.SaveSettings(settings with { LauncherShortcuts = new Dictionary<string, string> { ["cycleTarget"] = "Alt+T" } });
+        Assert.DoesNotContain("launcherShortcuts", File.ReadAllText(store.SettingsPath));
+    }
+
+    [Fact]
     public void ConfigStore_AutoDetectsInstalledPresetsOnFirstRun()
     {
         var env = new FakeEnv();

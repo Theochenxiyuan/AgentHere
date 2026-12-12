@@ -399,7 +399,7 @@ public partial class EnvironmentHealthOverlay : System.Windows.Controls.UserCont
             Action: () =>
             {
                 Close();
-                _onNavigateToSection?.Invoke(Core.Activation.SettingsSections.Activation);
+                _onNavigateToSection?.Invoke(Core.Activation.SettingsSections.Shortcuts);
             }));
 
         // 3. agenthere CLI alias

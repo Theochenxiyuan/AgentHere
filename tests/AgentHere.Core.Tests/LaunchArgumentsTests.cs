@@ -6,6 +6,19 @@ namespace AgentHere.Core.Tests;
 public sealed class LaunchArgumentsTests
 {
     [Fact]
+    public void ShortcutsSectionSurvivesForwardingToRunningInstance()
+    {
+        var args = LaunchArguments.Parse(["--open-settings=hotkeys"]);
+        var request = ExplorerActivationRequest.ForSettings(args.OpenSettingsTabIndex!.Value);
+        var received = ExplorerActivationCodec.Deserialize(ExplorerActivationCodec.Serialize(request));
+        Assert.Equal("OpenSettings", received.InvocationKind);
+        Assert.Equal(SettingsSections.Shortcuts, received.SettingsTabIndex);
+        Assert.False(QuickLaunchInvocationKinds.IsQuickLaunch(received.InvocationKind));
+        Assert.Empty(received.SelectedPaths);
+        Assert.Null(received.Prefill);
+    }
+
+    [Fact]
     public void Parse_EmptyArgs_ReturnsAllDefaults()
     {
         var parsed = LaunchArguments.Parse([]);
@@ -67,20 +80,22 @@ public sealed class LaunchArgumentsTests
     [InlineData("--open-settings=templates", 2)]
     [InlineData("--open-settings=activation", 3)]
     [InlineData("--open-settings=launcher", 3)]
-    [InlineData("--open-settings=folders", 4)]
-    [InlineData("--open-settings=directories", 4)]
-    [InlineData("--open-settings=input", 5)]
-    [InlineData("--open-settings=prompt", 5)]
-    [InlineData("--open-settings=attachments", 5)]
-    [InlineData("--open-settings=terminal", 6)]
-    [InlineData("--open-settings=appearance", 7)]
-    [InlineData("--open-settings=general", 8)]
-    [InlineData("--open-settings=about", 9)]
-    [InlineData("--open-settings=data", 9)]
-    [InlineData("--open-settings=explorer", 8)]
+    [InlineData("--open-settings=shortcuts", 4)]
+    [InlineData("--open-settings=HOTKEYS", 4)]
+    [InlineData("--open-settings=folders", 5)]
+    [InlineData("--open-settings=directories", 5)]
+    [InlineData("--open-settings=input", 6)]
+    [InlineData("--open-settings=prompt", 6)]
+    [InlineData("--open-settings=attachments", 6)]
+    [InlineData("--open-settings=terminal", 7)]
+    [InlineData("--open-settings=appearance", 8)]
+    [InlineData("--open-settings=general", 9)]
+    [InlineData("--open-settings=about", 10)]
+    [InlineData("--open-settings=data", 10)]
+    [InlineData("--open-settings=explorer", 9)]
     [InlineData("--OPEN-SETTINGS=  Activation  ", 3)]
-    [InlineData("--OPEN-SETTINGS=  Input  ", 5)]
-    [InlineData("--open-settings=EXPLORER", 8)]
+    [InlineData("--OPEN-SETTINGS=  Input  ", 6)]
+    [InlineData("--open-settings=EXPLORER", 9)]
     [InlineData("--open-settings=unknown-section", 1)]
     [InlineData("--open-settings=", 1)]
     public void Parse_OpenSettingsFlag_MapsAllSupportedSectionsAndFallback(string arg, int expectedTab)

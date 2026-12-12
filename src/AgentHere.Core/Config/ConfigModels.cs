@@ -259,6 +259,11 @@ public sealed record AppSettings
     public string? QuickLaunchDefaultTargetId { get; init; }
     public bool GlobalHotkeyEnabled { get; init; }
     public string GlobalHotkeyGesture { get; init; } = DefaultGlobalHotkeyGesture;
+    public IReadOnlyDictionary<string, string>? LauncherShortcuts
+    {
+        get;
+        init => field = LauncherShortcutMap.NormalizeOverrides(value);
+    }
     public string? QuickLaunchDefaultDirectory { get; init; }
     public IReadOnlyList<string> FavoriteDirectories { get; init; } = [];
     public bool CaptureSelectionOnHotkey { get; init; } = true;

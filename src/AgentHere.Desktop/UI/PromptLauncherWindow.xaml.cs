@@ -240,6 +240,7 @@ public partial class PromptLauncherWindow : Window
     public void ApplyConfig(LauncherConfigSnapshot config)
     {
         _settings = config.Settings;
+        _shortcuts = LauncherShortcutMap.Resolve(config.Settings);
         _templates = config.Templates;
 
         var preferredId = EntryTargetResolver.ResolveInitialTargetId(_currentEntryKind, _settings, config.Targets)
@@ -255,7 +256,8 @@ public partial class PromptLauncherWindow : Window
             preferredId,
             NonInteractiveExitBehaviors.Normalize(config.Settings.NonInteractiveExitBehavior),
             config.Settings.InlinePrintOutputEnabled && _onRunInline is not null,
-            _launcherBaseWidth);
+            _launcherBaseWidth,
+            _shortcuts);
 
         if (config.Warnings.Count > 0)
         {

@@ -1,0 +1,85 @@
+<UserControl x:Class="AgentHere.Desktop.UI.Settings.Pages.ShortcutsPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <UserControl.Resources>
+        <Style x:Key="ShortcutCard" TargetType="Border">
+            <Setter Property="Background" Value="{DynamicResource BgElevated}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource BorderSubtle}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="8" />
+            <Setter Property="Padding" Value="16,9" />
+        </Style>
+    </UserControl.Resources>
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+        <Grid Margin="0,0,4,12">
+            <TextBlock Text="{DynamicResource Str_Settings_Nav_Shortcuts}"
+                       Foreground="{DynamicResource TextPrimary}" FontSize="15"
+                       FontWeight="SemiBold" VerticalAlignment="Center" />
+            <Button x:Name="ResetAllButton" HorizontalAlignment="Right"
+                    Style="{StaticResource SecondaryButtonStyle}" Padding="11,6"
+                    Content="{DynamicResource Str_Shortcuts_ResetAll}" Click="OnResetAllClick" />
+        </Grid>
+
+        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+            <StackPanel MaxWidth="820" Margin="0,0,4,0">
+                <Border Style="{StaticResource ShortcutCard}">
+                    <StackPanel x:Name="GlobalRows">
+                        <DockPanel Margin="0,3,0,6">
+                            <CheckBox x:Name="GlobalHotkeyEnabledToggle" DockPanel.Dock="Right"
+                                      Style="{StaticResource ToggleSwitchStyle}" VerticalAlignment="Center"
+                                      AutomationProperties.Name="{DynamicResource Str_Settings_General_Hotkey_Title}"
+                                      Click="OnGlobalToggleClick" />
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <TextBlock Text="{DynamicResource Str_Settings_General_Hotkey_Title}"
+                                           FontWeight="Medium" FontSize="13" Foreground="{DynamicResource TextPrimary}" />
+                                <Border x:Name="StatusBadge" Margin="8,0,0,0" CornerRadius="4" Padding="6,1">
+                                    <TextBlock x:Name="StatusText" FontSize="11" />
+                                </Border>
+                            </StackPanel>
+                        </DockPanel>
+                    </StackPanel>
+                </Border>
+                <TextBlock Style="{StaticResource SettingsSectionLabelStyle}"
+                           Text="{DynamicResource Str_Shortcuts_Launcher}" />
+                <Border Style="{StaticResource ShortcutCard}">
+                    <StackPanel x:Name="LauncherRows" />
+                </Border>
+                <TextBlock Style="{StaticResource SettingsSectionLabelStyle}"
+                           Text="{DynamicResource Str_Shortcuts_Fixed}" />
+                <Border Style="{StaticResource ShortcutCard}">
+                    <ItemsControl x:Name="FixedShortcuts">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <DockPanel Margin="0,4">
+                                    <Border DockPanel.Dock="Right" Style="{StaticResource KbdCapStyle}">
+                                        <TextBlock Text="{Binding Gesture}" Foreground="{DynamicResource TextSecondary}"
+                                                   FontFamily="Cascadia Mono, Consolas, Microsoft YaHei UI" FontSize="11.5" />
+                                    </Border>
+                                    <TextBlock Text="{Binding Label}" Margin="0,0,12,0" VerticalAlignment="Center"
+                                               Foreground="{DynamicResource TextPrimary}" TextWrapping="Wrap" FontSize="12.5" />
+                                </DockPanel>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </Border>
+            </StackPanel>
+        </ScrollViewer>
+
+        <DockPanel Grid.Row="2" Margin="0,12,4,0">
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                <Button x:Name="RevertButton" Style="{StaticResource SecondaryButtonStyle}"
+                        Content="{DynamicResource Str_Settings_Btn_Revert}" Padding="12,6" Click="OnRevertClick" />
+                <Button x:Name="SaveButton" Style="{StaticResource PrimaryButtonStyle}" Margin="8,0,0,0"
+                        Content="{DynamicResource Str_Settings_Terminal_Save}" Padding="14,6" Click="OnSaveClick" />
+            </StackPanel>
+            <TextBlock Text="{DynamicResource Str_Shortcuts_RecorderHint}" FontSize="11.5"
+                       Foreground="{DynamicResource TextMuted}" VerticalAlignment="Center"
+                       TextWrapping="Wrap" Margin="0,0,10,0" />
+        </DockPanel>
+    </Grid>
+</UserControl>

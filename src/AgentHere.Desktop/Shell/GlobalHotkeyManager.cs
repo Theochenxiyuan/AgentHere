@@ -43,6 +43,21 @@ internal sealed partial class GlobalHotkeyManager : IDisposable
 
     public HotkeyRegistrationResult CurrentStatus => _lastResult;
 
+    public static HotkeyRegistrationStatusKind Probe(GlobalHotkeySpec gesture)
+    {
+        const int probeId = HotkeyId + 1;
+        if (!RegisterHotKey(IntPtr.Zero, probeId, (uint)gesture.Modifiers | ModNoRepeat, gesture.VirtualKeyCode))
+        {
+            return Marshal.GetLastWin32Error() == ErrorHotkeyAlreadyRegistered
+                ? HotkeyRegistrationStatusKind.Conflict
+                : HotkeyRegistrationStatusKind.Failed;
+        }
+
+        return UnregisterHotKey(IntPtr.Zero, probeId)
+            ? HotkeyRegistrationStatusKind.Registered
+            : HotkeyRegistrationStatusKind.Failed;
+    }
+
     public HotkeyRegistrationResult Apply(bool enabled, string? gesture)
     {
         if (_disposed)

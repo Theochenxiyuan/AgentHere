@@ -97,6 +97,15 @@ public partial class OnboardingWindow : Window
         ApplyDwmTitleBarTheme(_themeManager.IsDark);
     }
 
+    protected override void OnActivated(EventArgs e)
+    {
+        base.OnActivated(e);
+        if (_stepIndex == 1)
+        {
+            RenderStep2Data();
+        }
+    }
+
     private void OnThemeChanged(bool isDark)
     {
         _ = Dispatcher.BeginInvoke(DispatcherPriority.Render, () => ApplyDwmTitleBarTheme(isDark));
@@ -627,6 +636,12 @@ public partial class OnboardingWindow : Window
     {
         var enabled = HotkeyToggle.IsChecked == true;
         var snapshot = _getSnapshot();
+        if (enabled && !ValidateGlobalHotkey(snapshot.Settings))
+        {
+            HotkeyToggle.IsChecked = false;
+            return;
+        }
+
         var updated = snapshot.Settings with { GlobalHotkeyEnabled = enabled };
         _onSaveSettings(updated);
         RenderHotkeyFeedback(_getHotkeyStatus());
@@ -695,6 +710,11 @@ public partial class OnboardingWindow : Window
         }
 
         var updated = snapshot.Settings with { GlobalHotkeyGesture = normalized };
+        if (!ValidateGlobalHotkey(updated))
+        {
+            return;
+        }
+
         _onSaveSettings(updated);
 
         HotkeyRecorderBox.Text = GlobalHotkeySpec.FormatDisplay(normalized);
@@ -714,6 +734,22 @@ public partial class OnboardingWindow : Window
                 Loc.Format("Str_Onboarding_Step2_HotkeySavedDisabled", GlobalHotkeySpec.FormatDisplay(normalized)));
         }
     }
+
+    private bool ValidateGlobalHotkey(AppSettings settings)
+    {
+        var bindings = LauncherShortcutMap.Resolve(settings);
+        var action = LauncherShortcutMap.Global;
+        if (LauncherShortcutMap.GetConflict(action, bindings[action], bindings) is not { } conflict)
+        {
+            return true;
+        }
+
+        ShowCustomHotkeyBanner("Warning", HotkeyRecorderHelper.DescribeConflict(conflict));
+        return false;
+    }
+
+    private void OnOpenShortcutsClick(object sender, RoutedEventArgs e) =>
+        _onOpenSettingsSection(SettingsSections.Shortcuts);
 
     private void ShowCustomHotkeyBanner(string tone, string message)
     {

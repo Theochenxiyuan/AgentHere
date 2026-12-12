@@ -435,10 +435,13 @@
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
                             <StackPanel Grid.Column="0" Margin="0,0,14,0">
-                                <TextBlock Text="{DynamicResource Str_Onboarding_Step2_HotkeyTitle}"
-                                           FontSize="13"
-                                           FontWeight="Medium"
-                                           Foreground="{DynamicResource TextPrimary}" />
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="{DynamicResource Str_Onboarding_Step2_HotkeyTitle}"
+                                               FontSize="13" VerticalAlignment="Center"
+                                               FontWeight="Medium" Foreground="{DynamicResource TextPrimary}" />
+                                    <Button Style="{StaticResource GhostButtonStyle}" Margin="8,0,0,0" Padding="7,2"
+                                            Content="{DynamicResource Str_Shortcuts_Manage}" Click="OnOpenShortcutsClick" />
+                                </StackPanel>
                                 <TextBlock Text="{DynamicResource Str_Onboarding_Step2_HotkeyDesc}"
                                            FontSize="12"
                                            Foreground="{DynamicResource TextSecondary}"

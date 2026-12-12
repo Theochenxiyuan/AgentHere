@@ -76,24 +76,32 @@ It is purely a local launcher with **no built-in models or extra subscription**,
 
 ## Keyboard Shortcuts
 
+Open **Settings → Shortcuts** with `agenthere --open-settings=shortcuts` (or `--open-settings=hotkeys`). You can enable the global shortcut and change it along with the three launcher switching shortcuts below. Each switching shortcut goes back when you add `Shift` (for example `Alt + T` → `Alt + Shift + T`); a switching shortcut that already uses `Shift` has no reverse. Press a combination or type its name, then click **Save**. Switching shortcuts must include `Alt` or `Ctrl`. If another app has registered the same shortcut, you can still save it, but that app may intercept it.
+
+Selected text and file capture options remain under **Activation**.
+
 ### Launcher
 
-| Shortcut | Action |
+| Default shortcut | Action |
 | --- | --- |
+| `Alt + Space` | Show or hide the launcher from any app (when enabled) |
+| `Alt + T` / `Alt + Shift + T` | Next / previous agent |
+| `Alt + L` / `Alt + Shift + L` | Next / previous launch mode for the current CLI |
+| `Alt + M` / `Alt + Shift + M` | Next / previous model |
 | `Enter` | Send the task / run once (opens the agent for prefill-only or clipboard targets) |
-| `Ctrl + Enter` | Open the agent directly (context is copied to the clipboard or prefilled) |
+| `Ctrl + Enter` | Open the agent directly, or run in a terminal instead of showing inline output |
 | `Shift + Enter` | New line in the prompt box |
-| `Tab` / `Shift + Tab` | Switch agents (while the template list is open, `Enter` / `Tab` picks the current template) |
+| `Tab` | Pick the highlighted `/` template (also `Enter`); otherwise keep focus in the prompt box |
 | `↑` / `↓` | Move through the `/` template suggestions, or browse recent prompt history when the list is closed |
-| `Alt + L` | Switch the launch mode of the current CLI |
-| `Alt + M` | Switch between favorite models |
+| `Ctrl + V` / `Shift + Insert` | Paste text or attach files and images |
+| `Enter` in the result view | Copy the completed result or retry in a terminal after failure |
 | `Ctrl + Shift + C` | Copy the current inline output |
 | `Esc` | Close the open dropdown → close the template list → hide the launcher |
 
 ### Settings window
 
-- `Ctrl + S`: Save the agent configuration or template being edited
-- `Esc`: Cancel editing or close the dialog
+- `Ctrl + S`: Save changes on the current page after recording a shortcut or editing a form
+- `Esc`: Cancel shortcut recording, dismiss a dialog, or close Settings
 
 ## Command Line
 

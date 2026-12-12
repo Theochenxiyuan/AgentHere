@@ -129,6 +129,7 @@ public partial class SettingsWindow : Window, ISettingsPageHost
         AgentsPanel.Initialize(this);
         TemplatesPanel.Initialize(this);
         LauncherPanel.Initialize(this);
+        ShortcutsPanel.Initialize(this);
         FoldersPanel.Initialize(this);
         InputPromptPanel.Initialize(this);
         TerminalPanel.Initialize(this);
@@ -185,7 +186,7 @@ public partial class SettingsWindow : Window, ISettingsPageHost
     internal void PrewarmAndClose()
     {
         _isPrewarming = true;
-        UIElement[] panels = [HistoryPanel, AgentsPanel, TemplatesPanel, LauncherPanel, FoldersPanel, InputPromptPanel, TerminalPanel, AppearancePanel, GeneralPanel, AboutPanel];
+        UIElement[] panels = [HistoryPanel, AgentsPanel, TemplatesPanel, LauncherPanel, ShortcutsPanel, FoldersPanel, InputPromptPanel, TerminalPanel, AppearancePanel, GeneralPanel, AboutPanel];
         foreach (var panel in panels)
         {
             panel.Visibility = Visibility.Visible;
@@ -234,6 +235,7 @@ public partial class SettingsWindow : Window, ISettingsPageHost
         EnvironmentHealthModalOverlay.RefreshLocalizedText();
         TemplatesPanel.RefreshLocalizedText();
         LauncherPanel.RefreshLocalizedText();
+        ShortcutsPanel.RefreshLocalizedText();
         FoldersPanel.RefreshLocalizedText();
         InputPromptPanel.RefreshLocalizedText();
         TerminalPanel.RefreshLocalizedText();
@@ -289,6 +291,7 @@ public partial class SettingsWindow : Window, ISettingsPageHost
         HistoryPanel.Load(snapshot);
         TemplatesPanel.Load(snapshot);
         LauncherPanel.Load(snapshot);
+        ShortcutsPanel.Load(snapshot);
         FoldersPanel.Load(snapshot);
         InputPromptPanel.Load(snapshot);
         TerminalPanel.Load(snapshot);
@@ -305,6 +308,7 @@ public partial class SettingsWindow : Window, ISettingsPageHost
         AgentsPanel.Visibility = index == SettingsSections.Agents ? Visibility.Visible : Visibility.Collapsed;
         TemplatesPanel.Visibility = index == SettingsSections.Templates ? Visibility.Visible : Visibility.Collapsed;
         LauncherPanel.Visibility = index == SettingsSections.Activation ? Visibility.Visible : Visibility.Collapsed;
+        ShortcutsPanel.Visibility = index == SettingsSections.Shortcuts ? Visibility.Visible : Visibility.Collapsed;
         FoldersPanel.Visibility = index == SettingsSections.Folders ? Visibility.Visible : Visibility.Collapsed;
         InputPromptPanel.Visibility = index == SettingsSections.InputPrompt ? Visibility.Visible : Visibility.Collapsed;
         TerminalPanel.Visibility = index == SettingsSections.Terminal ? Visibility.Visible : Visibility.Collapsed;
@@ -316,6 +320,7 @@ public partial class SettingsWindow : Window, ISettingsPageHost
         NavAgentsButton.Tag = index == SettingsSections.Agents ? "Active" : null;
         NavTemplatesButton.Tag = index == SettingsSections.Templates ? "Active" : null;
         NavLauncherButton.Tag = index == SettingsSections.Activation ? "Active" : null;
+        NavShortcutsButton.Tag = index == SettingsSections.Shortcuts ? "Active" : null;
         NavFoldersButton.Tag = index == SettingsSections.Folders ? "Active" : null;
         NavInputPromptButton.Tag = index == SettingsSections.InputPrompt ? "Active" : null;
         NavTerminalButton.Tag = index == SettingsSections.Terminal ? "Active" : null;
@@ -326,6 +331,10 @@ public partial class SettingsWindow : Window, ISettingsPageHost
         if (index == SettingsSections.History)
         {
             HistoryPanel.RefreshForDisplay();
+        }
+        else if (index == SettingsSections.Shortcuts)
+        {
+            ShortcutsPanel.RefreshForDisplay();
         }
     }
 
@@ -344,6 +353,7 @@ public partial class SettingsWindow : Window, ISettingsPageHost
         settings = AgentsPanel.ApplyToSettings(settings);
         settings = HistoryPanel.ApplyToSettings(settings);
         settings = LauncherPanel.ApplyToSettings(settings);
+        settings = ShortcutsPanel.ApplyToSettings(settings);
         settings = InputPromptPanel.ApplyToSettings(settings);
         settings = TerminalPanel.ApplyToSettings(settings);
         settings = AppearancePanel.ApplyToSettings(settings);
@@ -406,6 +416,7 @@ public partial class SettingsWindow : Window, ISettingsPageHost
     private void OnNavAgentsClick(object sender, RoutedEventArgs e) => SelectTab(SettingsSections.Agents);
     private void OnNavTemplatesClick(object sender, RoutedEventArgs e) => SelectTab(SettingsSections.Templates);
     private void OnNavLauncherClick(object sender, RoutedEventArgs e) => SelectTab(SettingsSections.Activation);
+    private void OnNavShortcutsClick(object sender, RoutedEventArgs e) => SelectTab(SettingsSections.Shortcuts);
     private void OnNavFoldersClick(object sender, RoutedEventArgs e) => SelectTab(SettingsSections.Folders);
     private void OnNavInputPromptClick(object sender, RoutedEventArgs e) => SelectTab(SettingsSections.InputPrompt);
     private void OnNavTerminalClick(object sender, RoutedEventArgs e) => SelectTab(SettingsSections.Terminal);
@@ -560,23 +571,18 @@ public partial class SettingsWindow : Window, ISettingsPageHost
             return;
         }
 
+        if (ShortcutsPanel.IsRecording)
+        {
+            return;
+        }
+
         if (e.Key == Key.Escape)
         {
-            if (LauncherPanel.IsRecordingGlobalHotkey)
-            {
-                return;
-            }
-
             Close();
             e.Handled = true;
         }
         else if (e.Key == Key.S && Keyboard.Modifiers == ModifierKeys.Control)
         {
-            if (LauncherPanel.IsRecordingGlobalHotkey)
-            {
-                return;
-            }
-
             switch (_activeTabIndex)
             {
                 case SettingsSections.Agents:
@@ -585,8 +591,8 @@ public partial class SettingsWindow : Window, ISettingsPageHost
                 case SettingsSections.Templates:
                     TemplatesPanel.TryHandleSaveShortcut();
                     break;
-                case SettingsSections.Activation:
-                    LauncherPanel.TryHandleSaveShortcut();
+                case SettingsSections.Shortcuts:
+                    ShortcutsPanel.TryHandleSaveShortcut();
                     break;
                 case SettingsSections.InputPrompt:
                     InputPromptPanel.TryHandleSaveShortcut();

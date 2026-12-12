@@ -55,6 +55,7 @@ public sealed record LaunchArguments(
                     "agents" => SettingsSections.Agents,
                     "templates" => SettingsSections.Templates,
                     "activation" or "launcher" => SettingsSections.Activation,
+                    "shortcuts" or "hotkeys" => SettingsSections.Shortcuts,
                     "folders" or "directories" => SettingsSections.Folders,
                     "input" or "prompt" or "attachments" => SettingsSections.InputPrompt,
                     "terminal" => SettingsSections.Terminal,
