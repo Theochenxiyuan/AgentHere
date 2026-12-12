@@ -1,0 +1,262 @@
+---
+import '@fontsource-variable/inter';
+import '../style.css';
+import { ArrowUpRight, ChevronRight, Globe, Menu, X, Play, Plus, ArrowUp, Sun, Moon } from '@lucide/astro';
+import github from '@lobehub/icons-static-svg/icons/github.svg?raw';
+import codex from '@lobehub/icons-static-svg/icons/codex.svg?raw';
+import claude from '@lobehub/icons-static-svg/icons/claude.svg?raw';
+import opencode from '@lobehub/icons-static-svg/icons/opencode.svg?raw';
+import antigravity from '@lobehub/icons-static-svg/icons/antigravity.svg?raw';
+import devin from '@lobehub/icons-static-svg/icons/devin.svg?raw';
+import grok from '@lobehub/icons-static-svg/icons/grok.svg?raw';
+import Explorer from './Explorer.astro';
+import LightTrails from './LightTrails.astro';
+import { base, repo, download, scenes, faq, type Language } from '../content';
+import buildProps from '../../../Directory.Build.props?raw';
+
+interface Props {
+  lang: Language;
+}
+const { lang } = Astro.props;
+const zh = lang === 'zh';
+const version = buildProps.match(/<Version\b[^>]*>([\d.]+)<\/Version>/)?.[1];
+const title = zh ? 'AgentHere — 右键，让 AI 干活。' : 'AgentHere — Right-click. Ask AI. Done.';
+const description = zh
+  ? '直接在 Windows 资源管理器中调用本机的 AI Agent。选中文件，右键发送指令，批量处理图片、整理文档或重命名文件。'
+  : 'Use your AI agents right in Windows File Explorer. Select files and right-click to resize images, organize documents, or rename a batch of files.';
+const demoLabel = zh ? '功能演示' : 'Feature demos';
+const nav = [
+  ['#demo', demoLabel],
+  ['#agents', zh ? '支持的 Agent' : 'Agents'],
+  ['#faq', zh ? '常见问题' : 'FAQ'],
+  [repo + '/blob/main/README' + (zh ? '.zh-CN' : '') + '.md', zh ? '使用文档' : 'Docs'],
+];
+const agents = [
+  ['Codex', codex],
+  ['Claude Code', claude],
+  ['OpenCode', opencode],
+  ['Antigravity', antigravity],
+  ['Devin', devin],
+  ['Grok Build', grok],
+];
+const home = new URL(base, Astro.site);
+const en = new URL('en/', home);
+const canonical = zh ? home : en;
+const videoPath = base + 'demo/' + lang + '/';
+---
+
+<!doctype html>
+<html lang={zh ? 'zh-CN' : 'en'} id="top">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="icon" type="image/svg+xml" href={base + 'icon.svg'} />
+    <link rel="canonical" href={canonical} />
+    <link rel="alternate" hreflang="zh-CN" href={home} />
+    <link rel="alternate" hreflang="en" href={en} />
+    <link rel="alternate" hreflang="x-default" href={home} />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:image" content={new URL('share-' + lang + '.jpg', home)} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:locale" content={zh ? 'zh_CN' : 'en_US'} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <script is:inline>
+      try {
+        if (localStorage.getItem('theme') === 'light') document.documentElement.classList.add('light');
+      } catch {}
+    </script>
+  </head>
+  <body>
+    <header class="wrap flex items-center justify-between">
+      <a href="#top" class="brand">
+        <img src={base + 'icon.svg'} width="36" height="36" alt="" />
+        AgentHere
+      </a>
+      <nav id="nav" aria-label={zh ? '主导航' : 'Main'}>
+        {nav.map(([href, text]) => (
+          <a href={href}>
+            {text}
+            {href.startsWith('https:') && <ArrowUpRight size={14} />}
+          </a>
+        ))}
+      </nav>
+      <div class="flex items-center gap-5">
+        <button id="theme" aria-label={zh ? '切换浅色主题' : 'Toggle light theme'}>
+          <Sun size={18} />
+          <Moon size={18} />
+        </button>
+        <a class="language" href={zh ? base + 'en/' : base} lang={zh ? 'en' : 'zh-CN'}>
+          <Globe size={16} />
+          {zh ? 'EN' : '中文'}
+        </a>
+        <a class="github" href={repo} aria-label="GitHub">
+          <Fragment set:html={github} />
+          <span>GitHub</span>
+        </a>
+        <button
+          id="nav-button"
+          aria-label={zh ? '导航菜单' : 'Menu'}
+          aria-controls="nav"
+          aria-expanded="false"
+        >
+          <Menu />
+          <X />
+        </button>
+      </div>
+    </header>
+    <main>
+      <section class="hero">
+        <LightTrails />
+        <div class="intro">
+          <a href={download} class="release">
+            <span class="dot"></span>
+            {version && <b>v{version}</b>}
+            {zh ? '查看更新' : 'Release notes'}
+            <ChevronRight size={14} />
+          </a>
+          <h1>
+            {zh ? '右键，' : 'Right-click. '}
+            <span>{zh ? '让 AI 干活。' : 'Ask AI. Done.'}</span>
+          </h1>
+          <p>
+            {zh ? (
+              <Fragment>
+                在 Windows 资源管理器里选中文件，
+                <br class="sm:hidden" />
+                直接交给你常用的 AI Agent。
+              </Fragment>
+            ) : (
+              'Put your favorite AI agents in the Windows File Explorer context menu.'
+            )}
+          </p>
+          <div class="actions">
+            <a href={download} class="primary">
+              <svg width="17" height="17" viewBox="0 0 17 17" fill="currentColor" aria-hidden="true">
+                <path d="M0 0h8v8H0zM9 0h8v8H9zM0 9h8v8H0zM9 9h8v8H9z" />
+              </svg>
+              {zh ? '下载 Windows 版' : 'Download for Windows'}
+            </a>
+            <a href="#demo" data-watch class="secondary">
+              <Play size={16} fill="currentColor" />
+              {zh ? '观看演示' : 'Watch demo'}
+            </a>
+          </div>
+          <div class="meta">
+            Windows 10 / 11 · x64 <i></i> {zh ? '免费开源' : 'Free & open source'} <i></i> MIT
+          </div>
+        </div>
+        <Explorer lang={lang} />
+      </section>
+      <section id="demo" class="wrap section">
+        <div class="kicker">{demoLabel}</div>
+        <h2>{zh ? '从选中文件到查看结果' : 'From file selection to results'}</h2>
+        <div class="showcase">
+          <div class="chapters">
+            {scenes.map((scene, i) => (
+              <button
+                data-src={videoPath + scene.file + '.mp4'}
+                aria-controls="player"
+                aria-pressed={i === 0}
+              >
+                <span>0{i + 1}</span>
+                {scene[lang][0]}
+                <Play size={14} fill="currentColor" />
+              </button>
+            ))}
+          </div>
+          <figure>
+            <video
+              controls
+              playsinline
+              muted
+              preload="metadata"
+              id="player"
+              aria-describedby="caption"
+              poster={videoPath + 'poster.jpg'}
+              src={videoPath + scenes[0].file + '.mp4'}
+              aria-label={scenes[0][lang][0]}
+            ></video>
+            <figcaption id="caption" aria-live="polite">
+              {scenes.map((scene, i) => (
+                <p hidden={i !== 0}>{scene[lang][1]}</p>
+              ))}
+            </figcaption>
+          </figure>
+        </div>
+      </section>
+      <section id="agents" class="wrap section text-center">
+        <div class="kicker">{zh ? '支持的 Agent' : 'Agents'}</div>
+        <h2>{zh ? '继续用你熟悉的 Agent。' : 'Keep the agents you already use.'}</h2>
+        <p>
+          {zh
+            ? '连接本机已安装的命令行工具和桌面应用，随时切换，也能添加自定义工具。'
+            : 'Connect local CLIs and desktop apps, switch between them, or add your own tools.'}
+        </p>
+        <div class="logos">
+          {agents.map(([name, logo]) => (
+            <div>
+              <Fragment set:html={logo} />
+              {name}
+            </div>
+          ))}
+        </div>
+        <details>
+          <summary>
+            {zh ? '查看全部支持的工具' : 'See all supported tools'}
+            <Plus size={16} />
+          </summary>
+          <p>
+            <strong>CLI</strong>　Pi · OpenCode CLI · Codex CLI · Claude Code · Antigravity CLI · OMP · Devin
+            CLI · Factory Droid · Grok Build
+          </p>
+          <p>
+            <strong>{zh ? '桌面端' : 'Desktop'}</strong>　OpenCode Desktop · OpenChamber · ChatGPT (Codex) ·
+            Claude Desktop
+          </p>
+        </details>
+      </section>
+      <section id="faq" class="wrap section">
+        <div>
+          <div class="kicker">FAQ</div>
+          <h2>{zh ? '常见问题' : 'Questions & answers'}</h2>
+        </div>
+        <div class="questions">
+          {faq[lang].map(([q, a]) => (
+            <details>
+              <summary>
+                {q}
+                <Plus size={19} />
+              </summary>
+              <p>{a}</p>
+            </details>
+          ))}
+        </div>
+      </section>
+      <div class="closing text-center">
+        <h2>{zh ? '从下一次右键开始。' : 'Start with a right-click.'}</h2>
+        <a class="primary" href={download}>
+          {zh ? '下载 Windows 版' : 'Download for Windows'}
+          <ArrowUpRight size={19} />
+        </a>
+      </div>
+    </main>
+    <footer class="wrap flex items-center gap-6">
+      <a class="brand mr-auto" href="#top">
+        <img src={base + 'icon.svg'} width="28" height="28" alt="" />
+        AgentHere
+      </a>
+      <a href={repo}>GitHub</a>
+      <a href={repo + '/blob/main/LICENSE'}>MIT</a>
+      <a href="#top" aria-label={zh ? '回到顶部' : 'Back to top'}>
+        <ArrowUp size={18} />
+      </a>
+    </footer>
+    <script src="../interactions.ts"></script>
+  </body>
+</html>

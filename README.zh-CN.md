@@ -224,7 +224,9 @@ powershell -ExecutionPolicy Bypass -File .\scripts\package-release.ps1 -Version 
 explorer-ai-launcher/
 ├── .github/workflows/
 │   ├── ci.yml                        # CI 构建与单元测试工作流
-│   └── release.yml                   # Tag 触发的正式安装包构建与发布工作流
+│   ├── release.yml                   # Tag 触发的正式安装包构建与发布工作流
+│   └── website.yml                   # 构建官网并部署到 GitHub Pages
+├── website/                          # 中英文 Astro 产品官网
 ├── AgentHere.slnx                    # .NET 10 解决方案
 ├── assets/readme/                    # README 示意图
 ├── Directory.Build.props             # 全局 C# 编译配置（Nullable、WarningsAsErrors）

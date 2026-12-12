@@ -1,0 +1,455 @@
+---
+import {
+  ArrowLeft,
+  ArrowRight,
+  ArrowUp,
+  ChevronRight,
+  ChevronDown,
+  RefreshCw,
+  Plus,
+  Minus,
+  Square,
+  X,
+  Search,
+  House,
+  Images,
+  Cloud,
+  Monitor,
+  Download,
+  FileText,
+  EighthNotes,
+  Film,
+  Folder,
+  Scissors,
+  Copy,
+  Clipboard,
+  Share2,
+  Trash,
+  Pin,
+  SquarePen,
+  CirclePlus,
+  ArrowDownUp,
+  List,
+  Ellipsis,
+  PanelRight,
+  MousePointer2,
+  FolderOpen,
+  Info,
+  PanelsTopLeft,
+} from '@lucide/astro';
+import { base, type Language } from '../content';
+interface Props {
+  lang: Language;
+}
+const zh = Astro.props.lang === 'zh';
+const folder = zh ? '旅行照片' : 'Travel photos';
+const photos = [
+  ['1470770841072-f978cf4d019e', 'Lake'],
+  ['1469474968028-56623f02e42e', 'Sunset'],
+  ['1464822759023-fed622ff2c3b', 'Alps'],
+  ['1509316785289-025f5b846b35', 'Desert'],
+  ['1441974231531-c6227db76b6e', 'Woods'],
+  ['1470071459604-3b5ec3a7fe05', 'Valley'],
+  ['1500530855697-b586d89ba3ee', 'Road'],
+  ['1470252649378-9c29740c9fa8', 'Hills'],
+  ['1472396961693-142e6e269027', 'Deer'],
+];
+const places = [
+  [House, zh ? '主页' : 'Home', '#7abaf0'],
+  [Images, zh ? '图库' : 'Gallery', '#9286f6'],
+  [Cloud, 'OneDrive', '#43a1fc'],
+  [Monitor, zh ? '桌面' : 'Desktop', '#5dbbe9'],
+  [Download, zh ? '下载' : 'Downloads', '#64c9a4'],
+  [FileText, zh ? '文档' : 'Documents', '#a7d6ff'],
+  [Images, zh ? '图片' : 'Pictures', '#7bbcff'],
+  [EighthNotes, zh ? '音乐' : 'Music', '#fc8b6e'],
+  [Film, zh ? '视频' : 'Videos', '#cf8eff'],
+] as const;
+---
+
+<a
+  class="demo-link"
+  href="#demo"
+  data-watch
+  aria-label={zh ? '播放右键操作演示' : 'Watch the File Explorer demo'}
+>
+  <div class="explorer" aria-hidden="true">
+    <div class="titlebar">
+      <span class="folder-tab">
+        <Folder class="folder" />
+        {folder}
+        <X />
+      </span>
+      <Plus />
+      <span class="grow"></span>
+      <Minus />
+      <Square />
+      <X />
+    </div>
+    <div class="address">
+      <ArrowLeft />
+      <ArrowRight />
+      <ArrowUp />
+      <RefreshCw />
+      <div>
+        <Monitor />
+        <ChevronRight />
+        {zh ? '此电脑' : 'This PC'}
+        <ChevronRight />
+        {zh ? '图片' : 'Pictures'}
+        <ChevronRight />
+        {folder}
+        <ChevronRight />
+      </div>
+      <div>
+        {zh ? '搜索 ' + folder : 'Search ' + folder}
+        <Search />
+      </div>
+    </div>
+    <div class="commands">
+      <CirclePlus />
+      {zh ? '新建' : 'New'}
+      <ChevronDown />
+      <i></i>
+      <Scissors />
+      <Copy />
+      <Clipboard />
+      <SquarePen />
+      <Share2 />
+      <Trash />
+      <i></i>
+      <ArrowDownUp />
+      {zh ? '排序' : 'Sort'}
+      <ChevronDown />
+      <List />
+      {zh ? '查看' : 'View'}
+      <ChevronDown />
+      <i></i>
+      <Ellipsis />
+      <span class="grow"></span>
+      <PanelRight />
+      {zh ? '详细信息' : 'Details'}
+    </div>
+    <div class="files">
+      <div class="places">
+        {places.map(([Icon, label, color], i) => (
+          <div>
+            <Icon style={{ color }} />
+            {label}
+            {i > 2 && <Pin />}
+          </div>
+        ))}
+      </div>
+      <div class="grid grid-cols-5">
+        {photos.map(([id, name], i) => (
+          <div class:list={['photo', { selected: i < 3 }]}>
+            <img width="360" height="240" src={base + 'photos/' + id + '.jpg'} alt="" />
+            {name}.jpg
+          </div>
+        ))}
+      </div>
+    </div>
+    <div class="status">
+      {zh ? '9 个项目　　 已选择 3 个项目　 11.3 MB' : '9 items　　 3 items selected　 11.3 MB'}
+    </div>
+    <div class="menu">
+      <div class="tools">
+        {[Scissors, Copy, SquarePen, Share2, Trash].map((Icon) => (
+          <Icon />
+        ))}
+      </div>
+      <div>
+        <FolderOpen />
+        {zh ? '打开' : 'Open'}
+      </div>
+      <div class="ask">
+        <img src={base + 'icon.svg'} alt="" width="22" height="22" />
+        Ask Agent Here
+        <MousePointer2 class="pointer" />
+      </div>
+      <div>
+        <PanelsTopLeft />
+        {zh ? '打开方式' : 'Open with'}
+        <ChevronRight />
+      </div>
+      <div>
+        <Info />
+        {zh ? '属性' : 'Properties'}
+      </div>
+    </div>
+  </div>
+</a>
+
+<style>
+  .demo-link {
+    display: block;
+    width: min(92%, 944px);
+    margin: 0 auto;
+    container-type: inline-size;
+    border-radius: 15px;
+  }
+  .explorer {
+    --line: #ffffff18;
+    position: relative;
+    text-align: left;
+    font:
+      1.41cqw/1.2 'Segoe UI',
+      'Microsoft YaHei',
+      sans-serif;
+    color: #efeeec;
+    background: #191919;
+    border: 1px solid #ffffff36;
+    border-radius: 1.3cqw;
+    box-shadow:
+      0 3cqw 8cqw #000b,
+      0 0 0 0.62cqw #ffffff0d,
+      0 0 0 0.72cqw #ffffff23;
+    user-select: none;
+  }
+  .explorer :global(svg) {
+    flex: none;
+    width: 1.73cqw;
+    height: 1.73cqw;
+    stroke-width: 1.55;
+  }
+  .titlebar,
+  .folder-tab,
+  .address,
+  .address div,
+  .commands,
+  .files,
+  .places div,
+  .menu div {
+    display: flex;
+    align-items: center;
+  }
+  .titlebar {
+    padding: 0.8cqw 1.7cqw 0 1cqw;
+    gap: 3.5cqw;
+    border-radius: inherit;
+    border-bottom-left-radius: 0;
+    border-bottom-right-radius: 0;
+    background: linear-gradient(112deg, #2e2c2b, #202020 52%, #292623);
+  }
+  .titlebar :global(svg) {
+    width: 1.4cqw;
+    height: 1.4cqw;
+    margin-bottom: 0.5cqw;
+  }
+  .folder-tab {
+    gap: 1cqw;
+    background: #303030;
+    width: 24cqw;
+    padding: 1.05cqw 1.4cqw;
+    border-radius: 0.9cqw 0.9cqw 0 0;
+    margin-right: -2cqw;
+  }
+  .folder-tab :global(svg) {
+    margin: 0 0 0 auto;
+  }
+  .folder-tab :global(.folder) {
+    color: #ffcc57;
+    fill: #ffcc57;
+    width: 1.9cqw;
+    height: 1.9cqw;
+    margin: 0;
+  }
+  .address {
+    gap: 2.7cqw;
+    padding: 1.05cqw 1.6cqw;
+    background: #303030;
+  }
+  .address > :global(svg:nth-child(2)) {
+    opacity: 0.43;
+  }
+  .address div {
+    flex: 1;
+    padding: 0 1.4cqw;
+    height: 3.55cqw;
+    gap: 1.25cqw;
+    background: #ffffff0e;
+    border-radius: 0.5cqw;
+  }
+  .address div :global(svg:not(:first-child)) {
+    width: 1.3cqw;
+  }
+  .address div:last-child {
+    flex: 0 0 26%;
+    justify-content: space-between;
+    color: #c3c3c3;
+    margin-left: -1.7cqw;
+  }
+  .commands {
+    height: 5cqw;
+    padding: 0 2cqw;
+    gap: 2.36cqw;
+    background: #252525;
+    border-bottom: 1px solid var(--line);
+  }
+  .commands i {
+    border-right: 1px solid var(--line);
+    height: 2cqw;
+  }
+  .commands :global(.lucide-chevron-down) {
+    width: 1.2cqw;
+    margin-left: -1.65cqw;
+  }
+  .commands :global(:is(.lucide-circle-plus, .lucide-list, .lucide-arrow-down-up, .lucide-panel-right)) {
+    margin-right: -1.55cqw;
+  }
+  .files {
+    align-items: stretch;
+    height: 31cqw;
+    padding: 1.45cqw 0;
+    overflow: hidden;
+  }
+  .places {
+    width: 18.6%;
+    border-right: 1px solid var(--line);
+  }
+  .places div {
+    padding: 0 1.45cqw 0 3.1cqw;
+    gap: 1.1cqw;
+    height: 3.35cqw;
+  }
+  .places div:nth-child(3) {
+    padding-bottom: 1cqw;
+    height: 4.35cqw;
+    margin: 0 0 1cqw;
+    border-bottom: 1px solid var(--line);
+  }
+  .places div :global(svg:nth-child(2)) {
+    margin-left: auto;
+    opacity: 0.6;
+    width: 1.2cqw;
+    transform: rotate(32deg);
+  }
+  .grid {
+    width: 81.4%;
+    gap: 1.7cqw 0.25cqw;
+    padding: 0 1.6cqw;
+    align-content: start;
+  }
+  .photo {
+    padding: 1cqw 0.75cqw 0.8cqw;
+    text-align: center;
+    border-radius: 0.5cqw;
+  }
+  .photo img {
+    width: 100%;
+    height: auto;
+    border: 1px solid #ffffff59;
+    margin-bottom: 0.8cqw;
+    box-shadow: 0 0.3cqw 0.6cqw #0004;
+  }
+  .selected {
+    background: #46494c;
+  }
+  .status {
+    border-top: 1px solid var(--line);
+    padding: 0.8cqw 1.5cqw;
+    color: #c5c5c5;
+    font-size: 1.25cqw;
+  }
+  .menu {
+    position: absolute;
+    top: 17.7cqw;
+    left: 60%;
+    width: 27cqw;
+    padding: 0.55cqw;
+    background: linear-gradient(130deg, #333231fa, #242424fd);
+    border: 1px solid #ffffff35;
+    box-shadow: 0 1.4cqw 4cqw #000a;
+    border-radius: 1.1cqw;
+    font-size: 1.55cqw;
+  }
+  .menu div {
+    height: 3.9cqw;
+    gap: 1.1cqw;
+    padding: 0 1.2cqw;
+  }
+  .menu .tools {
+    justify-content: space-between;
+    padding: 0 1.4cqw;
+    height: 4.25cqw;
+    border-bottom: 1px solid var(--line);
+    margin-bottom: 0.5cqw;
+  }
+  .menu div :global(.lucide-chevron-right) {
+    margin-left: auto;
+    width: 1.4cqw;
+  }
+  .menu .ask {
+    position: relative;
+    background: #594332;
+    border: 1px solid #f49958;
+    box-shadow: 0 0 1.2cqw #ff7f221c;
+    border-radius: 0.62cqw;
+    color: #fff;
+    font:
+      550 1.64cqw 'Inter Variable',
+      sans-serif;
+    padding: 0 1cqw;
+    height: 4.4cqw;
+  }
+  .ask img {
+    width: 2.3cqw;
+  }
+  .menu .ask :global(.pointer) {
+    position: absolute;
+    right: 2.25cqw;
+    top: 2.5cqw;
+    width: 3.5cqw;
+    height: 3.5cqw;
+    fill: white;
+    stroke: #151515;
+    stroke-width: 1.35;
+    filter: drop-shadow(0 2px 3px #0008);
+    transform: rotate(8deg);
+    transition: transform 0.25s;
+  }
+  .demo-link:hover .menu .ask {
+    background: #724f34;
+  }
+  .demo-link:hover :global(.pointer) {
+    transform: translate(-0.6cqw, -0.6cqw);
+  }
+  @media (min-width: 861px) and (max-height: 820px) {
+    .menu {
+      top: 14cqw;
+    }
+    .demo-link {
+      width: min(92%, 880px);
+    }
+  }
+  @media (max-width: 650px) {
+    .explorer {
+      font-size: 1.85cqw;
+    }
+    .places,
+    .address div:last-child,
+    .commands {
+      display: none;
+    }
+    .grid {
+      width: 100%;
+      grid-template-columns: repeat(4, 1fr);
+    }
+    .files {
+      height: 44cqw;
+    }
+    .menu {
+      transform: scale(1.65);
+      transform-origin: top right;
+      left: auto;
+      right: 3%;
+      top: 17cqw;
+    }
+    .folder-tab {
+      width: 32cqw;
+    }
+    .status {
+      font-size: 1.7cqw;
+    }
+  }
+</style>

@@ -224,7 +224,9 @@ Pushing a `v*` tag (for example `git tag v1.0.0 && git push origin v1.0.0`) make
 explorer-ai-launcher/
 ├── .github/workflows/
 │   ├── ci.yml                        # CI build and unit tests
-│   └── release.yml                   # Tag-triggered release installer build and publish
+│   ├── release.yml                   # Tag-triggered release installer build and publish
+│   └── website.yml                   # Build and deploy the website to GitHub Pages
+├── website/                          # Bilingual Astro landing page
 ├── AgentHere.slnx                    # .NET 10 solution
 ├── assets/readme/                    # README images
 ├── Directory.Build.props             # Global C# build settings (Nullable, WarningsAsErrors)
