@@ -1,6 +1,6 @@
 # AgentHere
 
-**English** | [简体中文](README.zh-CN.md)
+**English** | [简体中文](README.zh-CN.md) | [Website](https://theochenxiyuan.github.io/AgentHere/en/)
 
 **AgentHere** adds an **Ask Agent Here** command to the Windows 10 / Windows 11 File Explorer context menu, plus a lightweight floating prompt launcher. Right-click a file, a folder, or empty space—or press the global hotkey from anywhere—and AgentHere opens an AI coding CLI or desktop app already installed on your machine with the current folder and selected items attached as context.
 
@@ -12,7 +12,7 @@ It is purely a local launcher with **no built-in models or extra subscription**,
 
 ## Features
 
-- **Native context menu and global quick launch**: A C++ `IExplorerCommand` COM extension appears in the modern top-level context menu on Windows 11 and falls back to the classic context menu on Windows 10 (you can also switch menu styles on Windows 11 in Settings). It supports multi-selection, a custom menu title, and near-instant activation over a named pipe. You can also summon the launcher anywhere via the **global hotkey** (default `Alt + Space`, with optional capture of selected text or of the files selected in File Explorer or on the desktop, plus favorite folders, a default folder, and a Scratch folder for quick tasks outside any project), the system tray, Start Menu, or the `agenthere` CLI alias.
+- **Native context menu and global quick launch**: A C++ `IExplorerCommand` COM extension appears in the modern top-level context menu on Windows 11 and falls back to the classic context menu on Windows 10 (you can also switch menu styles on Windows 11 in Settings). It supports multi-selection, a custom menu title, and near-instant activation over a named pipe. You can also summon the launcher anywhere via the **global hotkey** (default `Alt + Space`, with optional capture of selected text or of the files selected in File Explorer or on the desktop, plus favorite folders, a default folder, and a Scratch folder for quick tasks outside any project), the system tray, Start Menu, the File Explorer **Send to** menu, or the `agenthere` CLI alias.
 - **Many agents**: Built-in presets for terminal CLIs and desktop apps. Enable, disable, reorder, override paths, append arguments, and configure favorite models in Settings, or add your own targets with `custom-targets.json`.
 - **Drag-and-drop context, clipboard images, and `/` templates**: Drop files or folders onto the launcher to attach them, with hover thumbnails for images. **Freshly copied clipboard images** appear in a floating suggestion bubble above the launcher (hover to preview, click or press `Ctrl+V` to attach, or auto-attach within a configurable time window), and long pasted text collapses into neat capsules. Type `/` to bring up template suggestions with `{{files}}`, `{{cwd}}`, and `{{input}}` placeholders—six templates ship by default (`/resize`, `/convert`, `/rename`, `/compress`, `/script`, `/explain`) and are fully customizable.
 - **Launch modes and models**: Switch CLIs between interactive and one-shot modes (such as `Interactive`, `Print`, `TUI`, `Mini`, `Run`, `Exec`). Sync available models from a local server or CLI (OpenCode, Pi, OMP, Antigravity, Codex, Devin, Droid, Grok Build), and pick from preset official model aliases for Claude Code.
@@ -114,7 +114,7 @@ agenthere [path...] [--dir <folder>] [--files <path...>] [--prompt <text>] [--ta
 | Option | Effect |
 | --- | --- |
 | `path...` / `--files <path...>` | Attach files or folders. A single folder opens as the working folder instead. Relative paths resolve against the current folder. |
-| `--dir <folder>` | Working folder. Without it, the current folder is used when it contains the attachments, otherwise their shared parent folder. |
+| `--dir <folder>` (or `--cwd`) | Working folder. Without it, the current folder is used when it contains the attachments, otherwise their shared parent folder. |
 | `--prompt <text>` | Text for the prompt box. |
 | `--target <agent>` | Agent for this launch only, by id (`claude`, `codex`, `opencode`, `pi`...) or display name. |
 | `--template <trigger>` | `/` template to apply, with or without the slash (`review` or `/review`). |
@@ -265,6 +265,7 @@ explorer-ai-launcher/
   - `onboarding-state.json`: first-run onboarding completion state
 - **Pasted clipboard images and long text**: Saved under `<working folder>\.agenthere\images\` and `<working folder>\.agenthere\texts\` by default (hidden folder with its own `.gitignore`, configurable to `%TEMP%\AgentHere\`, auto-pruned after 7 days unless a history entry still uses them)
 - **Scratch folder**: `%USERPROFILE%\AgentHere\`, used by quick launch when there is no File Explorer folder and no default folder (created on first use, never cleaned automatically)
+- **Send to shortcut**: `%APPDATA%\Microsoft\Windows\SendTo\AgentHere.lnk` (present while **Send to → AgentHere** is enabled)
 - **Temporary launch payloads**: `%TEMP%\AgentHere\payloads\`
 - **Downloaded update installers**: `%TEMP%\AgentHere\updates\`
 

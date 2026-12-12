@@ -1,6 +1,6 @@
 # AgentHere
 
-[English](README.md) | **简体中文**
+[English](README.md) | **简体中文** | [官网](https://theochenxiyuan.github.io/AgentHere/)
 
 **AgentHere** 是一个面向 Windows 10 / Windows 11 的文件资源管理器右键集成与轻量悬浮 Prompt 发射器。在资源管理器中右键文件、文件夹或空白处点击 **Ask Agent Here**（或通过全局快捷键随时呼出），即可带着当前路径与选中项上下文，快速唤起你本机已安装的 AI 编程 CLI 或桌面客户端。
 
@@ -12,7 +12,7 @@
 
 ## 核心特性
 
-- **原生右键与全局快速呼出**：基于 C++ `IExplorerCommand` COM 扩展，在 Windows 11 默认接入新版一级右键菜单，在 Windows 10 自动降级为传统右键菜单（支持在 Windows 11 设置页手动切换样式），完整支持多选文件、自定义菜单名与命名管道秒级唤起；也可通过**全局快捷键**（默认 `Alt + Space`，可自动读取前台窗口选中文本、资源管理器或桌面中选中的文件，并支持收藏目录、默认目录，以及不在任何项目里时使用的草稿区）、系统托盘、开始菜单或 `agenthere` 命令行别名随时呼出。
+- **原生右键与全局快速呼出**：基于 C++ `IExplorerCommand` COM 扩展，在 Windows 11 默认接入新版一级右键菜单，在 Windows 10 自动降级为传统右键菜单（支持在 Windows 11 设置页手动切换样式），完整支持多选文件、自定义菜单名与命名管道秒级唤起；也可通过**全局快捷键**（默认 `Alt + Space`，可自动读取前台窗口选中文本、资源管理器或桌面中选中的文件，并支持收藏目录、默认目录，以及不在任何项目里时使用的草稿区）、系统托盘、开始菜单、资源管理器 **发送到** 菜单或 `agenthere` 命令行别名随时呼出。
 - **多 Agent 支持**：内置多种终端 CLI 与桌面客户端预设，支持在设置中启用/禁用、调整排序、覆盖路径、追加参数及配置常用模型，也可通过 `custom-targets.json` 扩展自定义目标。
 - **拖放上下文、剪贴板图片与 `/` 快捷模板**：支持直接拖放文件或文件夹追加上下文，图片附件悬停可预览缩略图；刚复制的**剪贴板图片**会在呼出发射框时以悬浮气泡提示（支持悬停预览、点击或按 `Ctrl+V` 附加，或按时间窗自动附加），粘贴超长文本自动折叠为胶囊；输入 `/` 自动弹出命令联想，支持 `{{files}}`、`{{cwd}}`、`{{input}}` 占位符，内置 6 个模板（`/resize`、`/convert`、`/rename`、`/compress`、`/script`、`/explain`）并支持自定义管理。
 - **多模式与模型切换**：支持针对 CLI 切换交互 / 单次执行模式（如 `Interactive`、`Print`、`TUI`、`Mini`、`Run`、`Exec`），支持从本地服务或 CLI 同步可用模型列表（OpenCode、Pi、OMP、Antigravity、Codex、Devin、Droid、Grok Build），并为 Claude Code 提供官方常用模型别名预设选择。
@@ -114,7 +114,7 @@ agenthere [路径...] [--dir <文件夹>] [--files <路径...>] [--prompt <文�
 | 参数 | 作用 |
 | --- | --- |
 | `路径...` / `--files <路径...>` | 挂入文件或文件夹。只给一个文件夹时，它会作为工作目录打开。相对路径按当前目录解析。 |
-| `--dir <文件夹>` | 工作目录。未指定时，若当前目录包含所有附件则使用当前目录，否则使用附件共同的上级目录。 |
+| `--dir <文件夹>`（或 `--cwd`） | 工作目录。未指定时，若当前目录包含所有附件则使用当前目录，否则使用附件共同的上级目录。 |
 | `--prompt <文本>` | 填入输入框的内容。 |
 | `--target <Agent>` | 仅本次使用的 Agent，可写 ID（`claude`、`codex`、`opencode`、`pi` 等）或显示名称。 |
 | `--template <触发词>` | 要套用的 `/` 模板，可带或不带斜杠（`review` 或 `/review`）。 |
@@ -265,6 +265,7 @@ explorer-ai-launcher/
   - `onboarding-state.json`：首次启动引导完成状态
 - **剪贴板粘贴图片与超长文本**：默认保存在 `<当前工作目录>\.agenthere\images\` 与 `<当前工作目录>\.agenthere\texts\`（隐藏目录并自带 `.gitignore`；也可在设置中改为 `%TEMP%\AgentHere\`，超过 7 天自动清理，历史记录仍在使用的文件除外）
 - **草稿区**：`%USERPROFILE%\AgentHere\`，快速启动时没有资源管理器目录、也没有默认目录时使用（首次使用时创建，不会自动清理）
+- **「发送到」快捷方式**：`%APPDATA%\Microsoft\Windows\SendTo\AgentHere.lnk`（在开启 **发送到 → AgentHere** 时生成）
 - **临时启动载荷**：`%TEMP%\AgentHere\payloads\`
 - **更新安装包下载目录**：`%TEMP%\AgentHere\updates\`
 
