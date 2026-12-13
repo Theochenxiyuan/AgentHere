@@ -302,7 +302,20 @@ public sealed class LauncherConfigStore
                 return DefaultConfigFactory.CreateDefaultTemplates(effectiveLanguage);
             }
 
-            return parsed.Where(IsValidTemplate).ToArray();
+            var validTemplates = parsed.Where(IsValidTemplate).ToArray();
+            var upgradeResult = DefaultTemplateUpgrade.Upgrade(validTemplates);
+            if (upgradeResult.Upgraded)
+            {
+                try
+                {
+                    WriteJsonAtomic(TemplatesPath, upgradeResult.Templates);
+                }
+                catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+                {
+                }
+            }
+
+            return upgradeResult.Templates;
         }
         catch (Exception exception) when (exception is IOException or JsonException or UnauthorizedAccessException)
         {

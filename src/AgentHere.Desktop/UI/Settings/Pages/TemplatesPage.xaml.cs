@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using System.Windows;
 using System.Windows.Controls;
 using AgentHere.Core.Config;
+using AgentHere.Core.Execution;
 using AgentHere.Desktop.Localization;
 using AgentHere.Desktop.UI.Settings.Models;
 
@@ -19,6 +20,7 @@ public partial class TemplatesPage : System.Windows.Controls.UserControl
     {
         InitializeComponent();
         TemplatesListBox.ItemsSource = _templates;
+        TemplateBodyBox.TextChanged += OnTemplateBodyChanged;
     }
 
     internal void Initialize(ISettingsPageHost host)
@@ -55,6 +57,7 @@ public partial class TemplatesPage : System.Windows.Controls.UserControl
             tpl.RefreshLocalizedStrings();
         }
 
+        TemplateBodyBox.RefreshLocalizedText();
         UpdateTemplateEditor();
     }
 
@@ -157,7 +160,7 @@ public partial class TemplatesPage : System.Windows.Controls.UserControl
                 TemplateTriggerBox.Text = string.Empty;
                 TemplateTitleBox.Text = string.Empty;
                 TemplateDescriptionBox.Text = string.Empty;
-                TemplateBodyBox.Text = string.Empty;
+                TemplateBodyBox.SetText(string.Empty);
                 DiscardTemplateButton.IsEnabled = false;
                 SaveTemplateButton.IsEnabled = false;
                 SetTemplateValidationError(null);
@@ -167,7 +170,7 @@ public partial class TemplatesPage : System.Windows.Controls.UserControl
             TemplateTriggerBox.Text = selected.DraftTrigger;
             TemplateTitleBox.Text = selected.DraftTitle;
             TemplateDescriptionBox.Text = selected.DraftDescription;
-            TemplateBodyBox.Text = selected.DraftBody;
+            TemplateBodyBox.SetText(selected.DraftBody);
         }
         finally
         {
@@ -175,6 +178,7 @@ public partial class TemplatesPage : System.Windows.Controls.UserControl
         }
 
         UpdateTemplateActionButtons(selected);
+        UpdateParameterValidation(TemplateBodyBox.LatestAnalysis.ParseResult);
     }
 
     private void UpdateTemplateActionButtons(EditableTemplate? selected)
@@ -195,9 +199,21 @@ public partial class TemplatesPage : System.Windows.Controls.UserControl
         SaveTemplateButton.IsEnabled = canSubmit;
     }
 
+    private void UpdateParameterValidation(TemplateParameterParseResult parsed)
+    {
+        if (parsed.HasErrors)
+        {
+            SetTemplateValidationError(TemplateParameterErrorFormatter.Format(parsed.Errors[0]));
+        }
+    }
+
     private void OnTemplateSelectionChanged(object sender, SelectionChangedEventArgs e) => UpdateTemplateEditor();
 
-    private void OnTemplateFieldChanged(object sender, TextChangedEventArgs e)
+    private void OnTemplateFieldChanged(object sender, TextChangedEventArgs e) => ApplyTemplateFormEdit();
+
+    private void OnTemplateBodyChanged() => ApplyTemplateFormEdit();
+
+    private void ApplyTemplateFormEdit()
     {
         if (_suppressFormEvents || TemplatesListBox.SelectedItem is not EditableTemplate selected)
         {
@@ -210,6 +226,7 @@ public partial class TemplatesPage : System.Windows.Controls.UserControl
             TemplateDescriptionBox.Text,
             TemplateBodyBox.Text);
         UpdateTemplateActionButtons(selected);
+        UpdateParameterValidation(TemplateBodyBox.LatestAnalysis.ParseResult);
     }
 
     private void OnAddTemplateClick(object sender, RoutedEventArgs e)
@@ -265,7 +282,15 @@ public partial class TemplatesPage : System.Windows.Controls.UserControl
         if (string.IsNullOrWhiteSpace(body))
         {
             SetTemplateValidationError(Loc.Get("Str_Settings_Templates_Err_EmptyBody"));
-            TemplateBodyBox.Focus();
+            TemplateBodyBox.FocusEditor();
+            return;
+        }
+
+        var parsedParameters = TemplateParameterParser.Parse(body);
+        if (parsedParameters.HasErrors)
+        {
+            SetTemplateValidationError(TemplateParameterErrorFormatter.Format(parsedParameters.Errors[0]));
+            TemplateBodyBox.FocusEditor();
             return;
         }
 
@@ -372,11 +397,21 @@ public partial class TemplatesPage : System.Windows.Controls.UserControl
             return;
         }
 
-        var caret = TemplateBodyBox.CaretIndex;
-        var selectionLength = TemplateBodyBox.SelectionLength;
-        TemplateBodyBox.Text = TemplateBodyBox.Text.Remove(caret, selectionLength).Insert(caret, token);
-        TemplateBodyBox.CaretIndex = caret + token.Length;
-        TemplateBodyBox.Focus();
+        TemplateBodyBox.InsertText(token);
+    }
+
+    private void OnInsertParameterClick(object sender, RoutedEventArgs e)
+    {
+        if (!TemplateEditorForm.IsEnabled)
+        {
+            return;
+        }
+
+        var namePlaceholder = Loc.Get("Str_Settings_Templates_ParamSnippetName");
+        var defaultPlaceholder = Loc.Get("Str_Settings_Templates_ParamSnippetDefault");
+        var token = "{{" + namePlaceholder + ":" + defaultPlaceholder + "}}";
+
+        TemplateBodyBox.InsertText(token, selectRelativeStart: 2, selectLength: namePlaceholder.Length);
     }
 
     private void OnResetTemplatesClick(object sender, RoutedEventArgs e)

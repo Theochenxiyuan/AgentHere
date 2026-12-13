@@ -1,0 +1,22 @@
+<UserControl x:Class="AgentHere.Desktop.UI.Settings.Controls.TemplateBodyEditor"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <RichTextBox x:Name="EditorBox"
+                 Style="{StaticResource InputRichTextBoxStyle}"
+                 FontFamily="Cascadia Mono, Consolas, Microsoft YaHei UI"
+                 AcceptsReturn="True"
+                 AcceptsTab="False"
+                 AutoWordSelection="False"
+                 IsUndoEnabled="False"
+                 SpellCheck.IsEnabled="False"
+                 VerticalScrollBarVisibility="Auto"
+                 HorizontalScrollBarVisibility="Disabled"
+                 TextChanged="OnEditorTextChanged"
+                 PreviewKeyDown="OnEditorPreviewKeyDown"
+                 MouseMove="OnEditorMouseMove"
+                 MouseLeave="OnEditorMouseLeave"
+                 LostKeyboardFocus="OnEditorLostKeyboardFocus"
+                 ScrollViewer.ScrollChanged="OnEditorScrollChanged">
+        <FlowDocument PagePadding="0" />
+    </RichTextBox>
+</UserControl>

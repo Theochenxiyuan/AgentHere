@@ -17,11 +17,22 @@ public partial class PromptLauncherWindow
 
     private void OnPromptTextChanged(object sender, TextChangedEventArgs e)
     {
-        PlaceholderText.Visibility = string.IsNullOrEmpty(PromptTextBox.Text)
-            ? Visibility.Visible
-            : Visibility.Collapsed;
+        UpdatePromptPlaceholder();
         OnPromptTextEditedForHistory();
-        TemplateSuggestions.UpdateSuggestions(PromptTextBox.Text, _templates);
+        if (!_isSettingPromptText && !TemplateParameterBar.HasActiveTemplate)
+        {
+            if (TryLiftTemplateFromPromptText())
+            {
+                return;
+            }
+
+            TemplateSuggestions.UpdateSuggestions(PromptTextBox.Text, _templates);
+        }
+        else
+        {
+            TemplateSuggestions.Close();
+        }
+
         BottomBar.UpdateActionButtons();
     }
 
@@ -49,6 +60,18 @@ public partial class PromptLauncherWindow
                 e.Handled = true;
                 return;
             }
+        }
+
+        if (e.Key == Key.Back &&
+            !e.IsRepeat &&
+            Keyboard.Modifiers == ModifierKeys.None &&
+            TemplateParameterBar.HasActiveTemplate &&
+            PromptTextBox.CaretIndex == 0 &&
+            PromptTextBox.SelectionLength == 0)
+        {
+            ClearActiveTemplate(markManualEdit: true);
+            e.Handled = true;
+            return;
         }
 
         if (TryHandleHistoryKey(e))
@@ -87,6 +110,21 @@ public partial class PromptLauncherWindow
         if (e.Key == Key.Tab)
         {
             e.Handled = true;
+            if (TemplateParameterBar.HasParameters &&
+                Keyboard.Modifiers is ModifierKeys.None or ModifierKeys.Shift)
+            {
+                if (Keyboard.Modifiers == ModifierKeys.Shift)
+                {
+                    _ = TemplateParameterBar.FocusLastParameter();
+                }
+                else
+                {
+                    _ = TemplateParameterBar.FocusFirstParameter();
+                }
+
+                return;
+            }
+
             if (TargetShortcutHintPending && StatusBanner.Visibility != Visibility.Visible &&
                 Keyboard.Modifiers is ModifierKeys.None or ModifierKeys.Shift)
             {
@@ -165,9 +203,17 @@ public partial class PromptLauncherWindow
                 CloseAllPopups();
                 FocusPromptInput();
             }
+            else if (TemplateParameterBar.TryCloseOpenDropdown())
+            {
+                // Keep focus on the ComboBox after closing its dropdown.
+            }
             else if (TemplateSuggestions.IsPanelVisible)
             {
                 TemplateSuggestions.Close();
+            }
+            else if (!IsInlineViewActive && TemplateParameterBar.HasActiveTemplate)
+            {
+                ClearActiveTemplateAndFocusPrompt();
             }
             else
             {

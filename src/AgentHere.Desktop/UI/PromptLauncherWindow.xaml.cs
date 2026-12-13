@@ -111,7 +111,7 @@ public partial class PromptLauncherWindow : Window
         InitializeClipboardImageOffers();
         InitializeSizing();
 
-        TemplateSuggestions.TemplateSelected += ApplyTemplate;
+        InitializeTemplates();
         InitializeInlineOutput();
 
         BottomBar.Initialize(
@@ -153,6 +153,7 @@ public partial class PromptLauncherWindow : Window
     {
         UpdateFolderHeaderDisplay();
         CapsulesBar.RefreshLocalizedText();
+        TemplateParameterBar.RefreshLocalizedText();
         RefreshPendingClipboardImageLocalization();
         BottomBar.RebuildAll();
         InlineOutput.RefreshLocalizedText();
@@ -242,6 +243,7 @@ public partial class PromptLauncherWindow : Window
         _settings = config.Settings;
         _shortcuts = LauncherShortcutMap.Resolve(config.Settings);
         _templates = config.Templates;
+        ReconcileActiveTemplateWithConfig();
 
         var preferredId = EntryTargetResolver.ResolveInitialTargetId(_currentEntryKind, _settings, config.Targets)
             ?? config.Targets.FirstOrDefault()?.Id
@@ -367,6 +369,8 @@ public partial class PromptLauncherWindow : Window
         if (prefillText is not null)
         {
             SetPromptText(prefillText, isRecalled: false);
+            _preferParameterFocusOnShow = TemplateParameterBar.HasActiveTemplate &&
+                                          string.IsNullOrEmpty(PromptTextBox.Text);
         }
 
         AddMissingPathWarning(context.Prefill, warnings);
@@ -420,10 +424,11 @@ public partial class PromptLauncherWindow : Window
         UpdateFolderHeaderDisplay();
         CapsulesBar.ResetFromPaths(cwd, selectedPaths);
 
+        _preferParameterFocusOnShow = false;
         SetPromptText(string.Empty, isRecalled: false);
         ResetHistoryBrowsing();
         RestoreRetainedDraft();
-        PlaceholderText.Visibility = string.IsNullOrEmpty(PromptTextBox.Text) ? Visibility.Visible : Visibility.Collapsed;
+        UpdatePromptPlaceholder();
         CloseAllPopups();
         TemplateSuggestions.Close();
         HideStatusBanner();
@@ -511,7 +516,7 @@ public partial class PromptLauncherWindow : Window
                 explorerWindowHandle,
                 placementMode);
             WindowPlacementHelper.ForceForeground(this);
-            FocusPromptInput();
+            FocusInitialComposeInput();
 
             _ = Dispatcher.BeginInvoke(
                 DispatcherPriority.Input,
@@ -534,13 +539,14 @@ public partial class PromptLauncherWindow : Window
                         SetWindowCloaked(false);
                         SyncClipboardImageBubbleOpenState();
                         WindowPlacementHelper.ForceForeground(this);
-                        FocusPromptInput();
+                        FocusInitialComposeInput();
                     }
                     else
                     {
                         SetWindowCloaked(false);
                     }
 
+                    _preferParameterFocusOnShow = false;
                     _suppressDeactivateHide = false;
                 }));
         }
@@ -573,10 +579,12 @@ public partial class PromptLauncherWindow : Window
         EndInlineSession();
         _activeSessionId++;
         _showRevision++;
+        _preferParameterFocusOnShow = false;
         _suppressDeactivateHide = false;
         FileDropOverlay.Visibility = Visibility.Collapsed;
         ClearPendingClipboardImage();
         CloseAllPopups();
+        TemplateParameterBar.TryCloseOpenDropdown();
         TemplateSuggestions.Close();
         if (IsVisible)
         {
@@ -589,7 +597,9 @@ public partial class PromptLauncherWindow : Window
     private void CloseAllPopups() => _popupCoordinator.CloseAll();
 
     private bool HasPromptContent() =>
-        !string.IsNullOrWhiteSpace(PromptTextBox.Text) || CapsulesBar.HasCapsules;
+        !string.IsNullOrWhiteSpace(PromptTextBox.Text) ||
+        TemplateParameterBar.HasActiveTemplate ||
+        CapsulesBar.HasCapsules;
 
     private void SubmitPrompt(LaunchMode requestedMode)
     {
@@ -626,6 +636,11 @@ public partial class PromptLauncherWindow : Window
             return;
         }
 
+        if (!TryValidateActiveTemplateBeforeSubmit())
+        {
+            return;
+        }
+
         string[] selectedPaths;
         try
         {
@@ -640,7 +655,7 @@ public partial class PromptLauncherWindow : Window
         var payload = new InvocationPayload(
             Cwd: _workingDirectory,
             SelectedPaths: selectedPaths,
-            Prompt: PromptTextBox.Text,
+            Prompt: GetEffectiveRawPrompt(),
             TargetId: target.Id,
             Mode: effectiveMode,
             ModelId: BottomBar.GetEffectiveSelectedModelId(target, activeLaunchMode?.Id),
@@ -673,14 +688,6 @@ public partial class PromptLauncherWindow : Window
             var message = Loc.Format("Str_Launcher_LaunchFailed", target.DisplayName, exception.Message);
             _ = Dispatcher.InvokeAsync(() => RestoreAfterFailedLaunch(target, payload, isUnboundWorkspace, message));
         }
-    }
-
-    private void ApplyTemplate(PromptTemplate selected)
-    {
-        PromptTextBox.Text = selected.Trigger + " ";
-        PromptTextBox.CaretIndex = PromptTextBox.Text.Length;
-        TemplateSuggestions.Close();
-        FocusPromptInput();
     }
 
     private void ShowStatusBanner(string message, bool isWarning = false)

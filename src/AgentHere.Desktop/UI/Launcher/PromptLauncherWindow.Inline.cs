@@ -203,7 +203,7 @@ public partial class PromptLauncherWindow
         RestoreSelectedTextCapsule(payload.SelectedText);
         CapsulesBar.RestorePastedTexts(payload.PastedTexts);
         SetPromptText(payload.Prompt ?? string.Empty, isRecalled: false);
-        PlaceholderText.Visibility = string.IsNullOrEmpty(PromptTextBox.Text) ? Visibility.Visible : Visibility.Collapsed;
+        UpdatePromptPlaceholder();
         BottomBar.UpdateActionButtons();
         UpdateLayout();
         FocusPromptInput();
@@ -215,7 +215,7 @@ public partial class PromptLauncherWindow
         CapsulesBar.ResetFromPaths(_workingDirectory, []);
         SetPromptText(string.Empty, isRecalled: false);
         ResetHistoryBrowsing();
-        PlaceholderText.Visibility = Visibility.Visible;
+        UpdatePromptPlaceholder();
         TemplateSuggestions.Close();
         HideStatusBanner();
         BottomBar.UpdateActionButtons();

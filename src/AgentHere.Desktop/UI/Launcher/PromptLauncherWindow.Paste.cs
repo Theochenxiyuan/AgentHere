@@ -110,8 +110,11 @@ public partial class PromptLauncherWindow
         var start = PromptTextBox.SelectionStart;
         var length = PromptTextBox.SelectionLength;
         PromptTextBox.Text = PromptTextBox.Text.Remove(start, length).Insert(start, text);
-        _ = Keyboard.Focus(PromptTextBox);
-        PromptTextBox.CaretIndex = start + text.Length;
+        if (!TemplateParameterBar.IsKeyboardFocusWithin)
+        {
+            _ = Keyboard.Focus(PromptTextBox);
+            PromptTextBox.CaretIndex = Math.Min(start + text.Length, PromptTextBox.Text.Length);
+        }
     }
 
     private void ShowAttachmentLimitBanner() =>

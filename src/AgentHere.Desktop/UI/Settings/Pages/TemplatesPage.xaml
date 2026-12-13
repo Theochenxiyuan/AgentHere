@@ -1,6 +1,7 @@
 <UserControl x:Class="AgentHere.Desktop.UI.Settings.Pages.TemplatesPage"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="clr-namespace:AgentHere.Desktop.UI.Settings.Controls"
              xmlns:ui="clr-namespace:AgentHere.Desktop.UI">
     <Grid>
         <Grid.RowDefinitions>
@@ -188,29 +189,34 @@
                                 Tag="{}{{input}}"
                                 ToolTip="{DynamicResource Str_Settings_Templates_Chip_InputToolTip}"
                                 Click="OnInsertPlaceholderClick" />
+                        <Button Style="{StaticResource PlaceholderChipButtonStyle}"
+                                Content="{DynamicResource Str_Settings_Templates_Chip_Param}"
+                                ToolTip="{DynamicResource Str_Settings_Templates_Chip_ParamToolTip}"
+                                Click="OnInsertParameterClick" />
                     </StackPanel>
                 </Grid>
 
-                <TextBox x:Name="TemplateBodyBox"
-                         Grid.Row="3"
-                         Style="{StaticResource InputTextBoxStyle}"
-                         FontFamily="Cascadia Mono, Consolas, Microsoft YaHei UI"
-                         AcceptsReturn="True"
-                         TextWrapping="Wrap"
-                         VerticalContentAlignment="Top"
-                         VerticalScrollBarVisibility="Auto"
-                         TextChanged="OnTemplateFieldChanged" />
+                <controls:TemplateBodyEditor x:Name="TemplateBodyBox"
+                                             Grid.Row="3" />
 
                 <!-- Local Template Action Bar -->
                 <Grid Grid.Row="4" Margin="0,12,0,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
                     <TextBlock x:Name="TemplateValidationErrorText"
+                               Grid.Column="0"
                                Foreground="{DynamicResource DangerFg}"
                                FontSize="12"
                                VerticalAlignment="Center"
-                               TextTrimming="CharacterEllipsis"
-                               Margin="0,0,190,0"
+                               TextWrapping="Wrap"
+                               Margin="0,0,12,0"
                                Visibility="Collapsed" />
-                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                    <StackPanel Grid.Column="1"
+                                Orientation="Horizontal"
+                                HorizontalAlignment="Right"
+                                VerticalAlignment="Center">
                         <Button x:Name="DiscardTemplateButton"
                                 Style="{StaticResource SecondaryButtonStyle}"
                                 Content="{DynamicResource Str_Settings_Btn_Revert}"

@@ -396,8 +396,8 @@ public static class DefaultConfigFactory
                     ? "按需要的尺寸导出多个版本"
                     : "Export copies at the sizes you need",
                 Template = zh
-                    ? "把下面这些图片按我给的尺寸导出副本。保留原图，结果放到一个新文件夹。没给尺寸就先问我。\n{{input}}\n{{files}}"
-                    : "Export resized copies of the images below at the sizes I give. Keep the originals and save the results in a new folder. If I didn't give a size, ask me first.\n{{input}}\n{{files}}",
+                    ? "把下面这些图片按目标尺寸导出副本。保留原图，结果放到一个新文件夹。\n目标尺寸：{{尺寸}}\n{{input}}\n{{files}}"
+                    : "Export resized copies of the images below. Keep the originals and save the results in a new folder.\nTarget size: {{size}}\n{{input}}\n{{files}}",
             },
             new PromptTemplate
             {
@@ -407,8 +407,8 @@ public static class DefaultConfigFactory
                     ? "转换图片、音频或视频格式"
                     : "Convert images, audio, or video files",
                 Template = zh
-                    ? "把下面这些文件转换成我要的格式。保留原文件，结果放在原文件旁边。没说目标格式就先问我。\n{{input}}\n{{files}}"
-                    : "Convert the files below to the format I ask for. Keep the originals and save the results next to them. If I didn't name a format, ask me first.\n{{input}}\n{{files}}",
+                    ? "把下面这些文件转换成目标格式。保留原文件，结果放在原文件旁边。\n目标格式：{{目标格式}}\n{{input}}\n{{files}}"
+                    : "Convert the files below to the target format. Keep the originals and save the results next to them.\nTarget format: {{format}}\n{{input}}\n{{files}}",
             },
             new PromptTemplate
             {
@@ -418,8 +418,8 @@ public static class DefaultConfigFactory
                     ? "按规则统一命名文件"
                     : "Rename files by a pattern",
                 Template = zh
-                    ? "按我给的规则重命名下面这些文件。改名前先列出新旧文件名。没给规则就先问我。\n{{input}}\n{{files}}"
-                    : "Rename the files below using the pattern I give. List the old and new names before renaming. If I didn't give a pattern, ask me first.\n{{input}}\n{{files}}",
+                    ? "按命名规则重命名下面这些文件。改名前先列出新旧文件名。\n命名规则：{{规则}}\n{{input}}\n{{files}}"
+                    : "Rename the files below using the naming pattern. List the old and new names before renaming.\nPattern: {{pattern}}\n{{input}}\n{{files}}",
             },
             new PromptTemplate
             {
@@ -429,8 +429,8 @@ public static class DefaultConfigFactory
                     ? "压缩图片或视频，尽量保持画质"
                     : "Compress images or videos with little quality loss",
                 Template = zh
-                    ? "压缩下面这些文件的体积，画质尽量接近原文件。保留原文件，压缩结果另存一份。\n{{input}}\n{{files}}"
-                    : "Make the files below smaller while keeping quality close to the original. Keep the originals and save the compressed copies separately.\n{{input}}\n{{files}}",
+                    ? "压缩下面这些文件的体积，画质档位：{{画质:接近原图|均衡|最小体积}}。保留原文件，压缩结果另存一份。\n{{input}}\n{{files}}"
+                    : "Make the files below smaller with quality preset: {{quality:Near original|Balanced|Smallest}}. Keep the originals and save the compressed copies separately.\n{{input}}\n{{files}}",
             },
             new PromptTemplate
             {

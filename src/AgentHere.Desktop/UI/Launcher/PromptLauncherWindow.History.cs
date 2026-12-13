@@ -27,15 +27,16 @@ public partial class PromptLauncherWindow
     private bool IsHistoryEnabled => _settings.IsPromptHistoryEnabled;
 
     private bool HasUnsentManualText() =>
-        !string.IsNullOrWhiteSpace(PromptTextBox.Text) && !_promptTextIsRecalled && !_historyNavigator.IsBrowsing;
+        (!string.IsNullOrWhiteSpace(PromptTextBox.Text) || TemplateParameterBar.HasActiveTemplate) &&
+        !_promptTextIsRecalled &&
+        !_historyNavigator.IsBrowsing;
 
     private void SetPromptText(string text, bool isRecalled)
     {
         _isSettingPromptText = true;
         try
         {
-            PromptTextBox.Text = text;
-            PromptTextBox.CaretIndex = PromptTextBox.Text.Length;
+            ApplyPromptWithTemplateParsing(text);
         }
         finally
         {
@@ -43,6 +44,7 @@ public partial class PromptLauncherWindow
         }
 
         _promptTextIsRecalled = isRecalled && text.Length > 0;
+        BottomBar.UpdateActionButtons();
     }
 
     private void OnPromptTextEditedForHistory()
@@ -63,7 +65,7 @@ public partial class PromptLauncherWindow
     }
 
     private void RetainUnsentDraft() =>
-        _retainedDraft = HasUnsentManualText() ? PromptTextBox.Text : null;
+        _retainedDraft = HasUnsentManualText() ? GetEffectiveRawPrompt() : null;
 
     private void RestoreRetainedDraft()
     {
@@ -83,7 +85,7 @@ public partial class PromptLauncherWindow
         }
 
         var isBrowsing = _historyNavigator.IsBrowsing;
-        if (!isBrowsing && PromptTextBox.Text.Length > 0)
+        if (!isBrowsing && (PromptTextBox.Text.Length > 0 || TemplateParameterBar.HasActiveTemplate))
         {
             return false;
         }
@@ -97,7 +99,7 @@ public partial class PromptLauncherWindow
         if (e.Key == Key.Up)
         {
             _history.PruneExpired(_settings.PromptHistoryRetention);
-            next = _historyNavigator.MoveOlder(PromptTextBox.Text, _history.Entries.Select(entry => entry.Prompt).ToArray());
+            next = _historyNavigator.MoveOlder(GetEffectiveRawPrompt(), _history.Entries.Select(entry => entry.Prompt).ToArray());
             if (next is null)
             {
                 return isBrowsing;
@@ -179,7 +181,7 @@ public partial class PromptLauncherWindow
         }
 
         if (HasUnsentManualText() &&
-            !string.Equals(PromptTextBox.Text.Trim(), entry.Prompt, StringComparison.Ordinal))
+            !string.Equals(GetEffectiveRawPrompt().Trim(), entry.Prompt, StringComparison.Ordinal))
         {
             HeaderBar.ShowRecentPromptReplaceConfirm(id);
             return;

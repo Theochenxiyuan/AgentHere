@@ -55,9 +55,10 @@
                 <!-- Row 0: Header (CWD Switcher + Corner Settings Popup) -->
                 <controls:LauncherHeaderBar x:Name="HeaderBar" Grid.Row="0" />
 
-                <!-- Row 1: Compose area (capsules, prompt, templates, banner, bottom bar), swapped in place for the inline one-shot output view -->
+                <!-- Row 1: Compose area (capsules, active template, prompt, suggestions, banner, bottom bar), swapped in place for the inline one-shot output view -->
                 <Grid x:Name="ComposePanel" Grid.Row="1">
                     <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
                         <RowDefinition Height="Auto" />
                         <RowDefinition Height="Auto" />
                         <RowDefinition Height="Auto" />
@@ -68,8 +69,11 @@
                     <!-- Capsules: Selected Context Capsules -->
                     <controls:ContextCapsulesBar x:Name="CapsulesBar" Grid.Row="0" />
 
+                    <!-- Active Template & Structured Parameter Slots -->
+                    <controls:TemplateParameterBar x:Name="TemplateParameterBar" Grid.Row="1" />
+
                     <!-- Prompt: Main Prompt Input Box -->
-                    <Grid Grid.Row="1" Margin="14,4,14,10">
+                    <Grid Grid.Row="2" Margin="14,4,14,10">
                         <TextBox x:Name="PromptTextBox"
                                  Background="Transparent"
                                  Foreground="{DynamicResource TextPrimary}"
@@ -98,11 +102,11 @@
                     </Grid>
 
                     <!-- Templates: Slash Template Suggestions -->
-                    <controls:TemplateSuggestionsPanel x:Name="TemplateSuggestions" Grid.Row="2" />
+                    <controls:TemplateSuggestionsPanel x:Name="TemplateSuggestions" Grid.Row="3" />
 
                     <!-- Banner: Inline Status / Warning Banner -->
                     <Border x:Name="StatusBanner"
-                            Grid.Row="3"
+                            Grid.Row="4"
                             Margin="14,0,14,8"
                             Padding="10,6"
                             CornerRadius="6"
@@ -118,7 +122,7 @@
                     </Border>
 
                     <!-- Bottom Bar (Selectors + Monochrome Launch Buttons) -->
-                    <controls:LauncherBottomBar x:Name="BottomBar" Grid.Row="4" />
+                    <controls:LauncherBottomBar x:Name="BottomBar" Grid.Row="5" />
                 </Grid>
 
                 <controls:InlineOutputView x:Name="InlineOutput" Grid.Row="1" Visibility="Collapsed" />
