@@ -1,4 +1,4 @@
-using System.Windows;
+using AgentHere.Core.History;
 
 namespace AgentHere.Desktop.UI.Settings.Models;
 
@@ -8,4 +8,4 @@ internal sealed record HistoryListItem(
     string DirectoryName,
     string TargetSummary,
     string RelativeTime,
-    Visibility FailedVisibility);
+    PromptLaunchResult LastResult);

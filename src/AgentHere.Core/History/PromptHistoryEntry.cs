@@ -7,6 +7,9 @@ public enum PromptLaunchResult
 {
     Succeeded = 0,
     Failed = 1,
+    SentButNotOpened = 2,
+    DeliveryUnconfirmed = 3,
+    PrefillOnly = 4,
 }
 
 /// <summary>Describes the saved result of a one-shot run; the text itself lives in its own file.</summary>

@@ -66,7 +66,14 @@ public partial class ClipboardToastWindow : Window
         }
     }
 
-    internal void ShowCopyResult(bool succeeded, ScreenPixelRect? anchorBounds)
+    internal void ShowCopyResult(bool succeeded, ScreenPixelRect? anchorBounds) =>
+        ShowNotice(Loc.Get(succeeded ? "Str_Launcher_ClipboardCopied" : "Str_Launcher_ClipboardCopyFailed"),
+            succeeded ? "Success" : "Danger", succeeded ? SuccessDuration : FailureDuration, anchorBounds);
+
+    internal void ShowWarning(string message, ScreenPixelRect? anchorBounds) =>
+        ShowNotice(message, "Warning", TimeSpan.FromSeconds(6), anchorBounds);
+
+    private void ShowNotice(string message, string tone, TimeSpan duration, ScreenPixelRect? anchorBounds)
     {
         _animationVersion++;
         _hideTimer.Stop();
@@ -74,24 +81,12 @@ public partial class ClipboardToastWindow : Window
         BeginAnimation(OpacityProperty, null);
         Opacity = startOpacity;
 
-        if (succeeded)
-        {
-            ToastIconPath.Data = SuccessIconGeometry;
-            ToastText.Text = Loc.Get("Str_Launcher_ClipboardCopied");
-            ToastStatusBorder.SetResourceReference(System.Windows.Controls.Border.BackgroundProperty, "SuccessBg");
-            ToastStatusBorder.SetResourceReference(System.Windows.Controls.Border.BorderBrushProperty, "SuccessBorder");
-            ToastIconPath.SetResourceReference(System.Windows.Shapes.Shape.StrokeProperty, "SuccessFg");
-            ToastText.SetResourceReference(System.Windows.Controls.TextBlock.ForegroundProperty, "SuccessFg");
-        }
-        else
-        {
-            ToastIconPath.Data = FailureIconGeometry;
-            ToastText.Text = Loc.Get("Str_Launcher_ClipboardCopyFailed");
-            ToastStatusBorder.SetResourceReference(System.Windows.Controls.Border.BackgroundProperty, "DangerBg");
-            ToastStatusBorder.SetResourceReference(System.Windows.Controls.Border.BorderBrushProperty, "DangerBorder");
-            ToastIconPath.SetResourceReference(System.Windows.Shapes.Shape.StrokeProperty, "DangerFg");
-            ToastText.SetResourceReference(System.Windows.Controls.TextBlock.ForegroundProperty, "DangerFg");
-        }
+        ToastIconPath.Data = tone == "Success" ? SuccessIconGeometry : FailureIconGeometry;
+        ToastText.Text = message;
+        ToastStatusBorder.SetResourceReference(System.Windows.Controls.Border.BackgroundProperty, tone + "Bg");
+        ToastStatusBorder.SetResourceReference(System.Windows.Controls.Border.BorderBrushProperty, tone + "Border");
+        ToastIconPath.SetResourceReference(System.Windows.Shapes.Shape.StrokeProperty, tone + "Fg");
+        ToastText.SetResourceReference(System.Windows.Controls.TextBlock.ForegroundProperty, tone + "Fg");
 
         if (!IsVisible)
         {
@@ -112,7 +107,7 @@ public partial class ClipboardToastWindow : Window
         };
         BeginAnimation(OpacityProperty, fadeIn);
 
-        _hideTimer.Interval = succeeded ? SuccessDuration : FailureDuration;
+        _hideTimer.Interval = duration;
         _hideTimer.Start();
     }
 

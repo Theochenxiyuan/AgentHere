@@ -345,19 +345,8 @@
                                             <Run Text=" · " Foreground="{DynamicResource TextMuted}" />
                                             <Run Text="{Binding TargetSummary, Mode=OneWay}" />
                                         </TextBlock>
-                                        <Border Grid.Column="1"
-                                                Background="{DynamicResource DangerBg}"
-                                                BorderBrush="{DynamicResource DangerBorder}"
-                                                BorderThickness="1"
-                                                CornerRadius="4"
-                                                Padding="4,0"
-                                                Margin="6,0,0,0"
-                                                VerticalAlignment="Center"
-                                                Visibility="{Binding FailedVisibility}">
-                                            <TextBlock Text="{DynamicResource Str_History_LaunchFailedBadge}"
-                                                       Foreground="{DynamicResource DangerFg}"
-                                                       FontSize="10" />
-                                        </Border>
+                                        <ContentPresenter Grid.Column="1" Content="{Binding LastResult}"
+                                                          ContentTemplate="{StaticResource LaunchResultBadge}" />
                                     </Grid>
                                 </StackPanel>
                             </DataTemplate>

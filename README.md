@@ -46,7 +46,7 @@ It is purely a local launcher with **no built-in models or extra subscription**,
 
 | Agent | Protocol / executable | How the prompt is delivered |
 | --- | --- | --- |
-| **OpenCode Desktop** | `opencode://` / `OpenCode.exe` | Sent directly to a session through the API |
+| **OpenCode Desktop** | `opencode://` / `opencode-desktop.exe` / `OpenCode.exe` | Sent directly to a session through the API |
 | **OpenChamber** | `openchamber://` / `OpenChamber.exe` | Sent directly to a session through the API |
 | **ChatGPT (Codex)** | `codex://` / `ChatGPT.exe` | Opened by deep link with the prompt prefilled (not sent automatically) |
 | **Claude Desktop** | `claude://` / `claude-desktop.exe` | Opened by deep link with the prompt prefilled (not sent automatically) |

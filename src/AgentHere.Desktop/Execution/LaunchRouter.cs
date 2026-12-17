@@ -1,6 +1,7 @@
 using System.IO;
 using AgentHere.Core.Config;
 using AgentHere.Core.Execution;
+using AgentHere.Core.History;
 using AgentHere.Desktop.Shell;
 
 namespace AgentHere.Desktop.Execution;
@@ -41,7 +42,7 @@ internal sealed class LaunchRouter : IDisposable
 
     public event Action<bool>? ClipboardCopyCompleted;
 
-    public async Task LaunchAsync(
+    public async Task<PromptLaunchResult> LaunchAsync(
         TargetProfile target,
         InvocationPayload payload,
         LauncherConfigSnapshot config,
@@ -65,20 +66,19 @@ internal sealed class LaunchRouter : IDisposable
 
             if (string.Equals(target.Transport, TargetTransports.OpenCodeDesktop, StringComparison.OrdinalIgnoreCase))
             {
-                await _openCodeDesktopLauncher.LaunchAsync(target, effectivePayload, config.Templates);
-                return;
+                return await _openCodeDesktopLauncher.LaunchAsync(target, effectivePayload, config.Templates);
             }
 
             if (string.Equals(target.Transport, TargetTransports.OpenChamberDesktop, StringComparison.OrdinalIgnoreCase))
             {
                 await _openChamberDesktopLauncher.LaunchAsync(target, effectivePayload, config.Templates);
-                return;
+                return PromptLaunchResult.Succeeded;
             }
 
             if (string.Equals(target.Transport, TargetTransports.DesktopDeepLink, StringComparison.OrdinalIgnoreCase))
             {
                 _desktopDeepLinkLauncher.Launch(target, effectivePayload, config.Templates);
-                return;
+                return PromptLaunchResult.Succeeded;
             }
 
             if (string.Equals(
@@ -95,7 +95,7 @@ internal sealed class LaunchRouter : IDisposable
                         config.Templates,
                         config.Settings,
                         effectiveLanguage);
-                    return;
+                    return PromptLaunchResult.Succeeded;
                 }
 
                 if (string.Equals(agentEnv, AgentTerminalEnvironments.Tern, StringComparison.OrdinalIgnoreCase))
@@ -106,7 +106,7 @@ internal sealed class LaunchRouter : IDisposable
                         config.Templates,
                         config.Settings,
                         effectiveLanguage);
-                    return;
+                    return PromptLaunchResult.Succeeded;
                 }
 
                 await _herdrTerminalLauncher.LaunchAsync(
@@ -115,7 +115,7 @@ internal sealed class LaunchRouter : IDisposable
                     config.Templates,
                     config.Settings,
                     effectiveLanguage);
-                return;
+                return PromptLaunchResult.Succeeded;
             }
 
             _terminalLauncher.Launch(
@@ -124,6 +124,7 @@ internal sealed class LaunchRouter : IDisposable
                 config.Templates,
                 config.Settings,
                 effectiveLanguage);
+            return PromptLaunchResult.Succeeded;
         }
         catch (Exception exception)
         {

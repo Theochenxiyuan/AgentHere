@@ -613,6 +613,12 @@
     <sys:String x:Key="Str_OpenCodeDesktop_Err_OverrideNotFound">找不到指定的 OpenCode Desktop 程序：{0}</sys:String>
     <sys:String x:Key="Str_OpenCodeDesktop_Err_NotDetected">未检测到 OpenCode Desktop，请先安装，或在设置中指定程序路径。</sys:String>
     <sys:String x:Key="Str_OpenCodeDesktop_Err_CannotStart">无法启动 OpenCode Desktop。</sys:String>
+    <sys:String x:Key="Str_OpenCodeDesktop_SentButNotOpened">消息已发送，但未能打开会话。请在 OpenCode 中查看，无需重发。</sys:String>
+    <sys:String x:Key="Str_OpenCodeDesktop_DeliveryUnconfirmed">无法确认消息是否已发送。请先在 OpenCode 原会话中核对，避免重复发送。</sys:String>
+    <sys:String x:Key="Str_OpenCodeDesktop_PrefillOnly">消息未自动发送。请在 OpenCode 中确认内容后手动发送。</sys:String>
+    <sys:String x:Key="Str_History_SentButNotOpenedBadge">已发送，未打开</sys:String>
+    <sys:String x:Key="Str_History_DeliveryUnconfirmedBadge">发送待确认</sys:String>
+    <sys:String x:Key="Str_History_PrefillOnlyBadge">未自动发送</sys:String>
 
     <sys:String x:Key="Str_OpenChamber_Err_CannotStartManual">无法启动 OpenChamber，请先手动打开它后重试。</sys:String>
     <sys:String x:Key="Str_OpenChamber_Err_StartingTimeout">OpenChamber 正在启动中，请稍等几秒后重试。</sys:String>

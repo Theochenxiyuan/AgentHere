@@ -319,21 +319,27 @@ public sealed class PromptHistoryTests
         Assert.Equal(RelativeTimeUnit.Date, PromptHistoryOperations.GetRelativeTime(now.AddDays(-8), now).Unit);
     }
 
-    [Fact]
-    public void File_SaveThenLoad_RoundTrips()
+    [Theory]
+    [InlineData(PromptLaunchResult.Succeeded)]
+    [InlineData(PromptLaunchResult.DeliveryUnconfirmed)]
+    [InlineData(PromptLaunchResult.SentButNotOpened)]
+    [InlineData(PromptLaunchResult.PrefillOnly)]
+    public void File_SaveThenLoad_RoundTrips(PromptLaunchResult result)
     {
         var path = Path.Combine(Path.GetTempPath(), "AgentHereTests", Guid.NewGuid().ToString("N"), PromptHistoryFile.FileName);
         try
         {
             var file = new PromptHistoryFile(path);
             var entries = PromptHistoryOperations.Record([], Launch("多行\n提示", paths: [@"D:\repo\a.cs"], result: PromptLaunchResult.Failed, error: "not found"), BaseTime, out _);
-            entries = PromptHistoryOperations.Record(entries, Launch("second"), BaseTime.AddMinutes(1), out _);
+            entries = PromptHistoryOperations.Record(entries, Launch("second", result: result), BaseTime.AddMinutes(1), out _);
 
             file.Save(entries);
             var loaded = file.Load();
 
             Assert.Null(loaded.Error);
             Assert.Equal(entries.Select(e => e.Prompt), loaded.Entries.Select(e => e.Prompt));
+            Assert.Equal(result, loaded.Entries[0].LastResult);
+            Assert.False(loaded.Entries[0].LastLaunchFailed);
             var failed = loaded.Entries[1];
             Assert.Equal(entries[1].Id, failed.Id);
             Assert.True(failed.LastLaunchFailed);

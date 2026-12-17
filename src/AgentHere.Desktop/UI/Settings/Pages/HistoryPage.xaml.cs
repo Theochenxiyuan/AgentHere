@@ -276,7 +276,7 @@ public partial class HistoryPage : System.Windows.Controls.UserControl
             DirectoryName: PromptHistoryDisplay.FormatDirectoryName(entry),
             TargetSummary: string.IsNullOrEmpty(modelName) ? targetName : $"{targetName} / {modelName}",
             RelativeTime: PromptHistoryDisplay.FormatRelativeTime(entry.LaunchedAt),
-            FailedVisibility: entry.LastLaunchFailed ? Visibility.Visible : Visibility.Collapsed);
+            LastResult: entry.LastResult);
     }
 
     private void UpdateDetail()
@@ -298,12 +298,16 @@ public partial class HistoryPage : System.Windows.Controls.UserControl
         UpdateOutputSection(entry);
         DetailScrollViewer.ScrollToTop();
 
-        ErrorBanner.Visibility = entry.LastLaunchFailed ? Visibility.Visible : Visibility.Collapsed;
+        var notice = PromptHistoryDisplay.LaunchNotice(entry.LastResult);
+        ErrorBanner.Visibility = entry.LastLaunchFailed || notice is not null ? Visibility.Visible : Visibility.Collapsed;
+        ErrorBanner.SetResourceReference(Border.BackgroundProperty, entry.LastLaunchFailed ? "DangerBg" : "WarningBg");
+        ErrorBanner.SetResourceReference(Border.BorderBrushProperty, entry.LastLaunchFailed ? "DangerBorder" : "WarningBorder");
+        ErrorText.SetResourceReference(System.Windows.Controls.TextBox.ForegroundProperty, entry.LastLaunchFailed ? "DangerFg" : "WarningFg");
         ErrorText.Text = entry.LastLaunchFailed
             ? string.IsNullOrWhiteSpace(entry.LastError)
                 ? Loc.Get("Str_History_LaunchFailedBadge")
                 : Loc.Format("Str_Settings_History_LastError", entry.LastError)
-            : string.Empty;
+            : notice ?? string.Empty;
 
         var fields = new List<(string Label, string Value)>
         {
@@ -591,8 +595,9 @@ public partial class HistoryPage : System.Windows.Controls.UserControl
         _host.ShowProgress(Loc.Format("Str_Settings_History_Status_Launching", target.DisplayName));
         try
         {
-            await _bindings.Launch(target, plan.Payload!, entry.IsUnboundWorkspace);
-            _host.ShowStatus(Loc.Format("Str_Settings_History_Status_Launched", target.DisplayName), isError: false);
+            var result = await _bindings.Launch(target, plan.Payload!, entry.IsUnboundWorkspace);
+            var notice = PromptHistoryDisplay.LaunchNotice(result);
+            _host.ShowStatus(notice ?? Loc.Format("Str_Settings_History_Status_Launched", target.DisplayName), isError: notice is not null);
         }
         catch (Exception exception)
         {

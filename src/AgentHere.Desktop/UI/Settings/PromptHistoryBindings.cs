@@ -9,6 +9,6 @@ namespace AgentHere.Desktop.UI.Settings;
 internal sealed record PromptHistoryBindings(
     PromptHistoryStore Store,
     Func<IReadOnlyList<TargetProfile>> GetTargets,
-    Func<TargetProfile, InvocationPayload, bool, Task> Launch,
+    Func<TargetProfile, InvocationPayload, bool, Task<PromptLaunchResult>> Launch,
     Action<PromptHistoryEntry> EditInLauncher,
     Func<bool> HasUnsentLauncherText);

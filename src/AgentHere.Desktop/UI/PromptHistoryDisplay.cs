@@ -10,6 +10,14 @@ namespace AgentHere.Desktop.UI;
 /// <summary>Localized labels shared by the launcher quick list and the settings history page.</summary>
 internal static class PromptHistoryDisplay
 {
+    public static string? LaunchNotice(PromptLaunchResult result) => result switch
+    {
+        PromptLaunchResult.SentButNotOpened => Loc.Get("Str_OpenCodeDesktop_SentButNotOpened"),
+        PromptLaunchResult.DeliveryUnconfirmed => Loc.Get("Str_OpenCodeDesktop_DeliveryUnconfirmed"),
+        PromptLaunchResult.PrefillOnly => Loc.Get("Str_OpenCodeDesktop_PrefillOnly"),
+        _ => null,
+    };
+
     public static string FormatRelativeTime(DateTimeOffset time)
     {
         var bucket = PromptHistoryOperations.GetRelativeTime(time, DateTimeOffset.Now);

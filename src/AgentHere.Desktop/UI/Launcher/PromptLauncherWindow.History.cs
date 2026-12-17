@@ -168,7 +168,7 @@ public partial class PromptLauncherWindow
             DirectoryName: PromptHistoryDisplay.FormatDirectoryName(entry),
             RelativeTime: PromptHistoryDisplay.FormatRelativeTime(entry.LaunchedAt),
             ToolTipText: toolTip,
-            FailedVisibility: entry.LastLaunchFailed ? Visibility.Visible : Visibility.Collapsed);
+            LastResult: entry.LastResult);
     }
 
     private void OnRecentPromptSelected(string id)

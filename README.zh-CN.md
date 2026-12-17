@@ -46,7 +46,7 @@
 
 | Agent | 协议 / 可执行文件 | 交互方式 |
 | --- | --- | --- |
-| **OpenCode Desktop** | `opencode://` / `OpenCode.exe` | API 会话直发 |
+| **OpenCode Desktop** | `opencode://` / `opencode-desktop.exe` / `OpenCode.exe` | API 会话直发 |
 | **OpenChamber** | `openchamber://` / `OpenChamber.exe` | API 会话直发 |
 | **ChatGPT (Codex)** | `codex://` / `ChatGPT.exe` | DeepLink 打开并预填内容（不自动发送） |
 | **Claude Desktop** | `claude://` / `claude-desktop.exe` | DeepLink 打开并预填内容（不自动发送） |

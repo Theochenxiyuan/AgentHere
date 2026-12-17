@@ -1,11 +1,10 @@
 using System.Diagnostics;
 using System.IO;
 using System.Net.Http;
-using System.Net.Http.Headers;
 using System.Text;
-using System.Text.Json;
 using AgentHere.Core.Config;
 using AgentHere.Core.Execution;
+using AgentHere.Core.History;
 using AgentHere.Desktop.Localization;
 
 namespace AgentHere.Desktop.Execution;
@@ -23,13 +22,13 @@ internal sealed class OpenCodeDesktopLauncher : IDisposable
     public OpenCodeDesktopLauncher(TargetProber targetProber)
     {
         _targetProber = targetProber;
-        _httpClient = new HttpClient(new HttpClientHandler { UseProxy = false })
+        _httpClient = new HttpClient(new HttpClientHandler { UseProxy = false, AllowAutoRedirect = false })
         {
             Timeout = ApiRequestTimeout,
         };
     }
 
-    public async Task LaunchAsync(
+    public async Task<PromptLaunchResult> LaunchAsync(
         TargetProfile target,
         InvocationPayload invocation,
         IReadOnlyList<PromptTemplate> templates,
@@ -42,56 +41,21 @@ internal sealed class OpenCodeDesktopLauncher : IDisposable
             ? plan with { ComposedPrompt = string.Empty }
             : plan;
 
+        OpenCodeServiceEndpoint? endpoint;
         try
         {
-            var sessionId = await TryCreateAndPromptViaLocalApiAsync(resolvedTarget, effectivePlan, cancellationToken)
+            endpoint = await EnsureLocalServiceReadyAsync(resolvedTarget, plan.NormalizedDirectory, cancellationToken)
                 .ConfigureAwait(false);
-            if (!string.IsNullOrWhiteSpace(sessionId))
-            {
-                var sessionUri = OpenCodeDesktopDeepLinkBuilder.BuildSessionDeepLink(target, sessionId);
-                OpenDeepLink(resolvedTarget, sessionUri, effectivePlan.NormalizedDirectory);
-                return;
-            }
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {
-            WriteFallbackLog($"OpenCode Desktop local API fallback: {exception}");
+            WriteFallbackLog($"OpenCode Desktop service unavailable: {exception.Message}");
+            endpoint = null;
         }
 
-        // Seamless fallback to official opencode://new-session or opencode://open-project deep link
-        OpenDeepLink(resolvedTarget, plan.DeepLinkUri, plan.NormalizedDirectory);
-    }
-
-    private async Task<string?> TryCreateAndPromptViaLocalApiAsync(
-        DesktopLaunchTarget launchTarget,
-        OpenCodeDesktopLaunchPlan plan,
-        CancellationToken cancellationToken)
-    {
-        var endpoint = await EnsureLocalServiceReadyAsync(launchTarget, plan.NormalizedDirectory, cancellationToken)
-            .ConfigureAwait(false);
-        if (endpoint is null)
-        {
-            return null;
-        }
-
-        var sessionId = await CreateSessionAsync(endpoint, plan.NormalizedDirectory, plan.ModelId, cancellationToken)
-            .ConfigureAwait(false);
-        if (string.IsNullOrWhiteSpace(sessionId))
-        {
-            return null;
-        }
-
-        if (!string.IsNullOrWhiteSpace(plan.ComposedPrompt))
-        {
-            var sent = await SendPromptAsync(endpoint, sessionId, plan.ComposedPrompt, cancellationToken)
-                .ConfigureAwait(false);
-            if (!sent)
-            {
-                return null;
-            }
-        }
-
-        return sessionId;
+        var launcher = new OpenCodeSessionLauncher(_httpClient, WriteFallbackLog);
+        return await launcher.LaunchAsync(target, effectivePlan, endpoint,
+            uri => OpenDeepLink(resolvedTarget, uri, plan.NormalizedDirectory), cancellationToken).ConfigureAwait(false);
     }
 
     private async Task<OpenCodeServiceEndpoint?> EnsureLocalServiceReadyAsync(
@@ -136,7 +100,7 @@ internal sealed class OpenCodeDesktopLauncher : IDisposable
             cts.CancelAfter(HealthTimeout);
 
             using var request = new HttpRequestMessage(HttpMethod.Get, $"{endpoint.BaseUrl}/api/info");
-            request.Headers.Authorization = CreateBasicAuth(endpoint.Password);
+            request.Headers.Authorization = OpenCodeSessionLauncher.CreateBasicAuth(endpoint.Password);
 
             using var response = await _httpClient.SendAsync(request, cts.Token).ConfigureAwait(false);
             return response.IsSuccessStatusCode;
@@ -145,54 +109,6 @@ internal sealed class OpenCodeDesktopLauncher : IDisposable
         {
             return false;
         }
-    }
-
-    private async Task<string?> CreateSessionAsync(
-        OpenCodeServiceEndpoint endpoint,
-        string directory,
-        string? modelId,
-        CancellationToken cancellationToken)
-    {
-        var body = OpenCodeDesktopDeepLinkBuilder.BuildCreateSessionRequestBody(directory, modelId);
-
-        using var request = new HttpRequestMessage(HttpMethod.Post, $"{endpoint.BaseUrl}/api/session")
-        {
-            Content = new StringContent(body, Encoding.UTF8, "application/json"),
-        };
-        request.Headers.Authorization = CreateBasicAuth(endpoint.Password);
-
-        using var response = await _httpClient.SendAsync(request, cancellationToken).ConfigureAwait(false);
-        if (!response.IsSuccessStatusCode)
-        {
-            var errorBody = await response.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
-            WriteFallbackLog($"OpenCode Desktop POST /api/session failed: HTTP {(int)response.StatusCode} {errorBody}");
-            return null;
-        }
-
-        var responseText = await response.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
-        return OpenCodeDesktopDeepLinkBuilder.TryParseCreatedSessionId(responseText);
-    }
-
-    private async Task<bool> SendPromptAsync(
-        OpenCodeServiceEndpoint endpoint,
-        string sessionId,
-        string promptText,
-        CancellationToken cancellationToken)
-    {
-        var body = JsonSerializer.Serialize(new
-        {
-            text = promptText,
-        });
-
-        var escapedId = Uri.EscapeDataString(sessionId);
-        using var request = new HttpRequestMessage(HttpMethod.Post, $"{endpoint.BaseUrl}/api/session/{escapedId}/prompt")
-        {
-            Content = new StringContent(body, Encoding.UTF8, "application/json"),
-        };
-        request.Headers.Authorization = CreateBasicAuth(endpoint.Password);
-
-        using var response = await _httpClient.SendAsync(request, cancellationToken).ConfigureAwait(false);
-        return response.IsSuccessStatusCode;
     }
 
     private DesktopLaunchTarget ResolveLaunchTarget(TargetProfile target)
@@ -252,12 +168,6 @@ internal sealed class OpenCodeDesktopLauncher : IDisposable
         }
     }
 
-    private static AuthenticationHeaderValue CreateBasicAuth(string password)
-    {
-        var token = Convert.ToBase64String(Encoding.UTF8.GetBytes($"opencode:{password}"));
-        return new AuthenticationHeaderValue("Basic", token);
-    }
-
     private static void OpenDeepLink(DesktopLaunchTarget target, string deepLinkUri, string workingDirectory)
     {
         if (target.UseRegisteredProtocol)
@@ -267,8 +177,16 @@ internal sealed class OpenCodeDesktopLauncher : IDisposable
                 FileName = deepLinkUri,
                 UseShellExecute = true,
             };
-            using var _ = Process.Start(startInfo);
-            return;
+            try
+            {
+                using var _ = Process.Start(startInfo);
+                return;
+            }
+            catch (System.ComponentModel.Win32Exception exception) when (
+                exception.NativeErrorCode != 1223 && target.ExecutablePath is not null)
+            {
+                // Retry only navigation with the same URI via the detected executable.
+            }
         }
 
         if (string.IsNullOrWhiteSpace(target.ExecutablePath))

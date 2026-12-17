@@ -26,17 +26,18 @@ internal sealed class PromptLaunchService
         _history = history;
     }
 
-    public async Task LaunchAsync(TargetProfile target, InvocationPayload payload, bool isUnboundWorkspace)
+    public async Task<PromptLaunchResult> LaunchAsync(TargetProfile target, InvocationPayload payload, bool isUnboundWorkspace)
     {
         var config = _getConfig();
         if (config is null)
         {
-            return;
+            return PromptLaunchResult.Succeeded;
         }
 
+        PromptLaunchResult result;
         try
         {
-            await _router.LaunchAsync(target, WithDefaultInstructions(payload, config), config, _getEffectiveLanguage());
+            result = await _router.LaunchAsync(target, WithDefaultInstructions(payload, config), config, _getEffectiveLanguage());
         }
         catch (Exception exception)
         {
@@ -44,7 +45,8 @@ internal sealed class PromptLaunchService
             throw;
         }
 
-        Record(target, payload, isUnboundWorkspace, PromptLaunchResult.Succeeded, error: null);
+        Record(target, payload, isUnboundWorkspace, result, error: null);
+        return result;
     }
 
     /// <summary>

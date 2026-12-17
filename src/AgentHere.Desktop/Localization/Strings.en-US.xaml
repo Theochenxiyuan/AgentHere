@@ -613,6 +613,12 @@
     <sys:String x:Key="Str_OpenCodeDesktop_Err_OverrideNotFound">Specified OpenCode Desktop executable not found: {0}</sys:String>
     <sys:String x:Key="Str_OpenCodeDesktop_Err_NotDetected">OpenCode Desktop was not detected. Install it or specify its path in Settings.</sys:String>
     <sys:String x:Key="Str_OpenCodeDesktop_Err_CannotStart">Unable to launch OpenCode Desktop.</sys:String>
+    <sys:String x:Key="Str_OpenCodeDesktop_SentButNotOpened">Message sent, but the session couldn’t be opened. Check OpenCode. No need to resend.</sys:String>
+    <sys:String x:Key="Str_OpenCodeDesktop_DeliveryUnconfirmed">Delivery unconfirmed. Check the original OpenCode session before sending again.</sys:String>
+    <sys:String x:Key="Str_OpenCodeDesktop_PrefillOnly">The message wasn’t sent automatically. Review it in OpenCode and send it manually.</sys:String>
+    <sys:String x:Key="Str_History_SentButNotOpenedBadge">Sent, not opened</sys:String>
+    <sys:String x:Key="Str_History_DeliveryUnconfirmedBadge">Unconfirmed</sys:String>
+    <sys:String x:Key="Str_History_PrefillOnlyBadge">Manual send</sys:String>
 
     <sys:String x:Key="Str_OpenChamber_Err_CannotStartManual">Unable to start OpenChamber. Please open it manually and try again.</sys:String>
     <sys:String x:Key="Str_OpenChamber_Err_StartingTimeout">OpenChamber is still starting up. Please wait a few seconds and try again.</sys:String>

@@ -72,25 +72,20 @@ public static class OpenCodeDesktopDeepLinkBuilder
             ModelId: ModelSelectionHelper.NormalizeProviderModel(invocation.ModelId));
     }
 
-    public static string BuildCreateSessionRequestBody(string directory, string? modelId = null)
+    public static string BuildCreateSessionRequestBody(string directory, string? modelId = null, string? sessionId = null)
     {
-        if (ModelSelectionHelper.TrySplitProviderModel(modelId, out var providerId, out var id))
+        var body = new Dictionary<string, object> { ["location"] = new { directory } };
+        if (sessionId is not null)
         {
-            return JsonSerializer.Serialize(new
-            {
-                location = new { directory },
-                model = new
-                {
-                    providerID = providerId,
-                    id,
-                },
-            });
+            body["id"] = sessionId;
         }
 
-        return JsonSerializer.Serialize(new
+        if (ModelSelectionHelper.TrySplitProviderModel(modelId, out var providerId, out var id))
         {
-            location = new { directory },
-        });
+            body["model"] = new { providerID = providerId, id };
+        }
+
+        return JsonSerializer.Serialize(body);
     }
 
     public static string BuildSessionDeepLink(TargetProfile target, string sessionId)
@@ -172,7 +167,7 @@ public static class OpenCodeDesktopDeepLinkBuilder
         }
     }
 
-    public static string? TryParseCreatedSessionId(string? json)
+    public static string? TryParseResponseId(string? json)
     {
         if (string.IsNullOrWhiteSpace(json))
         {

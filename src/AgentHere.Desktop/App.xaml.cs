@@ -3,6 +3,7 @@ using System.Windows;
 using AgentHere.Core.Activation;
 using AgentHere.Core.Config;
 using AgentHere.Core.Execution;
+using AgentHere.Core.History;
 using AgentHere.Desktop.Activation;
 using AgentHere.Desktop.Execution;
 using AgentHere.Desktop.Localization;
@@ -299,10 +300,15 @@ public partial class App : System.Windows.Application
 
     private async Task HandleLauncherSubmitAsync(TargetProfile target, InvocationPayload payload, bool isUnboundWorkspace)
     {
-        _activeClipboardToastAnchor = _launcherWindow?.ConsumeLastSubmitCardBounds();
+        var anchor = _launcherWindow?.ConsumeLastSubmitCardBounds();
+        _activeClipboardToastAnchor = anchor;
         try
         {
-            await HandleLaunchAsync(target, payload, isUnboundWorkspace);
+            var result = await HandleLaunchAsync(target, payload, isUnboundWorkspace);
+            if (PromptHistoryDisplay.LaunchNotice(result) is { } notice)
+            {
+                _clipboardToastWindow?.ShowWarning(notice, anchor);
+            }
         }
         finally
         {
@@ -310,7 +316,7 @@ public partial class App : System.Windows.Application
         }
     }
 
-    private async Task HandleHistoryLaunchAsync(TargetProfile target, InvocationPayload payload, bool isUnboundWorkspace)
+    private async Task<PromptLaunchResult> HandleHistoryLaunchAsync(TargetProfile target, InvocationPayload payload, bool isUnboundWorkspace)
     {
         _activeClipboardToastAnchor = _settingsWindow is { IsVisible: true } &&
             WindowPlacementHelper.TryGetWindowScreenBounds(_settingsWindow, out var bounds)
@@ -318,7 +324,7 @@ public partial class App : System.Windows.Application
             : null;
         try
         {
-            await HandleLaunchAsync(target, payload, isUnboundWorkspace);
+            return await HandleLaunchAsync(target, payload, isUnboundWorkspace);
         }
         finally
         {
@@ -344,8 +350,8 @@ public partial class App : System.Windows.Application
         }
     }
 
-    private Task HandleLaunchAsync(TargetProfile target, InvocationPayload payload, bool isUnboundWorkspace) =>
-        _promptLaunchService?.LaunchAsync(target, payload, isUnboundWorkspace) ?? Task.CompletedTask;
+    private Task<PromptLaunchResult> HandleLaunchAsync(TargetProfile target, InvocationPayload payload, bool isUnboundWorkspace) =>
+        _promptLaunchService?.LaunchAsync(target, payload, isUnboundWorkspace) ?? Task.FromResult(PromptLaunchResult.Succeeded);
 
     private Task<InlinePrintResult> HandleInlineRunAsync(
         TargetProfile target,

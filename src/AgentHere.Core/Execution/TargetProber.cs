@@ -153,6 +153,7 @@ public sealed class TargetProber
 
         if (string.Equals(target.Transport, TargetTransports.OpenCodeDesktop, StringComparison.OrdinalIgnoreCase))
         {
+            yield return Path.Combine(localAppData, "Programs", "ai.opencode.desktop", "opencode-desktop.exe");
             yield return Path.Combine(localAppData, "Programs", "ai.opencode.desktop", "OpenCode.exe");
             yield return Path.Combine(localAppData, "Programs", "@opencode-aidesktop", "OpenCode.exe");
             yield return Path.Combine(localAppData, "Programs", "OpenCode", "OpenCode.exe");

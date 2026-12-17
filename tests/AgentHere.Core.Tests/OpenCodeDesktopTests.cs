@@ -137,12 +137,17 @@ public sealed class OpenCodeDesktopTests : IDisposable
         Assert.True(prober.HasRegisteredProtocol(target));
     }
 
-    [Fact]
-    public void TargetProber_DetectsOpenCodeDesktopFromLocalAppDataFallback()
+    [Theory]
+    [InlineData(@"ai.opencode.desktop\opencode-desktop.exe")]
+    [InlineData(@"ai.opencode.desktop\OpenCode.exe")]
+    [InlineData(@"@opencode-aidesktop\OpenCode.exe")]
+    [InlineData(@"OpenCode\OpenCode.exe")]
+    public void TargetProber_DetectsOpenCodeDesktopFromLocalAppDataFallback(string relativePath)
     {
-        var exePath = @"C:\Users\demo\AppData\Local\Programs\@opencode-aidesktop\OpenCode.exe";
+        const string localAppData = @"C:\Users\demo\AppData\Local";
+        var exePath = Path.Combine(localAppData, "Programs", relativePath);
         var env = new FakeEnv();
-        env.SetEnv("LOCALAPPDATA", @"C:\Users\demo\AppData\Local");
+        env.SetEnv("LOCALAPPDATA", localAppData);
         env.AddFile(exePath);
 
         var prober = new TargetProber(new WindowsCommandShimResolver(env), env, NullProtocolCommandLocator.Instance);
@@ -202,7 +207,7 @@ public sealed class OpenCodeDesktopTests : IDisposable
     public void OpenCodeSessionResponseAndDeepLink_ParseAndFormatCorrectly()
     {
         var json = """{"data":{"id":"ses_01ABCDEF"}}""";
-        var sessionId = OpenCodeDesktopDeepLinkBuilder.TryParseCreatedSessionId(json);
+        var sessionId = OpenCodeDesktopDeepLinkBuilder.TryParseResponseId(json);
         Assert.Equal("ses_01ABCDEF", sessionId);
 
         var uri = OpenCodeDesktopDeepLinkBuilder.BuildSessionDeepLink(CreateOpenCodeDesktopTarget(), sessionId!);
