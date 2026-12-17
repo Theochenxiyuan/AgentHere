@@ -24,6 +24,8 @@ It is purely a local launcher with **no built-in models or extra subscription**,
 
 ![Type / in the launcher to pick a template, such as /resize or /rename](assets/readme/templates-en.png)
 
+Choose `/resize`, enter `1280 × 720` in the size field, then add “Keep the aspect ratio” in the prompt box. To add fields to your own templates, go to **Settings → Templates**. Use `{{size}}` for a required field, `{{note?}}` for an optional field, `{{format:PNG}}` for a default value, and `{{quality:Near original|Balanced|Smallest}}` for a list of choices.
+
 ---
 
 ## Supported Agents & Terminals
@@ -91,12 +93,12 @@ Selected text and file capture options remain under **Activation**.
 | `Enter` | Send the task / run once (opens the agent for prefill-only or clipboard targets) |
 | `Ctrl + Enter` | Open the agent directly, or run in a terminal instead of showing inline output |
 | `Shift + Enter` | New line in the prompt box |
-| `Tab` | Pick the highlighted `/` template (also `Enter`); otherwise keep focus in the prompt box |
+| `Tab` / `Shift + Tab` | Press `Tab` or `Enter` to pick the highlighted template. Use `Tab` to move forward through its fields and the prompt box, or `Shift + Tab` to move back |
 | `↑` / `↓` | Move through the `/` template suggestions, or browse recent prompt history when the list is closed |
 | `Ctrl + V` / `Shift + Insert` | Paste text or attach files and images |
 | `Enter` in the result view | Copy the completed result or retry in a terminal after failure |
 | `Ctrl + Shift + C` | Copy the current inline output |
-| `Esc` | Close the open dropdown → close the template list → hide the launcher |
+| `Esc` | Close the dropdown or suggestions, remove the active template, then hide the launcher on successive presses |
 
 ### Settings window
 
