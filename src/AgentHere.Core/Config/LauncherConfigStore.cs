@@ -22,7 +22,7 @@ public sealed class LauncherConfigStore
 
     private static readonly UTF8Encoding Utf8NoBom = new(false);
 
-    private static readonly JsonSerializerOptions JsonOptions = new()
+    internal static readonly JsonSerializerOptions JsonOptions = new()
     {
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
         PropertyNameCaseInsensitive = true,
@@ -409,11 +409,29 @@ public sealed class LauncherConfigStore
         template.Trigger.StartsWith('/') &&
         !string.IsNullOrWhiteSpace(template.Template);
 
-    private static void WriteJsonAtomic<T>(string path, T value)
+    private static void WriteJsonAtomic<T>(string path, T value) =>
+        WriteJsonTextAtomic(path, JsonSerializer.Serialize(value, JsonOptions));
+
+    internal static void WriteJsonTextAtomic(string path, string json)
     {
         var tempPath = $"{path}.{Guid.NewGuid():N}.tmp";
-        var json = JsonSerializer.Serialize(value, JsonOptions);
-        File.WriteAllText(tempPath, json + Environment.NewLine, Utf8NoBom);
-        File.Move(tempPath, path, overwrite: true);
+        try
+        {
+            File.WriteAllText(tempPath, json + Environment.NewLine, Utf8NoBom);
+            File.Move(tempPath, path, overwrite: true);
+        }
+        catch
+        {
+            try
+            {
+                File.Delete(tempPath);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                // Report the original write failure even if cleanup also failed.
+            }
+
+            throw;
+        }
     }
 }

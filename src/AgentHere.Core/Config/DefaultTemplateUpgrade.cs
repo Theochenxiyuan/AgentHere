@@ -99,6 +99,21 @@ public static class DefaultTemplateUpgrade
             var matchedHistory = FindHistoricalMatch(template.Trigger, normalizedBody);
             if (matchedHistory is null)
             {
+                if (!template.HasSuggestionSetting)
+                {
+                    zhDefaults ??= BuildLookup(DefaultConfigFactory.CreateDefaultTemplates(AppLanguageModes.ZhCn));
+                    enDefaults ??= BuildLookup(DefaultConfigFactory.CreateDefaultTemplates(AppLanguageModes.EnUs));
+                    var original = new[] { zhDefaults.GetValueOrDefault(template.Trigger), enDefaults.GetValueOrDefault(template.Trigger) }
+                        .FirstOrDefault(t => t?.SuggestWhen is not null && t.Title == template.Title &&
+                            t.Description == template.Description && NormalizeBody(t.Template) == normalizedBody);
+                    if (original is not null)
+                    {
+                        result.Add(template with { SuggestWhen = original.SuggestWhen });
+                        upgraded = true;
+                        continue;
+                    }
+                }
+
                 result.Add(template);
                 continue;
             }
@@ -110,7 +125,11 @@ public static class DefaultTemplateUpgrade
             if (currentDefaults.TryGetValue(matchedHistory.Trigger, out var latest) &&
                 !string.Equals(normalizedBody, NormalizeBody(latest.Template), StringComparison.Ordinal))
             {
-                result.Add(template with { Template = latest.Template });
+                result.Add(template with
+                {
+                    Template = latest.Template,
+                    SuggestWhen = template.HasSuggestionSetting ? template.SuggestWhen : latest.SuggestWhen,
+                });
                 upgraded = true;
             }
             else

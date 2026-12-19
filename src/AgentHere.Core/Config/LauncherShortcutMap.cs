@@ -163,7 +163,6 @@ public static class LauncherShortcutMap
             "Ctrl+V" => "paste",
             "Ctrl+S" => "save",
             "Ctrl+Shift+C" => "copyResult",
-            "Alt+1" or "Alt+2" or "Alt+3" => "templateChips",
             "Ctrl+A" or "Ctrl+C" or "Ctrl+X" or "Ctrl+Z" or "Ctrl+Y" or "Ctrl+Insert" => "editing",
             _ when action != Global && (spec.Modifiers & (HotkeyModifiers.Control | HotkeyModifiers.Alt)) == 0 => "modifiers",
             _ => null,

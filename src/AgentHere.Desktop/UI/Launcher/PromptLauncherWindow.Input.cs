@@ -26,7 +26,7 @@ public partial class PromptLauncherWindow
                 return;
             }
 
-            TemplateSuggestions.UpdateSuggestions(PromptTextBox.Text, _templates);
+            UpdateTemplateSuggestions();
         }
         else
         {

@@ -23,6 +23,8 @@ internal interface ISettingsPageHost
 
     void ShowStatus(string message, bool isError);
     void ShowProgress(string message);
+    void ShowTemplateExport(IReadOnlyList<PromptTemplate> templates, string? selectedTrigger);
+    void ShowTemplateImport(ConfigShareBundle bundle, TemplateImportPlan plan, Func<TemplateImportResult, bool> apply);
     void ShowConfirmModal(
         string title,
         string message,

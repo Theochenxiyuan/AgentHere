@@ -8,6 +8,10 @@ namespace AgentHere.Desktop.UI.Settings.Models;
 
 internal sealed class EditableTemplate : INotifyPropertyChanged
 {
+    private TemplateSuggestRule? _committedRule;
+    public TemplateSuggestRule? DraftRule { get; private set; }
+    public string PendingExtensions { get; private set; } = string.Empty;
+
     private string _committedTrigger = string.Empty;
     private string _committedTitle = string.Empty;
     private string _committedDescription = string.Empty;
@@ -30,7 +34,8 @@ internal sealed class EditableTemplate : INotifyPropertyChanged
 
     public bool IsDirty =>
         !_isNewDraft &&
-        (!string.Equals(_draftTrigger, _committedTrigger, StringComparison.Ordinal) ||
+        (DraftRule != _committedRule || !string.IsNullOrWhiteSpace(PendingExtensions) ||
+         !string.Equals(_draftTrigger, _committedTrigger, StringComparison.Ordinal) ||
          !string.Equals(_draftTitle, _committedTitle, StringComparison.Ordinal) ||
          !string.Equals(_draftDescription, _committedDescription, StringComparison.Ordinal) ||
          !string.Equals(NormalizeNewLines(_draftBody), NormalizeNewLines(_committedBody), StringComparison.Ordinal));
@@ -53,8 +58,11 @@ internal sealed class EditableTemplate : INotifyPropertyChanged
         OnPropertyChanged(nameof(DraftBadgeText));
     }
 
-    public void UpdateDraft(string trigger, string title, string description, string body)
+    public void UpdateDraft(string trigger, string title, string description, string body,
+        TemplateSuggestRule? rule = null, string pendingExtensions = "")
     {
+        DraftRule = rule;
+        PendingExtensions = pendingExtensions;
         _draftTrigger = trigger;
         _draftTitle = title;
         _draftDescription = description;
@@ -65,6 +73,8 @@ internal sealed class EditableTemplate : INotifyPropertyChanged
     public void CommitDraft(string normalizedTrigger, string normalizedTitle, string normalizedDescription, string normalizedBodyLf)
     {
         var bodyForUi = normalizedBodyLf.Replace("\n", Environment.NewLine, StringComparison.Ordinal);
+        _committedRule = DraftRule;
+        PendingExtensions = string.Empty;
         _committedTrigger = normalizedTrigger;
         _committedTitle = normalizedTitle;
         _committedDescription = normalizedDescription;
@@ -81,6 +91,8 @@ internal sealed class EditableTemplate : INotifyPropertyChanged
 
     public void RevertDraft()
     {
+        DraftRule = _committedRule;
+        PendingExtensions = string.Empty;
         _draftTrigger = _committedTrigger;
         _draftTitle = _committedTitle;
         _draftDescription = _committedDescription;
@@ -90,6 +102,7 @@ internal sealed class EditableTemplate : INotifyPropertyChanged
 
     public PromptTemplate ToCommittedModel() => new()
     {
+        SuggestWhen = _committedRule,
         Trigger = _committedTrigger,
         Title = _committedTitle,
         Description = _committedDescription,
@@ -98,9 +111,11 @@ internal sealed class EditableTemplate : INotifyPropertyChanged
 
     public static EditableTemplate FromModel(PromptTemplate model)
     {
-        var body = model.Template.Replace("\n", Environment.NewLine, StringComparison.Ordinal);
+        var body = model.Template.ReplaceLineEndings(Environment.NewLine);
         return new EditableTemplate
         {
+            _committedRule = model.SuggestWhen,
+            DraftRule = model.SuggestWhen,
             _committedTrigger = model.Trigger,
             _committedTitle = model.Title,
             _committedDescription = model.Description,

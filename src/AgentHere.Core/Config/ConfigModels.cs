@@ -244,6 +244,20 @@ public sealed record PromptTemplate
     public string Title { get; init; } = string.Empty;
     public string Description { get; init; } = string.Empty;
     public string Template { get; init; } = string.Empty;
+
+    // Explicit null distinguishes a cleared rule from a built-in saved before rules existed.
+    internal bool HasSuggestionSetting { get; private init; }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.Never)]
+    public TemplateSuggestRule? SuggestWhen
+    {
+        get;
+        init
+        {
+            HasSuggestionSetting = true;
+            field = TemplateSuggestRule.Normalize(value);
+        }
+    }
 }
 
 public sealed record AppSettings
@@ -266,6 +280,7 @@ public sealed record AppSettings
     }
     public string? QuickLaunchDefaultDirectory { get; init; }
     public IReadOnlyList<string> FavoriteDirectories { get; init; } = [];
+    public bool PrioritizeMatchingTemplates { get; init; } = true;
     public bool CaptureSelectionOnHotkey { get; init; } = true;
     public bool AllowClipboardFallbackOnHotkey { get; init; }
     public bool CaptureFileSelectionOnHotkey { get; init; } = true;

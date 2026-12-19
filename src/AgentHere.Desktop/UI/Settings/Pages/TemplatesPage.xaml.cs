@@ -21,6 +21,8 @@ public partial class TemplatesPage : System.Windows.Controls.UserControl
         InitializeComponent();
         TemplatesListBox.ItemsSource = _templates;
         TemplateBodyBox.TextChanged += OnTemplateBodyChanged;
+        RuleEditor.Changed += ApplyTemplateFormEdit;
+        RuleEditor.InvalidExtension += () => SetTemplateValidationError(Loc.Get("Str_Rule_Invalid"));
     }
 
     internal void Initialize(ISettingsPageHost host)
@@ -28,8 +30,20 @@ public partial class TemplatesPage : System.Windows.Controls.UserControl
         _host = host;
     }
 
+    internal AppSettings ApplyToSettings(AppSettings settings) =>
+        settings with { PrioritizeMatchingTemplates = PrioritizeToggle.IsChecked == true };
+
+    private void OnPrioritizeClick(object sender, RoutedEventArgs e)
+    {
+        if (_host?.PersistSettings(Loc.Get("Str_Settings_Status_Saved")) == false)
+        {
+            PrioritizeToggle.IsChecked = PrioritizeToggle.IsChecked != true;
+        }
+    }
+
     internal void Load(LauncherConfigSnapshot snapshot)
     {
+        PrioritizeToggle.IsChecked = snapshot.Settings.PrioritizeMatchingTemplates;
         ClearExternalDraft();
         _suppressFormEvents = true;
         try
@@ -116,12 +130,7 @@ public partial class TemplatesPage : System.Windows.Controls.UserControl
             return false;
         }
 
-        var committed = _templates
-            .Where(t => !t.IsNewDraft)
-            .Select(t => t.ToCommittedModel())
-            .ToArray();
-
-        return _host.PersistTemplates(committed, successMessage);
+        return _host.PersistTemplates(GetCommittedTemplates(), successMessage);
     }
 
     private void SetTemplateValidationError(string? message)
@@ -140,6 +149,7 @@ public partial class TemplatesPage : System.Windows.Controls.UserControl
 
     private void UpdateTemplateEditor()
     {
+        ExportButton.IsEnabled = ImportButton.IsEnabled && _templates.Any(t => !t.IsNewDraft);
         var selected = TemplatesListBox.SelectedItem as EditableTemplate;
         TemplateEditorForm.IsEnabled = selected is not null;
         TemplateEditorForm.Opacity = selected is not null ? 1.0 : 0.45;
@@ -155,6 +165,7 @@ public partial class TemplatesPage : System.Windows.Controls.UserControl
         _suppressFormEvents = true;
         try
         {
+            RuleEditor.LoadRule(selected?.DraftRule, selected?.PendingExtensions ?? string.Empty);
             if (selected is null)
             {
                 TemplateTriggerBox.Text = string.Empty;
@@ -224,7 +235,7 @@ public partial class TemplatesPage : System.Windows.Controls.UserControl
             TemplateTriggerBox.Text,
             TemplateTitleBox.Text,
             TemplateDescriptionBox.Text,
-            TemplateBodyBox.Text);
+            TemplateBodyBox.Text, RuleEditor.Rule, RuleEditor.Pending);
         UpdateTemplateActionButtons(selected);
         UpdateParameterValidation(TemplateBodyBox.LatestAnalysis.ParseResult);
     }
@@ -254,13 +265,13 @@ public partial class TemplatesPage : System.Windows.Controls.UserControl
             return;
         }
 
-        var trigger = selected.DraftTrigger.Trim();
-        if (!string.IsNullOrEmpty(trigger) && !trigger.StartsWith('/'))
+        if (!RuleEditor.CommitInput())
         {
-            trigger = "/" + trigger;
+            return;
         }
 
-        if (string.IsNullOrWhiteSpace(trigger) || trigger.Length < 2 || trigger.Any(char.IsWhiteSpace))
+        var trigger = ConfigShareBundle.NormalizeTrigger(selected.DraftTrigger);
+        if (!ConfigShareBundle.IsValidTrigger(trigger))
         {
             SetTemplateValidationError(Loc.Get("Str_Settings_Templates_Err_InvalidTrigger"));
             TemplateTriggerBox.Focus();
@@ -299,10 +310,15 @@ public partial class TemplatesPage : System.Windows.Controls.UserControl
             : selected.DraftTitle.Trim();
         var description = selected.DraftDescription.Trim();
 
-        selected.CommitDraft(trigger, title, description, body);
-
-        if (PersistCommittedTemplates(Loc.Format("Str_Settings_Templates_Status_Saved", trigger)))
+        var model = new PromptTemplate
         {
+            Trigger = trigger, Title = title, Description = description, Template = body, SuggestWhen = selected.DraftRule,
+        };
+        var templates = _templates.Where(t => !t.IsNewDraft || t == selected)
+            .Select(t => t == selected ? model : t.ToCommittedModel()).ToArray();
+        if (_host?.PersistTemplates(templates, Loc.Format("Str_Settings_Templates_Status_Saved", trigger)) == true)
+        {
+            selected.CommitDraft(trigger, title, description, body);
             UpdateTemplateEditor();
             if (ReferenceEquals(selected, _externalDraft))
             {

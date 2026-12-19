@@ -10,19 +10,38 @@
         </Grid.RowDefinitions>
 
         <Grid Grid.Row="0" Margin="0,0,0,14">
-            <StackPanel>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <StackPanel Margin="0,0,10,0">
                 <TextBlock Text="{DynamicResource Str_Settings_Templates_Title}"
                            FontSize="15"
                            FontWeight="SemiBold"
                            Foreground="{DynamicResource TextPrimary}" />
-                <TextBlock Text="{DynamicResource Str_Settings_Templates_Subtitle}"
+                <TextBlock Text="{DynamicResource Str_Settings_Templates_Subtitle}" TextWrapping="Wrap"
                            Foreground="{DynamicResource TextSecondary}"
                            FontSize="12"
                            Margin="0,3,0,0" />
             </StackPanel>
-            <StackPanel Orientation="Horizontal"
-                        HorizontalAlignment="Right"
-                        VerticalAlignment="Center">
+            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                <Button x:Name="ImportButton" Style="{StaticResource SecondaryButtonStyle}" Padding="11,6"
+                        Content="{DynamicResource Str_Share_Import}" Click="OnImportClick" Margin="0,0,8,0" />
+                <Popup x:Name="ImportMenu" PlacementTarget="{Binding ElementName=ImportButton}"
+                       Placement="Bottom" VerticalOffset="4" StaysOpen="False" AllowsTransparency="True"
+                       Opened="OnImportMenuOpened" Closed="OnImportMenuClosed">
+                    <Border Background="{DynamicResource BgPopup}" CornerRadius="8" BorderThickness="1"
+                            BorderBrush="{DynamicResource BorderOuter}" Padding="4" MinWidth="164">
+                        <StackPanel KeyboardNavigation.TabNavigation="Cycle" PreviewKeyDown="OnImportMenuKeyDown">
+                            <Button x:Name="PasteButton" Style="{StaticResource PopupMenuItemButtonStyle}"
+                                    Content="{DynamicResource Str_Share_Paste}" Click="OnPasteClick" />
+                            <Button x:Name="OpenButton" Style="{StaticResource PopupMenuItemButtonStyle}"
+                                    Content="{DynamicResource Str_Share_Open}" Click="OnOpenClick" />
+                        </StackPanel>
+                    </Border>
+                </Popup>
+                <Button x:Name="ExportButton" Style="{StaticResource SecondaryButtonStyle}" Padding="11,6"
+                        Content="{DynamicResource Str_Share_Export}" Click="OnExportClick" Margin="0,0,8,0" />
                 <Button Style="{StaticResource SecondaryButtonStyle}"
                         Content="{DynamicResource Str_Settings_Templates_ResetDefaults}"
                         Padding="11,6"
@@ -48,7 +67,14 @@
                 <Grid.RowDefinitions>
                     <RowDefinition Height="*" />
                     <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
+                <DockPanel Grid.Row="2" Margin="0,12,0,0">
+                    <CheckBox x:Name="PrioritizeToggle" Style="{StaticResource ToggleSwitchStyle}" DockPanel.Dock="Right"
+                              AutomationProperties.Name="{DynamicResource Str_Rule_Prioritize}" Click="OnPrioritizeClick" />
+                    <TextBlock Text="{DynamicResource Str_Rule_Prioritize}" Foreground="{DynamicResource TextSecondary}"
+                               VerticalAlignment="Center" FontSize="12" TextWrapping="Wrap" Margin="0,0,6,0" />
+                </DockPanel>
 
                 <Border Grid.Row="0"
                         Background="{DynamicResource BgSidebar}"
@@ -133,74 +159,84 @@
             <!-- Template Form (local Save / Discard) -->
             <Grid Grid.Column="2" x:Name="TemplateEditorForm">
                 <Grid.RowDefinitions>
-                    <RowDefinition Height="Auto" />
-                    <RowDefinition Height="Auto" />
-                    <RowDefinition Height="Auto" />
                     <RowDefinition Height="*" />
                     <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
+                <ScrollViewer x:Name="FormScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                    <Grid MinHeight="{Binding ViewportHeight, ElementName=FormScroll}" Margin="0,0,3,0">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="*" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
 
-                <Grid Grid.Row="0" Margin="0,0,0,12">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="155" />
-                        <ColumnDefinition Width="12" />
-                        <ColumnDefinition Width="*" />
-                    </Grid.ColumnDefinitions>
-                    <StackPanel Grid.Column="0">
-                        <TextBlock Style="{StaticResource FieldLabelStyle}" Text="{DynamicResource Str_Settings_Templates_Label_Trigger}" />
-                        <TextBox x:Name="TemplateTriggerBox"
-                                 Style="{StaticResource InputTextBoxStyle}"
-                                 FontFamily="Cascadia Mono, Consolas, Microsoft YaHei UI"
-                                 TextChanged="OnTemplateFieldChanged" />
-                    </StackPanel>
-                    <StackPanel Grid.Column="2">
-                        <TextBlock Style="{StaticResource FieldLabelStyle}" Text="{DynamicResource Str_Settings_Templates_Label_Title}" />
-                        <TextBox x:Name="TemplateTitleBox"
-                                 Style="{StaticResource InputTextBoxStyle}"
-                                 TextChanged="OnTemplateFieldChanged" />
-                    </StackPanel>
-                </Grid>
+                        <Grid Grid.Row="0" Margin="0,0,0,12">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="155" />
+                                <ColumnDefinition Width="12" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0">
+                                <TextBlock Style="{StaticResource FieldLabelStyle}" Text="{DynamicResource Str_Settings_Templates_Label_Trigger}" />
+                                <TextBox x:Name="TemplateTriggerBox"
+                                         Style="{StaticResource InputTextBoxStyle}"
+                                         FontFamily="Cascadia Mono, Consolas, Microsoft YaHei UI"
+                                         TextChanged="OnTemplateFieldChanged" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="2">
+                                <TextBlock Style="{StaticResource FieldLabelStyle}" Text="{DynamicResource Str_Settings_Templates_Label_Title}" />
+                                <TextBox x:Name="TemplateTitleBox"
+                                         Style="{StaticResource InputTextBoxStyle}"
+                                         TextChanged="OnTemplateFieldChanged" />
+                            </StackPanel>
+                        </Grid>
 
-                <StackPanel Grid.Row="1" Margin="0,0,0,12">
-                    <TextBlock Style="{StaticResource FieldLabelStyle}" Text="{DynamicResource Str_Settings_Templates_Label_Desc}" />
-                    <TextBox x:Name="TemplateDescriptionBox"
-                             Style="{StaticResource InputTextBoxStyle}"
-                             TextChanged="OnTemplateFieldChanged" />
-                </StackPanel>
+                        <StackPanel Grid.Row="1" Margin="0,0,0,12">
+                            <TextBlock Style="{StaticResource FieldLabelStyle}" Text="{DynamicResource Str_Settings_Templates_Label_Desc}" />
+                            <TextBox x:Name="TemplateDescriptionBox"
+                                     Style="{StaticResource InputTextBoxStyle}"
+                                     TextChanged="OnTemplateFieldChanged" />
+                        </StackPanel>
 
-                <Grid Grid.Row="2" Margin="0,0,0,6">
-                    <TextBlock Style="{StaticResource FieldLabelStyle}"
-                               Margin="0"
-                               VerticalAlignment="Center"
-                               Text="{DynamicResource Str_Settings_Templates_Label_Body}" />
-                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-                        <Button Style="{StaticResource PlaceholderChipButtonStyle}"
-                                Content="{DynamicResource Str_Settings_Templates_Chip_Files}"
-                                Tag="{}{{files}}"
-                                ToolTip="{DynamicResource Str_Settings_Templates_Chip_FilesToolTip}"
-                                Click="OnInsertPlaceholderClick" />
-                        <Button Style="{StaticResource PlaceholderChipButtonStyle}"
-                                Content="{DynamicResource Str_Settings_Templates_Chip_Cwd}"
-                                Tag="{}{{cwd}}"
-                                ToolTip="{DynamicResource Str_Settings_Templates_Chip_CwdToolTip}"
-                                Click="OnInsertPlaceholderClick" />
-                        <Button Style="{StaticResource PlaceholderChipButtonStyle}"
-                                Content="{DynamicResource Str_Settings_Templates_Chip_Input}"
-                                Tag="{}{{input}}"
-                                ToolTip="{DynamicResource Str_Settings_Templates_Chip_InputToolTip}"
-                                Click="OnInsertPlaceholderClick" />
-                        <Button Style="{StaticResource PlaceholderChipButtonStyle}"
-                                Content="{DynamicResource Str_Settings_Templates_Chip_Param}"
-                                ToolTip="{DynamicResource Str_Settings_Templates_Chip_ParamToolTip}"
-                                Click="OnInsertParameterClick" />
-                    </StackPanel>
-                </Grid>
+                        <DockPanel Grid.Row="2" Margin="0,0,0,6">
+                            <TextBlock Style="{StaticResource FieldLabelStyle}"
+                                       Margin="0"
+                                       VerticalAlignment="Center"
+                                       Text="{DynamicResource Str_Settings_Templates_Label_Body}" />
+                            <WrapPanel HorizontalAlignment="Right">
+                                <Button Style="{StaticResource PlaceholderChipButtonStyle}"
+                                        Content="{DynamicResource Str_Settings_Templates_Chip_Files}"
+                                        Tag="{}{{files}}"
+                                        ToolTip="{DynamicResource Str_Settings_Templates_Chip_FilesToolTip}"
+                                        Click="OnInsertPlaceholderClick" />
+                                <Button Style="{StaticResource PlaceholderChipButtonStyle}"
+                                        Content="{DynamicResource Str_Settings_Templates_Chip_Cwd}"
+                                        Tag="{}{{cwd}}"
+                                        ToolTip="{DynamicResource Str_Settings_Templates_Chip_CwdToolTip}"
+                                        Click="OnInsertPlaceholderClick" />
+                                <Button Style="{StaticResource PlaceholderChipButtonStyle}"
+                                        Content="{DynamicResource Str_Settings_Templates_Chip_Input}"
+                                        Tag="{}{{input}}"
+                                        ToolTip="{DynamicResource Str_Settings_Templates_Chip_InputToolTip}"
+                                        Click="OnInsertPlaceholderClick" />
+                                <Button Style="{StaticResource PlaceholderChipButtonStyle}"
+                                        Content="{DynamicResource Str_Settings_Templates_Chip_Param}"
+                                        ToolTip="{DynamicResource Str_Settings_Templates_Chip_ParamToolTip}"
+                                        Click="OnInsertParameterClick" />
+                            </WrapPanel>
+                        </DockPanel>
 
-                <controls:TemplateBodyEditor x:Name="TemplateBodyBox"
-                                             Grid.Row="3" />
+                        <controls:TemplateBodyEditor x:Name="TemplateBodyBox"
+                                                     Grid.Row="3" MinHeight="108" MaxHeight="{Binding ViewportHeight, ElementName=FormScroll}" />
+
+                        <controls:TemplateRuleEditor x:Name="RuleEditor" Grid.Row="4" Margin="0,10,0,0" />
+                    </Grid>
+                </ScrollViewer>
 
                 <!-- Local Template Action Bar -->
-                <Grid Grid.Row="4" Margin="0,12,0,0">
+                <Grid Grid.Row="1" Margin="0,12,0,0">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="Auto" />

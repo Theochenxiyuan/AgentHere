@@ -21,29 +21,9 @@ public partial class TemplateSuggestionsPanel : System.Windows.Controls.UserCont
 
     internal bool IsPanelVisible => TemplatePanel.Visibility == Visibility.Visible;
 
-    internal void UpdateSuggestions(string promptText, IReadOnlyList<PromptTemplate> templates)
+    internal void UpdateSuggestions(IReadOnlyList<PromptTemplate> matches)
     {
-        if (string.IsNullOrEmpty(promptText) || !promptText.StartsWith('/'))
-        {
-            Close();
-            return;
-        }
-
-        if (promptText.Any(char.IsWhiteSpace))
-        {
-            Close();
-            return;
-        }
-
-        var query = promptText;
-        var matches = templates
-            .Where(t =>
-                t.Trigger.StartsWith(query, StringComparison.OrdinalIgnoreCase) ||
-                t.Trigger.Contains(query[1..], StringComparison.OrdinalIgnoreCase) ||
-                (query.Length > 1 && t.Title.Contains(query[1..], StringComparison.OrdinalIgnoreCase)))
-            .ToArray();
-
-        if (matches.Length == 0)
+        if (matches.Count == 0)
         {
             Close();
             return;
@@ -56,6 +36,7 @@ public partial class TemplateSuggestionsPanel : System.Windows.Controls.UserCont
         }
 
         TemplateListBox.SelectedIndex = 0;
+        TemplateListBox.ScrollIntoView(matches[0]);
         TemplatePanel.Visibility = Visibility.Visible;
     }
 

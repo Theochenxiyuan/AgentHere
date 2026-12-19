@@ -106,6 +106,7 @@ public partial class PromptLauncherWindow : Window
 
         CapsulesBar.RegisterPopups(_popupCoordinator);
         CapsulesBar.CapsulesChanged += BottomBar.UpdateActionButtons;
+        CapsulesBar.CapsulesChanged += RefreshOpenSuggestions;
         CapsulesBar.FocusPromptRequested += FocusPromptInput;
         InitializePasteHandling();
         InitializeClipboardImageOffers();
@@ -244,6 +245,7 @@ public partial class PromptLauncherWindow : Window
         _shortcuts = LauncherShortcutMap.Resolve(config.Settings);
         _templates = config.Templates;
         ReconcileActiveTemplateWithConfig();
+        RefreshOpenSuggestions();
 
         var preferredId = EntryTargetResolver.ResolveInitialTargetId(_currentEntryKind, _settings, config.Targets)
             ?? config.Targets.FirstOrDefault()?.Id

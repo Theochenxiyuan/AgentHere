@@ -391,6 +391,7 @@ public static class DefaultConfigFactory
             new PromptTemplate
             {
                 Trigger = "/resize",
+                SuggestWhen = new TemplateSuggestRule { Kinds = ["image"] },
                 Title = zh ? "批量缩放" : "Resize images",
                 Description = zh
                     ? "按需要的尺寸导出多个版本"
@@ -402,6 +403,7 @@ public static class DefaultConfigFactory
             new PromptTemplate
             {
                 Trigger = "/convert",
+                SuggestWhen = new TemplateSuggestRule { Kinds = ["image", "video", "audio"] },
                 Title = zh ? "格式转换" : "Convert formats",
                 Description = zh
                     ? "转换图片、音频或视频格式"
@@ -413,6 +415,7 @@ public static class DefaultConfigFactory
             new PromptTemplate
             {
                 Trigger = "/rename",
+                SuggestWhen = new TemplateSuggestRule { MinFiles = 2 },
                 Title = zh ? "批量重命名" : "Batch rename",
                 Description = zh
                     ? "按规则统一命名文件"
@@ -424,6 +427,7 @@ public static class DefaultConfigFactory
             new PromptTemplate
             {
                 Trigger = "/compress",
+                SuggestWhen = new TemplateSuggestRule { Kinds = ["image", "video"] },
                 Title = zh ? "压缩体积" : "Shrink files",
                 Description = zh
                     ? "压缩图片或视频，尽量保持画质"
@@ -446,6 +450,7 @@ public static class DefaultConfigFactory
             new PromptTemplate
             {
                 Trigger = "/explain",
+                SuggestWhen = new TemplateSuggestRule { Kinds = ["code"] },
                 Title = zh ? "解释文件" : "Explain files",
                 Description = zh
                     ? "说明脚本或配置文件的用途和风险"

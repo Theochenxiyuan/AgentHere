@@ -66,7 +66,6 @@ public partial class ShortcutsPage : System.Windows.Controls.UserControl
             Fixed("paste", "Ctrl + V / Shift + Insert"),
             Fixed("browse", "↑ / ↓"),
             Fixed("complete", "Tab / Enter"),
-            Fixed("templateChips", "Alt + 1 / 2 / 3"),
             Fixed("dismiss", "Esc"),
             Fixed("inlineAction", "Enter"),
             Fixed("copyResult", "Ctrl + Shift + C"),

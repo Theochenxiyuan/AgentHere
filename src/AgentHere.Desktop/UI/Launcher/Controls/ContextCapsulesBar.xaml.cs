@@ -43,6 +43,12 @@ public partial class ContextCapsulesBar : System.Windows.Controls.UserControl
         _pastedTextPopup = popupCoordinator.Register(PastedTextPopup, PastedTextPopupShadowEffect);
     }
 
+    internal TemplateAttachment[] GetTemplateAttachments() =>
+        _capsules.Where(c => c.IsImage || c.IsDirectory ||
+                (c.Kind == CapsuleKind.File && !PastedTextStore.IsPastedTextFile(c.FullPath)))
+            .Select(c => new TemplateAttachment(c.IsImage ? "paste.png" : c.FullPath!, c.IsDirectory))
+            .ToArray();
+
     internal string[] GetSelectedFilePaths() =>
         _capsules
             .Where(c => !c.IsSelectedText && !string.IsNullOrWhiteSpace(c.FullPath))

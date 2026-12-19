@@ -221,6 +221,7 @@ public partial class SettingsWindow : Window, ISettingsPageHost
 
     private void UpdateModalShadow(bool isDark)
     {
+        ShareOverlay.UpdateShadow(isDark);
         ModelSyncModalOverlay.UpdateShadow(isDark);
         EnvironmentHealthModalOverlay.UpdateShadow(isDark);
         ConfirmModalOverlay.UpdateShadow(isDark);
@@ -231,6 +232,7 @@ public partial class SettingsWindow : Window, ISettingsPageHost
     {
         HistoryPanel.RefreshLocalizedText();
         AgentsPanel.RefreshLocalizedText(effectiveLanguage);
+        ShareOverlay.RefreshLocalizedText();
         ModelSyncModalOverlay.RefreshLocalizedText();
         EnvironmentHealthModalOverlay.RefreshLocalizedText();
         TemplatesPanel.RefreshLocalizedText();
@@ -289,6 +291,7 @@ public partial class SettingsWindow : Window, ISettingsPageHost
         // AgentsPanel must load first so LauncherPanel sees the current enabled presets when populating agent dropdowns.
         AgentsPanel.Load(snapshot);
         HistoryPanel.Load(snapshot);
+        ShareOverlay.Close();
         TemplatesPanel.Load(snapshot);
         LauncherPanel.Load(snapshot);
         ShortcutsPanel.Load(snapshot);
@@ -302,6 +305,7 @@ public partial class SettingsWindow : Window, ISettingsPageHost
 
     private void SelectTab(int index)
     {
+        ShareOverlay.Close();
         _activeTabIndex = index;
 
         HistoryPanel.Visibility = index == SettingsSections.History ? Visibility.Visible : Visibility.Collapsed;
@@ -352,6 +356,7 @@ public partial class SettingsWindow : Window, ISettingsPageHost
 
         settings = AgentsPanel.ApplyToSettings(settings);
         settings = HistoryPanel.ApplyToSettings(settings);
+        settings = TemplatesPanel.ApplyToSettings(settings);
         settings = LauncherPanel.ApplyToSettings(settings);
         settings = ShortcutsPanel.ApplyToSettings(settings);
         settings = InputPromptPanel.ApplyToSettings(settings);
@@ -571,6 +576,27 @@ public partial class SettingsWindow : Window, ISettingsPageHost
             return;
         }
 
+        if (ShareOverlay.IsOpen)
+        {
+            if (e.Key == Key.Escape && e.OriginalSource is not System.Windows.Controls.ComboBox { IsDropDownOpen: true })
+            {
+                ShareOverlay.Close();
+                e.Handled = true;
+            }
+            else if (e.Key == Key.S && Keyboard.Modifiers == ModifierKeys.Control)
+            {
+                e.Handled = true;
+            }
+
+            return;
+        }
+
+        if (e.Key == Key.Escape && TemplatesPanel.DismissImportMenu())
+        {
+            e.Handled = true;
+            return;
+        }
+
         if (ShortcutsPanel.IsRecording)
         {
             return;
@@ -636,6 +662,12 @@ public partial class SettingsWindow : Window, ISettingsPageHost
 
     void ISettingsPageHost.ShowStatus(string message, bool isError) => ShowSidebarStatus(message, isError);
     void ISettingsPageHost.ShowProgress(string message) => ShowSidebarProgress(message);
+    void ISettingsPageHost.ShowTemplateExport(IReadOnlyList<PromptTemplate> templates, string? selectedTrigger) =>
+        ShareOverlay.OpenExport(this, templates, selectedTrigger);
+
+    void ISettingsPageHost.ShowTemplateImport(ConfigShareBundle bundle, TemplateImportPlan plan, Func<TemplateImportResult, bool> apply) =>
+        ShareOverlay.OpenImport(this, bundle, plan, apply);
+
     void ISettingsPageHost.ShowConfirmModal(
         string title,
         string message,

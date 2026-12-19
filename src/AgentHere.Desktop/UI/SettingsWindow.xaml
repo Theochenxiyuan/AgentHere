@@ -147,18 +147,20 @@
 
             <!-- TAB 10: ABOUT -->
             <pages:AboutPage x:Name="AboutPanel" Visibility="Collapsed" />
-
-            <!-- Floating Status Toast (Bottom-Center of Right Content Area) -->
-            <controls:StatusToast x:Name="StatusToastHost"
-                                  Panel.ZIndex="40"
-                                  HorizontalAlignment="Center"
-                                  VerticalAlignment="Bottom"
-                                  Margin="16,0,16,6"
-                                  MaxWidth="480"
-                                  Visibility="Collapsed"
-                                  UseLayoutRounding="True"
-                                  SnapsToDevicePixels="True" />
         </Grid>
+
+        <controls:TemplateShareOverlay x:Name="ShareOverlay" Grid.ColumnSpan="2"
+                                       Panel.ZIndex="90" Visibility="Collapsed" />
+        <!-- Keep feedback visible if a share operation fails with the dialog still open. -->
+        <controls:StatusToast x:Name="StatusToastHost" Grid.Column="1"
+                              Panel.ZIndex="95"
+                              HorizontalAlignment="Center"
+                              VerticalAlignment="Bottom"
+                              Margin="38,0,38,24"
+                              MaxWidth="480"
+                              Visibility="Collapsed"
+                              UseLayoutRounding="True"
+                              SnapsToDevicePixels="True" />
 
         <!-- In-Window Modal Overlay: Local Model Sync Picker -->
         <controls:ModelSyncPickerOverlay x:Name="ModelSyncModalOverlay"

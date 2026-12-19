@@ -18,6 +18,23 @@ public partial class PromptLauncherWindow
         TemplateParameterBar.SubmitRequested += SubmitPrompt;
     }
 
+    private void RefreshOpenSuggestions()
+    {
+        if (TemplateSuggestions.IsOpen)
+        {
+            UpdateTemplateSuggestions();
+        }
+    }
+
+    private void UpdateTemplateSuggestions()
+    {
+        var text = PromptTextBox.Text;
+        var attachments = _settings.PrioritizeMatchingTemplates && text.StartsWith('/')
+            ? CapsulesBar.GetTemplateAttachments()
+            : [];
+        TemplateSuggestions.UpdateSuggestions(TemplateSuggestionMatcher.Find(text, _templates, attachments));
+    }
+
     private string GetEffectiveRawPrompt() =>
         TemplateParameterBar.ActiveTemplate is { } activeTemplate
             ? TemplateParameterParser.FormatInvocation(

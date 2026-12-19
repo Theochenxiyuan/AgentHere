@@ -26,6 +26,10 @@ It is purely a local launcher with **no built-in models or extra subscription**,
 
 Choose `/resize`, enter `1280 × 720` in the size field, then add “Keep the aspect ratio” in the prompt box. To add fields to your own templates, go to **Settings → Templates**. Use `{{size}}` for a required field, `{{note?}}` for an optional field, `{{format:PNG}}` for a default value, and `{{quality:Near original|Balanced|Smallest}}` for a list of choices.
 
+In **Settings → Templates**, expand **Suggest for** to choose images, videos, audio, documents, code or folders. Combine these with custom extensions such as `.psd, .ai`. For batch tasks, select **Any attachment** and set the minimum to 2. Type `/` to see matching templates first. Each attachment must match the rule. As you type, trigger and title matches take priority. You can turn off attachment sorting below the template list.
+
+Use **Export** to copy selected saved templates to the clipboard or save them as JSON. Check the template text for private details or paths before sharing. Use **Import** to preview templates from the clipboard or a file. Identical templates are skipped. For matching triggers, skip, overwrite or keep both. Keeping both assigns a new trigger such as `/review-2`.
+
 ---
 
 ## Supported Agents & Terminals
