@@ -22,6 +22,7 @@
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Markdig" Version="1.6.0" />
+    <None Update="Assets\Lucide-LICENSE.txt" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
   <Target Name="CopyShimOutputs" AfterTargets="Build">
     <ItemGroup>

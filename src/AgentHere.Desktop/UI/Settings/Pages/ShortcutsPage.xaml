@@ -16,7 +16,7 @@
             <RowDefinition Height="*" />
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
-        <Grid Margin="0,0,4,12">
+        <Grid Margin="0,0,0,12" HorizontalAlignment="Left" Width="{Binding ActualWidth, ElementName=ShortcutCards}">
             <TextBlock Text="{DynamicResource Str_Settings_Nav_Shortcuts}"
                        Foreground="{DynamicResource TextPrimary}" FontSize="15"
                        FontWeight="SemiBold" VerticalAlignment="Center" />
@@ -26,51 +26,57 @@
         </Grid>
 
         <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-            <StackPanel MaxWidth="820" Margin="0,0,4,0">
-                <Border Style="{StaticResource ShortcutCard}">
-                    <StackPanel x:Name="GlobalRows">
-                        <DockPanel Margin="0,3,0,6">
-                            <CheckBox x:Name="GlobalHotkeyEnabledToggle" DockPanel.Dock="Right"
-                                      Style="{StaticResource ToggleSwitchStyle}" VerticalAlignment="Center"
-                                      AutomationProperties.Name="{DynamicResource Str_Settings_General_Hotkey_Title}"
-                                      Click="OnGlobalToggleClick" />
-                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                <TextBlock Text="{DynamicResource Str_Settings_General_Hotkey_Title}"
-                                           FontWeight="Medium" FontSize="13" Foreground="{DynamicResource TextPrimary}" />
-                                <Border x:Name="StatusBadge" Margin="8,0,0,0" CornerRadius="4" Padding="6,1">
-                                    <TextBlock x:Name="StatusText" FontSize="11" />
-                                </Border>
-                            </StackPanel>
-                        </DockPanel>
-                    </StackPanel>
-                </Border>
-                <TextBlock Style="{StaticResource SettingsSectionLabelStyle}"
-                           Text="{DynamicResource Str_Shortcuts_Launcher}" />
-                <Border Style="{StaticResource ShortcutCard}">
-                    <StackPanel x:Name="LauncherRows" />
-                </Border>
-                <TextBlock Style="{StaticResource SettingsSectionLabelStyle}"
-                           Text="{DynamicResource Str_Shortcuts_Fixed}" />
-                <Border Style="{StaticResource ShortcutCard}">
-                    <ItemsControl x:Name="FixedShortcuts">
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate>
-                                <DockPanel Margin="0,4">
-                                    <Border DockPanel.Dock="Right" Style="{StaticResource KbdCapStyle}">
-                                        <TextBlock Text="{Binding Gesture}" Foreground="{DynamicResource TextSecondary}"
-                                                   FontFamily="Cascadia Mono, Consolas, Microsoft YaHei UI" FontSize="11.5" />
+            <Grid Margin="0,0,4,0">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" MaxWidth="820" />
+                </Grid.ColumnDefinitions>
+                <StackPanel x:Name="ShortcutCards">
+                    <Border Style="{StaticResource ShortcutCard}">
+                        <StackPanel x:Name="GlobalRows">
+                            <DockPanel Margin="0,3,0,6">
+                                <CheckBox x:Name="GlobalHotkeyEnabledToggle" DockPanel.Dock="Right"
+                                          Style="{StaticResource ToggleSwitchStyle}" VerticalAlignment="Center"
+                                          AutomationProperties.Name="{DynamicResource Str_Settings_General_Hotkey_Title}"
+                                          Click="OnGlobalToggleClick" />
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                    <TextBlock Text="{DynamicResource Str_Settings_General_Hotkey_Title}"
+                                               FontWeight="Medium" FontSize="13" Foreground="{DynamicResource TextPrimary}" />
+                                    <Border x:Name="StatusBadge" Margin="8,0,0,0" CornerRadius="4" Padding="6,1">
+                                        <TextBlock x:Name="StatusText" FontSize="11" />
                                     </Border>
-                                    <TextBlock Text="{Binding Label}" Margin="0,0,12,0" VerticalAlignment="Center"
-                                               Foreground="{DynamicResource TextPrimary}" TextWrapping="Wrap" FontSize="12.5" />
-                                </DockPanel>
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                    </ItemsControl>
-                </Border>
-            </StackPanel>
+                                </StackPanel>
+                            </DockPanel>
+                        </StackPanel>
+                    </Border>
+                    <TextBlock Style="{StaticResource SettingsSectionLabelStyle}"
+                               Text="{DynamicResource Str_Shortcuts_Launcher}" />
+                    <Border Style="{StaticResource ShortcutCard}">
+                        <StackPanel x:Name="LauncherRows" />
+                    </Border>
+                    <TextBlock Style="{StaticResource SettingsSectionLabelStyle}"
+                               Text="{DynamicResource Str_Shortcuts_Fixed}" />
+                    <Border Style="{StaticResource ShortcutCard}">
+                        <ItemsControl x:Name="FixedShortcuts">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <DockPanel Margin="0,4">
+                                        <Border DockPanel.Dock="Right" Style="{StaticResource KbdCapStyle}">
+                                            <TextBlock Text="{Binding Gesture}" Foreground="{DynamicResource TextSecondary}"
+                                                       FontFamily="Cascadia Mono, Consolas, Microsoft YaHei UI" FontSize="11.5" />
+                                        </Border>
+                                        <TextBlock Text="{Binding Label}" Margin="0,0,12,0" VerticalAlignment="Center"
+                                                   Foreground="{DynamicResource TextPrimary}" TextWrapping="Wrap" FontSize="12.5" />
+                                    </DockPanel>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </Border>
+                </StackPanel>
+            </Grid>
         </ScrollViewer>
 
-        <DockPanel Grid.Row="2" Margin="0,12,4,0">
+        <DockPanel Grid.Row="2" Margin="0,12,0,0" HorizontalAlignment="Left"
+                   Width="{Binding ActualWidth, ElementName=ShortcutCards}">
             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
                 <Button x:Name="RevertButton" Style="{StaticResource SecondaryButtonStyle}"
                         Content="{DynamicResource Str_Settings_Btn_Revert}" Padding="12,6" Click="OnRevertClick" />

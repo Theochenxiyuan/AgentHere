@@ -14,6 +14,10 @@
         FontFamily="Segoe UI, Microsoft YaHei UI"
         PreviewKeyDown="OnWindowPreviewKeyDown">
 
+    <Window.Resources>
+        <ResourceDictionary Source="/AgentHere.Desktop;component/Themes/SettingsNavIcons.xaml" />
+    </Window.Resources>
+
     <Grid x:Name="SettingsRootGrid">
         <Grid.ColumnDefinitions>
             <ColumnDefinition Width="168" />
@@ -43,60 +47,60 @@
 
                 <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                 <StackPanel>
-                    <Button x:Name="NavHistoryButton"
-                            Style="{StaticResource NavButtonStyle}"
-                            Content="{DynamicResource Str_Settings_Nav_History}"
-                            Click="OnNavHistoryClick" />
+                    <controls:SettingsNavButton x:Name="NavHistoryButton"
+                                                Icon="{StaticResource NavIconHistory}"
+                                                Content="{DynamicResource Str_Settings_Nav_History}"
+                                                Click="OnNavHistoryClick" />
 
                     <Border Height="1"
                             Background="{DynamicResource DividerBrush}"
                             Margin="8,8,8,8" />
 
-                    <Button x:Name="NavAgentsButton"
-                            Style="{StaticResource NavButtonStyle}"
-                            Content="{DynamicResource Str_Settings_Nav_Agents}"
-                            Click="OnNavAgentsClick" />
-                    <Button x:Name="NavTemplatesButton"
-                            Style="{StaticResource NavButtonStyle}"
-                            Content="{DynamicResource Str_Settings_Nav_Templates}"
-                            Click="OnNavTemplatesClick" />
+                    <controls:SettingsNavButton x:Name="NavAgentsButton"
+                                                Icon="{StaticResource NavIconAgents}"
+                                                Content="{DynamicResource Str_Settings_Nav_Agents}"
+                                                Click="OnNavAgentsClick" />
+                    <controls:SettingsNavButton x:Name="NavTemplatesButton"
+                                                Icon="{StaticResource NavIconTemplates}"
+                                                Content="{DynamicResource Str_Settings_Nav_Templates}"
+                                                Click="OnNavTemplatesClick" />
 
                     <Border Height="1"
                             Background="{DynamicResource DividerBrush}"
                             Margin="8,8,8,8" />
 
-                    <Button x:Name="NavLauncherButton"
-                            Style="{StaticResource NavButtonStyle}"
-                            Content="{DynamicResource Str_Settings_Nav_Launcher}"
-                            Click="OnNavLauncherClick" />
-                    <Button x:Name="NavShortcutsButton"
-                            Style="{StaticResource NavButtonStyle}"
-                            Content="{DynamicResource Str_Settings_Nav_Shortcuts}"
-                            Click="OnNavShortcutsClick" />
-                    <Button x:Name="NavFoldersButton"
-                            Style="{StaticResource NavButtonStyle}"
-                            Content="{DynamicResource Str_Settings_Nav_Folders}"
-                            Click="OnNavFoldersClick" />
-                    <Button x:Name="NavInputPromptButton"
-                            Style="{StaticResource NavButtonStyle}"
-                            Content="{DynamicResource Str_Settings_Nav_InputPrompt}"
-                            Click="OnNavInputPromptClick" />
-                    <Button x:Name="NavTerminalButton"
-                            Style="{StaticResource NavButtonStyle}"
-                            Content="{DynamicResource Str_Settings_Nav_Terminal}"
-                            Click="OnNavTerminalClick" />
-                    <Button x:Name="NavAppearanceButton"
-                            Style="{StaticResource NavButtonStyle}"
-                            Content="{DynamicResource Str_Settings_Nav_Appearance}"
-                            Click="OnNavAppearanceClick" />
-                    <Button x:Name="NavGeneralButton"
-                            Style="{StaticResource NavButtonStyle}"
-                            Content="{DynamicResource Str_Settings_Nav_General}"
-                            Click="OnNavGeneralClick" />
-                    <Button x:Name="NavAboutButton"
-                            Style="{StaticResource NavButtonStyle}"
-                            Content="{DynamicResource Str_Settings_Nav_About}"
-                            Click="OnNavAboutClick" />
+                    <controls:SettingsNavButton x:Name="NavLauncherButton"
+                                                Icon="{StaticResource NavIconLauncher}"
+                                                Content="{DynamicResource Str_Settings_Nav_Launcher}"
+                                                Click="OnNavLauncherClick" />
+                    <controls:SettingsNavButton x:Name="NavShortcutsButton"
+                                                Icon="{StaticResource NavIconShortcuts}"
+                                                Content="{DynamicResource Str_Settings_Nav_Shortcuts}"
+                                                Click="OnNavShortcutsClick" />
+                    <controls:SettingsNavButton x:Name="NavFoldersButton"
+                                                Icon="{StaticResource NavIconFolders}"
+                                                Content="{DynamicResource Str_Settings_Nav_Folders}"
+                                                Click="OnNavFoldersClick" />
+                    <controls:SettingsNavButton x:Name="NavInputPromptButton"
+                                                Icon="{StaticResource NavIconInputPrompt}"
+                                                Content="{DynamicResource Str_Settings_Nav_InputPrompt}"
+                                                Click="OnNavInputPromptClick" />
+                    <controls:SettingsNavButton x:Name="NavTerminalButton"
+                                                Icon="{StaticResource NavIconTerminal}"
+                                                Content="{DynamicResource Str_Settings_Nav_Terminal}"
+                                                Click="OnNavTerminalClick" />
+                    <controls:SettingsNavButton x:Name="NavAppearanceButton"
+                                                Icon="{StaticResource NavIconAppearance}"
+                                                Content="{DynamicResource Str_Settings_Nav_Appearance}"
+                                                Click="OnNavAppearanceClick" />
+                    <controls:SettingsNavButton x:Name="NavGeneralButton"
+                                                Icon="{StaticResource NavIconGeneral}"
+                                                Content="{DynamicResource Str_Settings_Nav_General}"
+                                                Click="OnNavGeneralClick" />
+                    <controls:SettingsNavButton x:Name="NavAboutButton"
+                                                Icon="{StaticResource NavIconAbout}"
+                                                Content="{DynamicResource Str_Settings_Nav_About}"
+                                                Click="OnNavAboutClick" />
                 </StackPanel>
                 </ScrollViewer>
 
