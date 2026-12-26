@@ -29,10 +29,13 @@ export const scenes = [
   },
   {
     file: '03-templates',
-    zh: ['快捷模板', '输入 / 打开模板列表，选中 /rename，再补上拍摄日期和序号等命名规则。'],
+    zh: [
+      '快捷模板',
+      '输入 /，适合附件的模板排在前面。选中 /compress，写好要求，再选画质。模板还能导出分享。',
+    ],
     en: [
       'Use templates',
-      'Type / to browse templates. Pick /rename and add a naming rule, such as the date each photo was taken followed by a sequence number.',
+      'Type / and templates that suit your attachments come first. Pick /compress, add your instructions, then choose the quality. You can also export templates to share them.',
     ],
   },
   {
@@ -48,10 +51,13 @@ export const scenes = [
   },
   {
     file: '05-context',
-    zh: ['拖放与粘贴', '点击提示附上剪贴板里的报错截图，拖入视频和字幕文件，再粘贴日志。长文本会自动折叠。'],
+    zh: [
+      '拖放与粘贴',
+      '刚截的报错图会出现在发射框上方，点一下就能附上。再拖入视频和字幕文件，粘贴日志。长文本会自动折叠。',
+    ],
     en: [
       'Drag and paste',
-      'Attach the screenshot from your clipboard, drag in the video and subtitles, then paste the log. Long text collapses into a compact attachment.',
+      'The screenshot you just took pops up above the launcher. Click to attach it, drag in the video and subtitles, then paste the log. Long text collapses into a compact attachment.',
     ],
   },
   {

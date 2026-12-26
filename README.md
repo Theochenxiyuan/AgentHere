@@ -6,7 +6,7 @@
 
 It is purely a local launcher with **no built-in models or extra subscription**, built for handing quick file chores to an agent that works through the command line: export an image at several sizes, adjust the colors of a batch of photos, rename files by a rule, or compress and transcode a batch of videos.
 
-![Right-click three product photos in File Explorer, choose Ask Agent Here, ask Pi in Print mode to resize them and convert them to WebP, and watch the exports folder appear as the agent replies](assets/readme/hero-en.webp)
+![Right-click three product photos in File Explorer, choose Ask Agent Here, and ask Pi to resize them and convert them to WebP. The reply shows in a terminal and an exports folder appears](assets/readme/hero-en.webp)
 
 ---
 
@@ -14,7 +14,7 @@ It is purely a local launcher with **no built-in models or extra subscription**,
 
 - **Native context menu and global quick launch**: A C++ `IExplorerCommand` COM extension appears in the modern top-level context menu on Windows 11 and falls back to the classic context menu on Windows 10 (you can also switch menu styles on Windows 11 in Settings). It supports multi-selection, a custom menu title, and near-instant activation over a named pipe. You can also summon the launcher anywhere via the **global hotkey** (default `Alt + Space`, with optional capture of selected text or of the files selected in File Explorer or on the desktop, plus favorite folders, a default folder, and a Scratch folder for quick tasks outside any project), the system tray, Start Menu, the File Explorer **Send to** menu, or the `agenthere` CLI alias.
 - **Many agents**: Built-in presets for terminal CLIs and desktop apps. Enable, disable, reorder, override paths, append arguments, and configure favorite models in Settings, or add your own targets with `custom-targets.json`.
-- **Drag-and-drop context, clipboard images, and `/` templates**: Drop files or folders onto the launcher to attach them, with hover thumbnails for images. **Freshly copied clipboard images** appear in a floating suggestion bubble above the launcher (hover to preview, click or press `Ctrl+V` to attach, or auto-attach within a configurable time window), and long pasted text collapses into neat capsules. Type `/` to bring up template suggestions with `{{files}}`, `{{cwd}}`, and `{{input}}` placeholders—six templates ship by default (`/resize`, `/convert`, `/rename`, `/compress`, `/script`, `/explain`) and are fully customizable.
+- **Drag-and-drop context, clipboard images, and `/` templates**: Drop files or folders onto the launcher to attach them, with hover thumbnails for images. **Freshly copied clipboard images** appear in a floating suggestion bubble above the launcher (hover to preview, click or press `Ctrl+V` to attach, or auto-attach within a configurable time window), and long pasted text collapses into neat capsules. Type `/` to bring up template suggestions with `{{files}}`, `{{cwd}}`, and `{{input}}` placeholders—six templates ship by default (`/resize`, `/convert`, `/rename`, `/compress`, `/script`, `/explain`). You can customize them, add fields, suggest them by attachment type, and import or export them (see [Templates](#templates)).
 - **Launch modes and models**: Switch CLIs between interactive and one-shot modes (such as `Interactive`, `Print`, `TUI`, `Mini`, `Run`, `Exec`). Sync available models from a local server or CLI (OpenCode, Pi, OMP, Antigravity, Codex, Devin, Droid, Grok Build), and pick from preset official model aliases for Claude Code.
 - **Inline one-shot output and multi-turn follow-ups**: One-shot CLI modes (`Print`, `Run`, `Exec`) run directly inside the launcher and stream the reply as rendered Markdown (headings, lists, tables, and copyable code cards) without opening a terminal window. File paths in the reply that point into the working folder open with a click. Copy the result, continue with **multi-turn follow-ups**, or switch the run to a terminal anytime (can be toggled off in Settings).
 - **Prompt history and default instructions**: Press `↑` / `↓` in the launcher to cycle through recent prompts, browse recent entries at the top, and automatically recover failed drafts. A dedicated **History** page in Settings supports search, folder/agent filters, resending, editing, and saving as templates, while **Input & Prompt** lets you append custom default instructions automatically.
@@ -22,13 +22,23 @@ It is purely a local launcher with **no built-in models or extra subscription**,
 - **Appearance, language, and placement**: Dark and light themes (optionally following Windows), 90%–150% UI scale, and Simplified Chinese and English UI (follows the system by default). The context menu and quick launch each have 4 launcher positions (center of current screen, above the cursor, below the cursor, center of primary screen), and auto-hide on focus loss can be turned off.
 - **Onboarding, environment check, and auto-updates**: First launch walks through a 3-step guide that detects installed agents, terminals, and integration status. Re-run **Check Environment**, repair context-menu registration, restart Explorer, open logs, or copy redacted diagnostics anytime in Settings. AgentHere checks GitHub Releases for updates and verifies, installs, and restarts in-app.
 
-![Type / in the launcher to pick a template, such as /resize or /rename](assets/readme/templates-en.png)
+---
 
-Choose `/resize`, enter `1280 × 720` in the size field, then add “Keep the aspect ratio” in the prompt box. To add fields to your own templates, go to **Settings → Templates**. Use `{{size}}` for a required field, `{{note?}}` for an optional field, `{{format:PNG}}` for a default value, and `{{quality:Near original|Balanced|Smallest}}` for a list of choices.
+## Templates
 
-In **Settings → Templates**, expand **Suggest for** to choose images, videos, audio, documents, code or folders. Combine these with custom extensions such as `.psd, .ai`. For batch tasks, select **Any attachment** and set the minimum to 2. Type `/` to see matching templates first. Each attachment must match the rule. As you type, trigger and title matches take priority. You can turn off attachment sorting below the template list.
+Type `/` to open the template list, move with `↑` / `↓`, and press `Enter` to apply one. Templates that suit the current attachments come first.
 
-Use **Export** to copy selected saved templates to the clipboard or save them as JSON. Check the template text for private details or paths before sharing. Use **Import** to preview templates from the clipboard or a file. Identical templates are skipped. For matching triggers, skip, overwrite or keep both. Keeping both assigns a new trigger such as `/review-2`.
+![With a photo attached, typing / lists /resize, /convert, and /compress first](assets/readme/templates-en.png)
+
+If a template has fields, they appear above the prompt box. For example, pick `/resize`, enter the size, then add any other instructions in the prompt box.
+
+![After picking /resize, the size field reads 1280 × 720 with extra instructions below](assets/readme/template-params-en.png)
+
+Go to **Settings → Templates (/)** to edit the built-in templates or create your own.
+
+- **Fields**: In the template body, `{{size}}` is a required field, `{{note?}}` is optional, `{{format:PNG}}` has a default value, and `{{quality:Near original|Balanced|Smallest}}` offers a list of choices.
+- **Suggest for**: Choose images, videos, audio, documents, code, or folders, and combine them with custom extensions such as `.psd, .ai`. A template moves to the top only when every attachment matches and the minimum count is met. For batch tasks, select **Any attachment** and set the minimum to 2. As you keep typing, trigger and title matches take priority. You can turn off attachment sorting below the template list.
+- **Import and export**: Use **Export** to copy the selected templates or save them as a JSON file. Check the template text for private details or paths before sharing. Use **Import** to read templates from the clipboard or a file and preview them first. Identical templates are skipped. For matching triggers, skip, overwrite, or keep both. Keeping both assigns a new trigger such as `/review-2`.
 
 ---
 
