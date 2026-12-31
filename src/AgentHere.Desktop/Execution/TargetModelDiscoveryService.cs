@@ -534,7 +534,7 @@ internal sealed class TargetModelDiscoveryService : IDisposable
             return new ModelDiscoveryResult(false, [], string.Empty, Loc.Get("Str_Discovery_Err_NotInPath"));
         }
 
-        var (ok, stdout, error) = await ExecuteCliProcessAsync(
+        var (ok, exitCode, stdout, error) = await ExecuteCliProcessAsync(
             resolved,
             ["models"],
             OpenCodeCliTimeout,
@@ -548,6 +548,11 @@ internal sealed class TargetModelDiscoveryService : IDisposable
         }
 
         var models = ModelSelectionHelper.ParseOpenCodeModelsCliOutput(stdout);
+        if (ModelSelectionHelper.IsFailedOpenCodeModelsRun(exitCode, models))
+        {
+            return new ModelDiscoveryResult(false, [], string.Empty, Loc.Get("Str_Discovery_Err_OpenCodeNotReady"));
+        }
+
         if (models.Count == 0)
         {
             return new ModelDiscoveryResult(false, [], string.Empty, Loc.Get("Str_Discovery_Err_NoModels"));
@@ -592,7 +597,7 @@ internal sealed class TargetModelDiscoveryService : IDisposable
                 Loc.Format("Str_Discovery_Err_CliNotInPath", executable));
         }
 
-        var (ok, stdout, error) = await ExecuteCliProcessAsync(
+        var (ok, _, stdout, error) = await ExecuteCliProcessAsync(
             resolved,
             arguments,
             timeout,
@@ -621,7 +626,7 @@ internal sealed class TargetModelDiscoveryService : IDisposable
             SourceLabel: sourceLabel);
     }
 
-    private static async Task<(bool Ok, string Stdout, string? ErrorMessage)> ExecuteCliProcessAsync(
+    private static async Task<(bool Ok, int ExitCode, string Stdout, string? ErrorMessage)> ExecuteCliProcessAsync(
         ResolvedCommand resolved,
         IReadOnlyList<string> arguments,
         TimeSpan timeout,
@@ -656,7 +661,7 @@ internal sealed class TargetModelDiscoveryService : IDisposable
             using var process = Process.Start(startInfo);
             if (process is null)
             {
-                return (false, string.Empty, cannotStartMessage);
+                return (false, -1, string.Empty, cannotStartMessage);
             }
 
             using var cts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
@@ -687,12 +692,12 @@ internal sealed class TargetModelDiscoveryService : IDisposable
                     throw;
                 }
 
-                return (false, string.Empty, timeoutMessage);
+                return (false, -1, string.Empty, timeoutMessage);
             }
 
             var stdout = await stdoutTask.ConfigureAwait(false);
             _ = await stderrTask.ConfigureAwait(false);
-            return (true, stdout, null);
+            return (true, process.ExitCode, stdout, null);
         }
         catch (OperationCanceledException)
         {
@@ -700,7 +705,7 @@ internal sealed class TargetModelDiscoveryService : IDisposable
         }
         catch (Exception exception) when (exception is IOException or InvalidOperationException or System.ComponentModel.Win32Exception)
         {
-            return (false, string.Empty, Loc.Format("Str_Discovery_Err_ReadFailed", exception.Message));
+            return (false, -1, string.Empty, Loc.Format("Str_Discovery_Err_ReadFailed", exception.Message));
         }
     }
 

@@ -238,6 +238,16 @@ public static class ModelSelectionHelper
         return SanitizeModelOptions(parsed, requireProviderPrefix: true);
     }
 
+    /// <summary>
+    /// True when <c>opencode models</c> failed instead of reporting an empty catalog. Only the exit code is checked
+    /// because the wording OpenCode prints to stderr changes between versions.
+    /// </summary>
+    public static bool IsFailedOpenCodeModelsRun(int exitCode, IReadOnlyList<ModelOption> models)
+    {
+        ArgumentNullException.ThrowIfNull(models);
+        return exitCode != 0 && models.Count == 0;
+    }
+
     public static IReadOnlyList<ModelOption> ParseOmpModelsJson(string? json)
     {
         if (string.IsNullOrWhiteSpace(json))

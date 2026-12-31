@@ -652,6 +652,7 @@
     <sys:String x:Key="Str_Discovery_Err_CannotStartCli">无法启动 opencode models。</sys:String>
     <sys:String x:Key="Str_Discovery_Err_Timeout">获取模型列表超时，请确认 OpenCode 服务正常后重试。</sys:String>
     <sys:String x:Key="Str_Discovery_Err_NoModels">未获取到可用模型，请确认已在 OpenCode 中配置模型提供商。</sys:String>
+    <sys:String x:Key="Str_Discovery_Err_OpenCodeNotReady">OpenCode 未能返回模型列表，可能仍在启动，请稍后重试。</sys:String>
     <sys:String x:Key="Str_Discovery_Err_CliNotInPath">未找到可执行命令 "{0}"，请确认已安装或先填写自定义路径。</sys:String>
     <sys:String x:Key="Str_Discovery_Err_CannotStartCommand">无法启动 "{0}"。</sys:String>
     <sys:String x:Key="Str_Discovery_Err_CliTimeout">获取 {0} 模型列表超时，请确认环境正常后重试。</sys:String>

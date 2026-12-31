@@ -652,6 +652,7 @@
     <sys:String x:Key="Str_Discovery_Err_CannotStartCli">Unable to start "opencode models".</sys:String>
     <sys:String x:Key="Str_Discovery_Err_Timeout">Timed out fetching models. Please check OpenCode and try again.</sys:String>
     <sys:String x:Key="Str_Discovery_Err_NoModels">No available models found. Make sure a provider is configured in OpenCode.</sys:String>
+    <sys:String x:Key="Str_Discovery_Err_OpenCodeNotReady">OpenCode could not return its model list. It may still be starting, so try again shortly.</sys:String>
     <sys:String x:Key="Str_Discovery_Err_CliNotInPath">Executable "{0}" was not found. Install it or specify a custom path below.</sys:String>
     <sys:String x:Key="Str_Discovery_Err_CannotStartCommand">Unable to start "{0}".</sys:String>
     <sys:String x:Key="Str_Discovery_Err_CliTimeout">Timed out fetching models from {0}. Please check your setup and try again.</sys:String>

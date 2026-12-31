@@ -358,6 +358,17 @@ public sealed class OpenCodeDesktopTests : IDisposable
         Assert.Equal("gemini-4-neon", ModelSelectionHelper.FormatShortDisplayName(cliModels[1]));
     }
 
+    [Theory]
+    [InlineData(1, "", true)]
+    [InlineData(0, "", false)]
+    [InlineData(0, "deepseek/deepseek-flash", false)]
+    [InlineData(1, "deepseek/deepseek-flash", false)]
+    public void OpenCodeModelsRun_IsFailedOnlyWhenExitCodeIsNonZeroAndNoModelsWereListed(int exitCode, string stdout, bool expected)
+    {
+        var models = ModelSelectionHelper.ParseOpenCodeModelsCliOutput(stdout);
+        Assert.Equal(expected, ModelSelectionHelper.IsFailedOpenCodeModelsRun(exitCode, models));
+    }
+
     [Fact]
     public void OpenCodeDesktop_BuildCreateSessionRequestBody_EmitsModelRefOnlyWhenValid()
     {
